@@ -1,47 +1,19 @@
-// TEST UI — bare login page wired to the real actions.
-import { Suspense } from "react";
-import Link from "next/link";
-import { signIn } from "@/actions/auth";
-import { ActionForm } from "@/components/dev/ActionForm";
+import { InDevelopment } from "@/components/layout/InDevelopment";
 
-const ERRORS: Record<string, string> = {
-  domain: "This email domain is not allowed.",
-  inactive: "Your account has been deactivated.",
-  link: "That link is invalid or has expired.",
-};
+const authRoutes = [
+  { label: "Sign In", href: "/login", active: true },
+  { label: "Create Account", href: "/signup" },
+  { label: "Forgot Password", href: "/forgot-password" },
+  { label: "Reset Password", href: "/reset-password" },
+];
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-
-export default function LoginPage(props: Props) {
+export default function LoginPage() {
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Sign in</h1>
-      <Suspense fallback={null}>
-        <LoginForms {...props} />
-      </Suspense>
-      <p>
-        <Link href="/signup">Create an account</Link> · <Link href="/forgot-password">Forgot password?</Link>
-      </p>
-    </main>
-  );
-}
-
-async function LoginForms({ searchParams }: Props) {
-  const sp = await searchParams;
-  const next = typeof sp.next === "string" ? sp.next : undefined;
-  const error = typeof sp.error === "string" ? ERRORS[sp.error] : undefined;
-  return (
-    <>
-      {error && <p role="alert">{error}</p>}
-      <ActionForm
-        action={signIn}
-        fixed={{ next }}
-        submitLabel="Sign in"
-        fields={[
-          { name: "identifier", label: "Username or email" },
-          { name: "password", type: "password" },
-        ]}
-      />
-    </>
+    <InDevelopment
+      sectionLabel="Authentication"
+      pageTitle="Sign In"
+      routeBadge="/login"
+      subRoutes={authRoutes}
+    />
   );
 }
