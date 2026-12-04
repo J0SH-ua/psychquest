@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { STUDENT_NAV_TABS } from "@/lib/nav-data";
@@ -60,12 +60,52 @@ function AppNavInner({
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
 }) {
+  const [hiddenOnPath, setHiddenOnPath] = useState<string | null>(null);
+  const mobileNavShown = hiddenOnPath !== pathname;
+
+  useEffect(() => {
+    if (!profile || typeof window === "undefined") return;
+
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+
+    const updateNavVisibility = () => {
+      ticking = false;
+      const currentY = window.scrollY || 0;
+      const vh = window.innerHeight || 1;
+      const docH = document.documentElement.scrollHeight || 1;
+      const delta = currentY - lastY;
+
+      if (currentY < 72 || currentY + vh >= docH - 96) {
+        setHiddenOnPath(null);
+      } else if (delta < -6) {
+        // User scrolled up -> smoothly animate mobile nav back into view
+        setHiddenOnPath(null);
+      } else if (delta > 12 && currentY > 128) {
+        // Sustained downward reading -> gently tuck mobile nav
+        setHiddenOnPath(pathname);
+      }
+
+      lastY = currentY;
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateNavVisibility);
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [profile, pathname]);
+
   return (
     <>
       {/* Mobile-First Top App Bar (56px mobile -> 64px md+, Deep Moss #0F2E12 from 4.webp) */}
       <header
         data-pq-header=""
-        className="sticky top-0 z-50 w-full max-w-full border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
+        className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 md:h-16 lg:px-8">
           {/* Brand Crest: Brain Outline + PSYCH + College of Arts & Sciences */}
@@ -125,8 +165,8 @@ function AppNavInner({
                     <span>{tab.name}</span>
                     <span
                       aria-hidden="true"
-                      className={`absolute bottom-2.5 left-0 right-0 h-[2.5px] rounded-full transition-opacity ${
-                        active ? "bg-[#6E9A47] opacity-100" : "opacity-0"
+                      className={`absolute bottom-2.5 left-0 right-0 h-[2.5px] rounded-full bg-[#6E9A47] transition-all duration-300 ${
+                        active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
                       }`}
                     />
                   </Link>
@@ -256,21 +296,32 @@ function AppNavInner({
         </div>
       </header>
 
-      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden) */}
+      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden)
+          Animated entrance + smooth scroll-aware show/reveal choreography */}
       {profile && (
         <nav
           aria-label="Mobile primary navigation"
-          className="fixed inset-x-0 bottom-0 z-50 w-full max-w-full border-t border-[#1F4B20] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
+          data-nav-shown={mobileNavShown ? "true" : "false"}
+          onFocusCapture={() => setHiddenOnPath(null)}
+          className="pq-mobile-bottom-nav pq-mobile-bottom-nav-enter fixed inset-x-0 bottom-0 z-50 w-full max-w-full border-t border-[#1F4B20] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
         >
           <ul className="grid w-full grid-cols-5 px-1">
-            {STUDENT_NAV_TABS.map((tab) => {
+            {STUDENT_NAV_TABS.map((tab, index) => {
               const active = tab.activeMatch(pathname);
               return (
-                <li key={tab.href} className="min-w-0">
+                <li
+                  key={tab.href}
+                  style={
+                    {
+                      "--nav-delay": `${index * 45}ms`,
+                    } as React.CSSProperties
+                  }
+                  className="pq-mobile-nav-item pq-mobile-nav-item-enter min-w-0"
+                >
                   <Link
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors active:scale-95 ${
+                    className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors duration-300 active:scale-95 ${
                       active
                         ? "font-bold text-white"
                         : "font-medium text-[#B5C99A]"
@@ -278,13 +329,15 @@ function AppNavInner({
                   >
                     <span
                       aria-hidden="true"
-                      className={`absolute left-3 right-3 top-0 h-[2.5px] rounded-b-full transition-colors ${
-                        active ? "bg-[#6E9A47]" : "bg-transparent"
+                      className={`absolute left-3 right-3 top-0 h-[2.5px] rounded-b-full bg-[#6E9A47] transition-all duration-300 ${
+                        active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
                       }`}
                     />
                     <span
-                      className={`flex h-7 w-10 max-w-full items-center justify-center rounded-full transition-colors ${
-                        active ? "bg-[#245A1F] text-[#DCEBCA]" : "text-current"
+                      className={`flex h-7 w-10 max-w-full items-center justify-center rounded-full transition-all duration-300 ${
+                        active
+                          ? "scale-105 bg-[#245A1F] text-[#DCEBCA] shadow-[0_0_12px_rgba(110,154,71,0.35)]"
+                          : "scale-100 text-current"
                       }`}
                     >
                       <MobileTabIcon name={tab.name} />
