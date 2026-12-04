@@ -1,12 +1,5 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
 
 export default function AdminChallengesPage() {
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Admin Console"
-      pageTitle="Timed Challenges Management"
-      routeBadge="/admin/challenges"
-    />
-  );
+  return <AdminInDevelopment pageTitle="Challenges" routeBadge="/admin/challenges" />;
 }

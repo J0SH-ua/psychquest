@@ -1,10 +1,13 @@
 import "server-only";
 
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { requireAdminPage, requireUserPage } from "@/lib/auth/guards";
 import { getHomeData } from "@/lib/data/home";
 import { getLabels, listLibraryModules, type LibraryModule } from "@/lib/data/modules";
 import { getLeaderboard, listMyAttempts, type ChallengeListItem, type LeaderboardRow } from "@/lib/data/quiz";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import { getAllowedDomains } from "@/lib/server/auth-helpers";
 import type { Profile } from "@/types/db";
 
 export type ViewerSummary = {
@@ -33,20 +36,30 @@ export type DashboardPayload = {
   recentAttemptsCount: number;
 };
 
-const PREVIEW_PROFILE: Profile = {
-  id: "00000000-0000-4000-8000-000000009001",
-  username: "asantos",
-  display_name: "A. Santos",
-  avatar_url: null,
-  course: "BS Psychology",
-  year_level: 3,
-  section: "3A",
-  role: "admin",
-  is_active: true,
-  onboarded: true,
-  username_changed_at: null,
-  created_at: "2026-08-15T08:00:00.000Z",
-};
+/**
+ * Default preview profile is strictly a `"student"` (matching 4.webp "A. Santos · Student")
+ * so student views never leak admin navigation or capabilities.
+ * Set `PREVIEW_ROLE=admin` locally only when previewing `/admin/*` without Supabase.
+ */
+function getPreviewProfile(): Profile {
+  const role =
+    !IS_PRODUCTION && process.env.PREVIEW_ROLE === "admin" ? "admin" : "student";
+
+  return {
+    id: "00000000-0000-4000-8000-000000009001",
+    username: "asantos",
+    display_name: "A. Santos",
+    avatar_url: null,
+    course: "BS Psychology",
+    year_level: 3,
+    section: "3A",
+    role,
+    is_active: true,
+    onboarded: true,
+    username_changed_at: null,
+    created_at: "2026-08-15T08:00:00.000Z",
+  };
+}
 
 const PREVIEW_DASHBOARD: Omit<DashboardPayload, "profile" | "isPreviewMode"> = {
   continueReading: [
@@ -200,7 +213,7 @@ const PREVIEW_DASHBOARD: Omit<DashboardPayload, "profile" | "isPreviewMode"> = {
   weeklyLeaderboard: [
     { rank: 1, user_id: "u-1", name: "mreyes", avatar_url: null, score: 540, duration_ms: 68_000, is_me: false },
     { rank: 2, user_id: "u-2", name: "jdelacruz", avatar_url: null, score: 512, duration_ms: 74_500, is_me: false },
-    { rank: 3, user_id: PREVIEW_PROFILE.id, name: "asantos", avatar_url: null, score: 485, duration_ms: 82_000, is_me: true },
+    { rank: 3, user_id: "00000000-0000-4000-8000-000000009001", name: "asantos", avatar_url: null, score: 485, duration_ms: 82_000, is_me: true },
     { rank: 4, user_id: "u-4", name: "kvelasco", avatar_url: null, score: 450, duration_ms: 91_200, is_me: false },
     { rank: 5, user_id: "u-5", name: "lramirez", avatar_url: null, score: 430, duration_ms: 96_000, is_me: false },
   ],
@@ -208,13 +221,13 @@ const PREVIEW_DASHBOARD: Omit<DashboardPayload, "profile" | "isPreviewMode"> = {
 };
 
 /**
- * Guard + viewer profile for Student pages/layouts.
+ * Guard + viewer profile for Student `(app)` pages/layouts.
  * Uses real `requireUserPage()` whenever Supabase is configured (and always in production).
  */
 export async function requireViewer(nextPath?: string): Promise<ViewerSummary> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
-      profile: PREVIEW_PROFILE,
+      profile: getPreviewProfile(),
       isPreviewMode: true,
       dueFlashcardsCount: PREVIEW_DASHBOARD.dueFlashcards,
     };
@@ -229,13 +242,19 @@ export async function requireViewer(nextPath?: string): Promise<ViewerSummary> {
 }
 
 /**
- * Guard for Admin pages/layouts.
- * Uses real `requireAdminPage()` (404 for non-admins) whenever Supabase is configured (and always in production).
+ * Guard for Admin `/admin/*` pages/layouts.
+ * Matches `requireAdminPage()` in `src/lib/auth/guards.ts`: returns 404 (`notFound()`)
+ * for non-admins so the admin area's existence is never revealed to students.
  */
 export async function requireAdminViewer(): Promise<ViewerSummary> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
+    await connection();
+    const preview = getPreviewProfile();
+    if (preview.role !== "admin") {
+      notFound();
+    }
     return {
-      profile: PREVIEW_PROFILE,
+      profile: preview,
       isPreviewMode: true,
       dueFlashcardsCount: PREVIEW_DASHBOARD.dueFlashcards,
     };
@@ -249,13 +268,28 @@ export async function requireAdminViewer(): Promise<ViewerSummary> {
 }
 
 /**
- * Loads full Dashboard data via the real Server Component helpers in `src/lib/data/*`
+ * Reads `allowed_email_domains` from `app_settings` for the Register page
+ * when Supabase + service role are configured.
+ */
+export async function loadAllowedSignupDomains(): Promise<string[]> {
+  if (!IS_SUPABASE_CONFIGURED || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return [];
+  }
+  try {
+    return await getAllowedDomains();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Loads Student Dashboard data via the real Server Component helpers in `src/lib/data/*`
  * (`getHomeData`, `listLibraryModules`, `getLabels`, `getLeaderboard`, `listMyAttempts`).
  */
 export async function loadDashboardData(): Promise<DashboardPayload> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
     return {
-      profile: PREVIEW_PROFILE,
+      profile: getPreviewProfile(),
       isPreviewMode: true,
       ...PREVIEW_DASHBOARD,
     };

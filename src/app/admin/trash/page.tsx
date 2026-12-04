@@ -1,12 +1,5 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
 
 export default function AdminTrashPage() {
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Admin Console"
-      pageTitle="Soft-Deleted Modules Trash"
-      routeBadge="/admin/trash"
-    />
-  );
+  return <AdminInDevelopment pageTitle="Trash" routeBadge="/admin/trash" />;
 }
