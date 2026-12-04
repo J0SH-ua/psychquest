@@ -74,45 +74,33 @@ export function LoginForm({
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl font-bold text-[#0F2E12]">
-          Log in to your account
-        </h2>
-        <p className="mt-1 text-sm text-[#606F49]">
-          Enter your PsychQuest username or email address and password.
-        </p>
-      </div>
-
+    <div className="space-y-4">
       {!isSupabaseConfigured && (
-        <div className="rounded-2xl border border-[#b3cf99] bg-[#ddead1]/65 px-4 py-3 text-xs leading-relaxed text-[#245A1F]">
-          <p className="font-bold">Local Preview Environment</p>
-          <p className="mt-0.5 text-[#4b6043]">
-            Configure <code className="font-mono font-semibold">.env.local</code>{" "}
-            with your Supabase keys to complete live session sign-in, or{" "}
-            <Link href="/" className="font-bold text-[#245A1F] underline">
-              open the Student Dashboard preview
-            </Link>
-            .
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b3cf99] bg-[#ddead1]/65 px-3.5 py-2.5 text-xs text-[#245A1F]">
+          <span className="font-medium text-[#4b6043]">
+            Preview mode (<code className="font-mono">.env.local</code> not set)
+          </span>
+          <Link href="/" className="font-bold text-[#245A1F] underline">
+            Open Dashboard →
+          </Link>
         </div>
       )}
 
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
           {formError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-4">
         {/* Username or Email */}
         <div className="space-y-1.5">
           <label
             htmlFor="login-identifier"
-            className="block text-sm font-semibold text-[#0F2E12]"
+            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
           >
             Username or Email
           </label>
@@ -120,6 +108,7 @@ export function LoginForm({
             id="login-identifier"
             name="identifier"
             type="text"
+            enterKeyHint="next"
             value={identifier}
             onChange={(e) => {
               setIdentifier(e.target.value);
@@ -127,7 +116,7 @@ export function LoginForm({
                 setFieldErrors((prev) => ({ ...prev, identifier: "" }));
               }
             }}
-            placeholder="e.g. asantos or student@university.edu"
+            placeholder="asantos or student@university.edu"
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
@@ -149,18 +138,18 @@ export function LoginForm({
           )}
         </div>
 
-        {/* Password + Forgot Password link */}
+        {/* Password + Forgot Password touch link */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="login-password"
-              className="block text-sm font-semibold text-[#0F2E12]"
+              className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
             >
               Password
             </label>
             <Link
               href="/forgot-password"
-              className="text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+              className="py-0.5 text-xs font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
             >
               Forgot password?
             </Link>
@@ -171,6 +160,7 @@ export function LoginForm({
               id="login-password"
               name="password"
               type={showPassword ? "text" : "password"}
+              enterKeyHint="go"
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
@@ -192,7 +182,7 @@ export function LoginForm({
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex min-h-10 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[#4b6043] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-[#4b6043] active:bg-[#ddead1] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
@@ -208,7 +198,7 @@ export function LoginForm({
           )}
         </div>
 
-        <div className="pt-2">
+        <div className="pt-1.5">
           <Button
             type="submit"
             size="lg"
@@ -221,13 +211,13 @@ export function LoginForm({
         </div>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-4 text-center text-sm text-[#4b6043]">
-        Don&apos;t have a student account yet?{" "}
+      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs text-[#4b6043] sm:text-sm">
+        New to PsychQuest?{" "}
         <Link
           href={signupHref}
           className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
-          Create an account
+          Create a student account
         </Link>
       </div>
     </div>

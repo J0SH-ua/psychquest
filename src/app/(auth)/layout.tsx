@@ -4,10 +4,10 @@ import { PageShell } from "@/components/layout/PageShell";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <AppNav profile={null} dueFlashcardsCount={0} />
       <PageShell className="flex-1">{children}</PageShell>
-      <Footer />
+      <Footer hasMobileBottomNav={false} />
     </div>
   );
 }

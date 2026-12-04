@@ -47,31 +47,21 @@ export function ResetPasswordForm() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl font-bold text-[#0F2E12]">
-          Choose a new password
-        </h2>
-        <p className="mt-1 text-sm text-[#606F49]">
-          Enter a new password with at least 8 characters, including a letter and
-          a number.
-        </p>
-      </div>
-
+    <div className="space-y-4">
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
           {formError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
         <div className="space-y-1.5">
           <label
             htmlFor="reset-password"
-            className="block text-sm font-semibold text-[#0F2E12]"
+            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
           >
             New Password
           </label>
@@ -80,6 +70,7 @@ export function ResetPasswordForm() {
               id="reset-password"
               name="password"
               type={showPassword ? "text" : "password"}
+              enterKeyHint="next"
               maxLength={72}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -93,7 +84,7 @@ export function ResetPasswordForm() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex min-h-10 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[#4b6043] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-[#4b6043] active:bg-[#ddead1] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
@@ -108,7 +99,7 @@ export function ResetPasswordForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="reset-confirm-password"
-            className="block text-sm font-semibold text-[#0F2E12]"
+            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
           >
             Confirm New Password
           </label>
@@ -116,6 +107,7 @@ export function ResetPasswordForm() {
             id="reset-confirm-password"
             name="confirmPassword"
             type={showPassword ? "text" : "password"}
+            enterKeyHint="done"
             maxLength={72}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -131,18 +123,20 @@ export function ResetPasswordForm() {
           )}
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          disabled={isPending}
-          aria-busy={isPending}
-          className="w-full"
-        >
-          {isPending ? "Updating password..." : "Update Password"}
-        </Button>
+        <div className="pt-1.5">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isPending}
+            aria-busy={isPending}
+            className="w-full"
+          >
+            {isPending ? "Updating password..." : "Update Password"}
+          </Button>
+        </div>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-4 text-center text-sm">
+      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs sm:text-sm">
         <Link
           href="/forgot-password"
           className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"

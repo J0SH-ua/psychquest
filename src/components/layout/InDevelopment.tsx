@@ -24,9 +24,9 @@ export function InDevelopment({
     return (
       <div
         data-sr="up"
-        className="rounded-3xl border border-[#ddead1] bg-[#FCFDFB] p-6 sm:p-10 shadow-card"
+        className="rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:rounded-3xl sm:p-8"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#EEF3E9] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] pb-3.5">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#606F49]">
             <span>{sectionLabel}</span>
             <span aria-hidden="true">›</span>
@@ -38,16 +38,16 @@ export function InDevelopment({
         {subRoutes.length > 0 && (
           <nav
             aria-label={`${sectionLabel} sub-navigation`}
-            className="mt-4 flex items-center gap-2 overflow-x-auto pb-1"
+            className="no-scrollbar -mx-1 mt-3.5 flex snap-x items-center gap-2 overflow-x-auto px-1 pb-1"
           >
             {subRoutes.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-9 shrink-0 snap-start inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   item.active
                     ? "bg-[#0F2E12] text-white"
-                    : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#ddead1]"
+                    : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"
                 }`}
               >
                 {item.label}
@@ -56,10 +56,10 @@ export function InDevelopment({
           </nav>
         )}
 
-        <div className="mx-auto max-w-md py-10 sm:py-12 text-center">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F]">
+        <div className="mx-auto max-w-md py-8 text-center sm:py-12">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F] sm:h-14 sm:w-14">
             <svg
-              className="h-7 w-7"
+              className="h-6 w-6 sm:h-7 sm:w-7"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -74,18 +74,18 @@ export function InDevelopment({
             </svg>
           </div>
 
-          <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-[#0F2E12]">
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F2E12] sm:text-4xl">
             In Development
           </h1>
-          <div className="mx-auto my-3.5 h-1 w-14 rounded-full bg-[#3F7A2E]" />
-          <p className="text-sm sm:text-base text-[#4b6043]">
+          <div className="mx-auto my-3 h-1 w-12 rounded-full bg-[#3F7A2E]" />
+          <p className="text-sm text-[#4b6043] sm:text-base">
             Only Dashboard is available for now
           </p>
 
-          <div className="mt-7">
+          <div className="mt-6">
             <Link
               href="/"
-              className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
             >
               <span>← Back to Dashboard</span>
             </Link>
@@ -96,8 +96,9 @@ export function InDevelopment({
   }
 
   return (
-    <div className="pb-12 sm:pb-16">
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] pb-14 pt-6 text-white sm:pb-22 sm:pt-10">
+    <div className="sm:pb-12">
+      {/* Mobile-first compact Dark Moss header -> spacious desktop banner */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] px-4 pb-10 pt-4 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -106,27 +107,27 @@ export function InDevelopment({
               "radial-gradient(circle at 82% 28%, #A9C78B 0%, transparent 45%), linear-gradient(125deg, rgba(169,199,139,0.16) 0%, transparent 48%)",
           }}
         />
-        <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#A9C78B]">
+        <div className="relative mx-auto max-w-5xl">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
             <Link href="/" className="hover:underline">
-              College of Arts &amp; Sciences
+              Dashboard
             </Link>
             <span aria-hidden="true">›</span>
             <span>{sectionLabel}</span>
             <span aria-hidden="true">›</span>
             <span className="text-[#DCEBCA]">{pageTitle}</span>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-end justify-between gap-3">
+          <div className="mt-1.5 flex flex-wrap items-end justify-between gap-2 sm:mt-2.5">
             <div>
-              <p className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <p className="font-serif text-xl font-bold tracking-tight text-white sm:text-3xl">
                 {pageTitle}
               </p>
-              <p className="mt-1 text-xs sm:text-sm text-[#CFE1B9]">
+              <p className="mt-0.5 text-xs text-[#CFE1B9] sm:text-sm">
                 PsychQuest Academic Study Environment
               </p>
             </div>
             {routeBadge && (
-              <span className="rounded-full border border-[#87ab69]/50 bg-[#0F2E12]/60 px-3 py-1 text-[11px] font-semibold text-[#DCEBCA]">
+              <span className="rounded-full border border-[#87ab69]/50 bg-[#0F2E12]/60 px-2.5 py-0.5 text-[10px] font-semibold text-[#DCEBCA] sm:px-3 sm:py-1 sm:text-[11px]">
                 {routeBadge}
               </span>
             )}
@@ -134,24 +135,25 @@ export function InDevelopment({
         </div>
       </section>
 
-      <div className="relative z-10 mx-auto -mt-8 max-w-5xl px-3.5 sm:-mt-12 sm:px-6 lg:px-8">
+      {/* Mobile-first full-bleed rounded-t sheet -> sm+ centered elevated card */}
+      <div className="relative z-10 -mt-5 sm:mx-auto sm:-mt-11 sm:max-w-5xl sm:px-6 lg:px-8">
         <div
           data-sr="up"
-          className="rounded-3xl border border-[#ddead1] bg-[#FCFDFB] p-6 sm:p-10 shadow-card"
+          className="rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-8 pt-5 shadow-sheet sm:rounded-3xl sm:border sm:p-10 sm:shadow-card"
         >
           {subRoutes.length > 0 && (
             <nav
               aria-label={`${sectionLabel} routes`}
-              className="mb-6 flex items-center gap-2 overflow-x-auto border-b border-[#EEF3E9] pb-4"
+              className="no-scrollbar -mx-4 mb-5 flex snap-x items-center gap-2 overflow-x-auto border-b border-[#EEF3E9] px-4 pb-3.5 sm:mx-0 sm:px-0"
             >
               {subRoutes.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  className={`min-h-9 shrink-0 snap-start inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     item.active
                       ? "bg-[#0F2E12] text-white"
-                      : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#ddead1]"
+                      : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"
                   }`}
                 >
                   {item.label}
@@ -160,10 +162,10 @@ export function InDevelopment({
             </nav>
           )}
 
-          <div className="mx-auto max-w-md py-8 sm:py-10 text-center">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F]">
+          <div className="mx-auto max-w-md py-6 text-center sm:py-10">
+            <div className="mx-auto mb-4 flex h-13 w-13 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F] sm:h-14 sm:w-14">
               <svg
-                className="h-7 w-7"
+                className="h-6 w-6 sm:h-7 sm:w-7"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -178,18 +180,18 @@ export function InDevelopment({
               </svg>
             </div>
 
-            <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-[#0F2E12]">
+            <h1 className="font-serif text-2xl font-bold tracking-tight text-[#0F2E12] sm:text-4xl">
               In Development
             </h1>
-            <div className="mx-auto my-3.5 h-1 w-14 rounded-full bg-[#3F7A2E]" />
-            <p className="text-sm sm:text-base text-[#4b6043]">
+            <div className="mx-auto my-3 h-1 w-12 rounded-full bg-[#3F7A2E]" />
+            <p className="text-sm text-[#4b6043] sm:text-base">
               Only Dashboard is available for now
             </p>
 
-            <div className="mt-7">
+            <div className="mt-6">
               <Link
                 href="/"
-                className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
               >
                 <span>← Back to Dashboard</span>
               </Link>
