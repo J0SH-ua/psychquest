@@ -42,6 +42,7 @@
 :root {
   --pq-header-h: 56px;
   --pq-page-progress: 0;
+  --pq-scrolly-scene-h: 224px;
 }
 
 /* Strictly vertical page scrolling (lock horizontal page scroll on mobile & desktop without breaking sticky) */
@@ -66,6 +67,12 @@ html {
   -webkit-tap-highlight-color: transparent;
   scrollbar-width: thin;
   scrollbar-color: #3F7A2E #e3eed8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-snap-type: y proximity;
+  }
 }
 
 body {
@@ -185,9 +192,92 @@ textarea,
 }
 
 /* ==========================================================================
+   Mobile Navigation Show & Entrance Animations
+   ========================================================================== */
+@keyframes pqHeaderSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pqBottomNavEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pqBottomNavItemEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Top bar entrance on mobile (< md); ends at transform: none so fixed children work cleanly */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .pq-mobile-header-enter {
+    animation: pqHeaderSlideIn 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .pq-mobile-bottom-nav-enter {
+    animation: pqBottomNavEnter 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .pq-mobile-nav-item-enter {
+    animation: pqBottomNavItemEnter 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: var(--nav-delay, 0ms);
+  }
+}
+
+/* Fixed bottom mobile primary nav show/tuck choreography */
+.pq-mobile-bottom-nav {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 340ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 340ms ease;
+  box-shadow: 0 -8px 28px -8px rgba(15, 46, 18, 0.38);
+  will-change: transform, opacity;
+}
+
+.pq-mobile-bottom-nav[data-nav-shown="false"] {
+  transform: translate3d(0, calc(100% + env(safe-area-inset-bottom, 0px) + 8px), 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pq-mobile-nav-item {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms),
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms);
+}
+
+.pq-mobile-bottom-nav[data-nav-shown="false"] .pq-mobile-nav-item {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+/* ==========================================================================
    8-Pattern Scroll Choreography Primitives
    1. Sticky positioning  — Headers pin, then hand off (.pq-sticky-handoff)
-   2. Scroll snap         — Panels lock into place (.pq-snap-x / .pq-snap-item)
+   2. Scroll snap         — Panels lock into place (.pq-snap-x / .pq-scrolly-step)
    3. Scroll triggered    — Fades in on enter (.sr-reveal / [data-sr])
    4. Scroll driven       — Progress follows scroll ([data-sr-progress-bar])
    5. Zoom on scroll      — Image grows as it passes ([data-sr-zoom])
@@ -203,7 +293,7 @@ textarea,
   z-index: 20;
 }
 
-/* 2. Scroll snap: Panels lock crisply into place */
+/* 2. Scroll snap: Horizontal rails & Vertical Scrollytelling step lock-in */
 .pq-snap-x {
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 0.25rem;
@@ -212,6 +302,208 @@ textarea,
 .pq-snap-item {
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+
+/* Vertical scroll-snap slot for Section 02 Scrollytelling steps:
+   On mobile (< sm), snaps cleanly right below AppNav + Section 02 sticky header + Pinned Stage.
+   On sm+, snaps aligned with the side-by-side Pinned Stage column. */
+.pq-scrolly-step {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scroll-margin-top: calc(
+    var(--pq-header-h, 56px) + 2.85rem + var(--pq-scrolly-scene-h, 224px) + 0.75rem
+  );
+}
+
+@media (min-width: 640px) {
+  .pq-scrolly-step {
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.1rem);
+  }
+}
+
+/* Section 02 Scrollytelling Panel: unified hover + active-stage hover state */
+.pq-scrolly-panel {
+  position: relative;
+  overflow: hidden;
+  border-color: #ddead1;
+  background-color: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 46, 18, 0.06);
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 360ms ease,
+    background-color 360ms ease,
+    opacity 420ms ease;
+}
+
+.pq-scrolly-panel[data-stage-active="false"] {
+  opacity: 0.84;
+}
+
+.pq-scrolly-panel:hover,
+.pq-scrolly-panel[data-stage-active="true"] {
+  opacity: 1;
+  border-color: #3F7A2E;
+  background-image: linear-gradient(
+    135deg,
+    rgba(221, 234, 209, 0.72) 0%,
+    rgba(255, 255, 255, 0.98) 54%,
+    rgba(240, 247, 234, 0.92) 100%
+  );
+  transform: translate3d(0, -4px, 0);
+  box-shadow:
+    0 18px 38px -12px rgba(15, 46, 18, 0.2),
+    0 4px 14px -3px rgba(63, 122, 46, 0.14);
+}
+
+.pq-scrolly-panel .pq-panel-accent {
+  transform: scaleY(0.22);
+  opacity: 0;
+  transform-origin: center;
+  transition:
+    transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms ease;
+}
+
+.pq-scrolly-panel:hover .pq-panel-accent,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-accent {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.pq-scrolly-panel .pq-panel-glow {
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 480ms ease,
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-glow,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-glow {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pq-scrolly-panel .pq-panel-title {
+  color: #0F2E12;
+  transition: color 320ms ease;
+}
+
+.pq-scrolly-panel:hover .pq-panel-title,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-title {
+  color: #1B4D18;
+}
+
+.pq-scrolly-panel .pq-panel-step-pill {
+  background-color: #EEF3E9;
+  color: #3F7A2E;
+  transition:
+    background-color 340ms ease,
+    color 340ms ease,
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-step-pill,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-step-pill {
+  background-color: #0F2E12;
+  color: #DCEBCA;
+  transform: scale(1.04);
+}
+
+.pq-scrolly-panel .pq-panel-cta {
+  border: 1.5px solid rgba(63, 122, 46, 0.42);
+  background-color: #F4F7F1;
+  color: #245A1F;
+  transition:
+    background-color 340ms ease,
+    border-color 340ms ease,
+    color 340ms ease,
+    box-shadow 340ms ease,
+    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-cta,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta {
+  border-color: #245A1F;
+  background-color: #245A1F;
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(15, 46, 18, 0.34);
+}
+
+.pq-scrolly-panel .pq-panel-cta-arrow {
+  display: inline-block;
+  transform: translate3d(0, 0, 0);
+  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pq-scrolly-panel:hover .pq-panel-cta-arrow,
+.pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+/* Smooth staggered reveal of text & elements inside Scrollytelling stages & step panels */
+.pq-stage-scene {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+  pointer-events: none;
+  transition:
+    opacity 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.pq-stage-scene[data-scene-active="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+.pq-stage-el {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms);
+}
+
+.pq-stage-scene[data-scene-active="true"] .pq-stage-el {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.pq-stage-bar-y {
+  transform: scaleY(0);
+  transform-origin: bottom center;
+  transition: transform 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 120ms);
+}
+
+.pq-stage-scene[data-scene-active="true"] .pq-stage-bar-y {
+  transform: scaleY(1);
+}
+
+.pq-stage-bar-x {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 720ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 140ms);
+}
+
+.pq-stage-scene[data-scene-active="true"] .pq-stage-bar-x {
+  transform: scaleX(1);
+}
+
+.pq-step-reveal-el {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms),
+    transform 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms);
+}
+
+.pq-scrolly-panel[data-step-revealed="true"] .pq-step-reveal-el {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 /* 3. Scroll triggered: Fades in on enter */
@@ -263,12 +555,19 @@ textarea,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sr-reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
+  .sr-reveal,
+  .pq-stage-scene,
+  .pq-stage-el,
+  .pq-step-reveal-el,
+  .pq-mobile-bottom-nav,
+  .pq-mobile-nav-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 
+  .pq-stage-bar-y,
+  .pq-stage-bar-x,
   [data-sr-zoom],
   [data-sr-parallax],
   [data-sr-hscroll-track] {
