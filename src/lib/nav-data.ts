@@ -1,185 +1,74 @@
-// Centralized navigation, dropdown submenus, admin sidebar, and footer links
-// modeled on MyCode/js/datas.js and PsychQuest's Technical Specification.
+// Role-separated primary navigation definitions for PsychQuest.
+// Only top-level primary destinations belong in the main navigation bar.
 
-export type NavSubItem = {
+export type PrimaryTab = {
   name: string;
-  link: string;
-  text: string;
-  badge?: string;
+  href: string;
+  /** Prefixes that mark this tab active (exact match used for "/" and "/challenge/leaderboard"). */
+  activeMatch: (pathname: string) => boolean;
 };
 
-export type NavItem = {
-  name: string;
-  link: string;
-  matchPrefixes?: string[];
-  adminOnly?: boolean;
-  submenu?: NavSubItem[];
-};
-
-export const AppNavItems: NavItem[] = [
+/** Main navigation tabs visible to authenticated students (modeled on 4.webp). */
+export const STUDENT_NAV_TABS: PrimaryTab[] = [
   {
     name: "Dashboard",
-    link: "/",
-    matchPrefixes: ["/"],
+    href: "/",
+    activeMatch: (pathname) => pathname === "/",
   },
   {
-    name: "Study Center",
-    link: "/study",
-    matchPrefixes: ["/study", "/search"],
-    submenu: [
-      {
-        name: "Module Library",
-        link: "/study",
-        text: "Browse published psychology modules with subject & exam filters",
-      },
-      {
-        name: "Sample Module Reader",
-        link: "/study/intro-to-conditioning",
-        text: "Full-page and card reading views with key-term glossary",
-      },
-      {
-        name: "Search Content",
-        link: "/search",
-        text: "Find topics, sections, and bolded key terms across modules",
-      },
-    ],
+    name: "Study",
+    href: "/study",
+    activeMatch: (pathname) =>
+      pathname === "/study" || pathname.startsWith("/study/"),
   },
   {
     name: "Practice",
-    link: "/practice",
-    matchPrefixes: ["/practice"],
-    submenu: [
-      {
-        name: "Practice Setup",
-        link: "/practice",
-        text: "Custom multiple choice, identification, and true/false drills",
-      },
-      {
-        name: "Flashcards",
-        link: "/practice/flashcards",
-        text: "Leitner spaced-repetition review deck for due key terms",
-      },
-      {
-        name: "Weak Spots",
-        link: "/practice/weak-spots",
-        text: "Targeted practice built from your most-missed concepts",
-      },
-    ],
+    href: "/practice",
+    activeMatch: (pathname) =>
+      pathname === "/practice" || pathname.startsWith("/practice/"),
   },
   {
     name: "Challenges",
-    link: "/challenge",
-    matchPrefixes: ["/challenge"],
-    submenu: [
-      {
-        name: "Active Challenges",
-        link: "/challenge",
-        text: "Admin-defined timed sprints with server-side speed bonuses",
-      },
-      {
-        name: "Leaderboard",
-        link: "/challenge/leaderboard",
-        text: "Compete on weekly and all-time psychology rankings",
-      },
-    ],
+    href: "/challenge",
+    activeMatch: (pathname) =>
+      pathname === "/challenge" ||
+      (pathname.startsWith("/challenge/") &&
+        !pathname.startsWith("/challenge/leaderboard")),
   },
   {
-    name: "Account",
-    link: "/account",
-    matchPrefixes: ["/account", "/onboarding"],
-    submenu: [
-      {
-        name: "Profile",
-        link: "/account",
-        text: "Manage display name, avatar, course, year level, and section",
-      },
-      {
-        name: "Progress & History",
-        link: "/account/progress",
-        text: "Track reading completion, Leitner boxes, and quiz attempts",
-      },
-      {
-        name: "Security",
-        link: "/account/security",
-        text: "Update username, change password, or delete account",
-      },
-    ],
+    name: "Leaderboard",
+    href: "/challenge/leaderboard",
+    activeMatch: (pathname) => pathname.startsWith("/challenge/leaderboard"),
   },
 ];
 
-export const AdminSidebarItems = [
-  {
-    group: "Overview",
-    items: [
-      { name: "Overview", link: "/admin", description: "System counts & recent activity" },
-    ],
-  },
-  {
-    group: "Curriculum & Content",
-    items: [
-      { name: "Modules", link: "/admin/modules", description: "Status, subject, updated & editor" },
-      { name: "New Module", link: "/admin/modules/new", description: "Start blank or Import from Word" },
-      { name: "Labels", link: "/admin/labels", description: "Categories, subjects, and tags" },
-      { name: "Challenges", link: "/admin/challenges", description: "Timed sprints & windows" },
-    ],
-  },
-  {
-    group: "Administration",
-    items: [
-      { name: "Users", link: "/admin/users", description: "Roles, activation & password resets" },
-      { name: "Trash", link: "/admin/trash", description: "Soft-deleted modules & restore" },
-      { name: "Settings", link: "/admin/settings", description: "Email domains, real names, retention" },
-      { name: "Audit Log", link: "/admin/audit", description: "Security & administrative events" },
-    ],
-  },
-];
+/** User profile dropdown items (student account scope). */
+export const STUDENT_ACCOUNT_LINKS = [
+  { name: "Account Profile", href: "/account" },
+  { name: "My Progress", href: "/account/progress" },
+  { name: "Security", href: "/account/security" },
+] as const;
 
+/**
+ * Admin-only sidebar navigation inside `/admin/*`.
+ * Never imported or rendered in student-facing views.
+ */
+export const ADMIN_SIDEBAR_LINKS = [
+  { num: "01", name: "Overview", href: "/admin", exact: true },
+  { num: "02", name: "Modules", href: "/admin/modules", exact: false },
+  { num: "03", name: "Labels", href: "/admin/labels", exact: false },
+  { num: "04", name: "Challenges", href: "/admin/challenges", exact: false },
+  { num: "05", name: "Users", href: "/admin/users", exact: false },
+  { num: "06", name: "Trash", href: "/admin/trash", exact: false },
+  { num: "07", name: "Settings", href: "/admin/settings", exact: false },
+  { num: "08", name: "Audit Log", href: "/admin/audit", exact: false },
+] as const;
+
+/** Contextual sub-tabs inside an Admin Module Editor workspace (`/admin/modules/[id]/*`). */
 export const AdminModuleSubRoutes = (moduleId: string) => [
   { name: "Editor", link: `/admin/modules/${moduleId}/edit` },
   { name: "Questions", link: `/admin/modules/${moduleId}/questions` },
   { name: "Flashcards", link: `/admin/modules/${moduleId}/flashcards` },
   { name: "Preview", link: `/admin/modules/${moduleId}/preview` },
   { name: "Missed Report", link: `/admin/modules/${moduleId}/report` },
-];
-
-export const FooterQuickLinks = [
-  {
-    nav: "Study & Explore",
-    contents: [
-      { navName: "Dashboard", link: "/" },
-      { navName: "Study Center", link: "/study" },
-      { navName: "Search Modules", link: "/search" },
-      { navName: "Sample Reader", link: "/study/intro-to-conditioning" },
-    ],
-  },
-  {
-    nav: "Practice & Compete",
-    contents: [
-      { navName: "Practice Setup", link: "/practice" },
-      { navName: "Leitner Flashcards", link: "/practice/flashcards" },
-      { navName: "Weak Spots Quiz", link: "/practice/weak-spots" },
-      { navName: "Timed Challenges", link: "/challenge" },
-      { navName: "Leaderboard", link: "/challenge/leaderboard" },
-    ],
-  },
-  {
-    nav: "Student Account",
-    contents: [
-      { navName: "Profile", link: "/account" },
-      { navName: "Study Progress", link: "/account/progress" },
-      { navName: "Account Security", link: "/account/security" },
-      { navName: "Onboarding", link: "/onboarding" },
-      { navName: "Sign In", link: "/login" },
-    ],
-  },
-  {
-    nav: "Admin Console",
-    contents: [
-      { navName: "Admin Overview", link: "/admin" },
-      { navName: "Manage Modules", link: "/admin/modules" },
-      { navName: "Labels & Subjects", link: "/admin/labels" },
-      { navName: "Manage Challenges", link: "/admin/challenges" },
-      { navName: "Users & Settings", link: "/admin/users" },
-    ],
-  },
 ];

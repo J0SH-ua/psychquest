@@ -1,12 +1,5 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
 
 export default function AdminOverviewPage() {
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Admin Console"
-      pageTitle="Admin Overview"
-      routeBadge="/admin"
-    />
-  );
+  return <AdminInDevelopment pageTitle="Overview" routeBadge="/admin" />;
 }

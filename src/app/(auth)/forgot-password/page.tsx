@@ -1,19 +1,19 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 
-const authRoutes = [
-  { label: "Sign In", href: "/login" },
-  { label: "Create Account", href: "/signup" },
-  { label: "Forgot Password", href: "/forgot-password", active: true },
-  { label: "Reset Password", href: "/reset-password" },
-];
+export const metadata: Metadata = {
+  title: "Forgot Password",
+};
 
 export default function ForgotPasswordPage() {
   return (
-    <InDevelopment
-      sectionLabel="Authentication"
-      pageTitle="Forgot Password"
-      routeBadge="/forgot-password"
-      subRoutes={authRoutes}
-    />
+    <AuthShell
+      activeTab="recovery"
+      heading="Password Recovery"
+      subheading="Request a one-time link to set a new password"
+    >
+      <ForgotPasswordForm />
+    </AuthShell>
   );
 }

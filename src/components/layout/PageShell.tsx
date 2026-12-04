@@ -20,7 +20,7 @@ export function PageShell({
   return (
     <main
       ref={mainRef}
-      className={`min-h-[calc(100vh-4.25rem)] bg-[#F4F7F1] text-[#0F2E12] transition-colors duration-500 dark:bg-[#0B1F0D] dark:text-[#DCEBCA] ${className}`}
+      className={`min-h-[calc(100vh-4rem)] bg-[#F3F6F0] text-[#0F2E12] ${className}`}
     >
       {children}
     </main>

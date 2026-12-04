@@ -1,12 +1,5 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
 
 export default function AdminLabelsPage() {
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Admin Console"
-      pageTitle="Categories, Subjects & Tags"
-      routeBadge="/admin/labels"
-    />
-  );
+  return <AdminInDevelopment pageTitle="Labels" routeBadge="/admin/labels" />;
 }

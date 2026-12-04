@@ -1,12 +1,5 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
 
 export default function AdminSettingsPage() {
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Admin Console"
-      pageTitle="Application Settings"
-      routeBadge="/admin/settings"
-    />
-  );
+  return <AdminInDevelopment pageTitle="Settings" routeBadge="/admin/settings" />;
 }

@@ -1,12 +1,5 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
 
 export default function AdminUsersPage() {
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Admin Console"
-      pageTitle="Student & Admin Users"
-      routeBadge="/admin/users"
-    />
-  );
+  return <AdminInDevelopment pageTitle="Users" routeBadge="/admin/users" />;
 }

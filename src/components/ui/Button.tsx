@@ -18,9 +18,9 @@ const variantClasses: Record<Variant, string> = {
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: "px-3.5 py-1.5 text-xs rounded-full",
-  md: "px-5 py-2.5 text-sm rounded-full",
-  lg: "px-7 py-3 text-sm sm:text-base rounded-full",
+  sm: "min-h-10 px-3.5 py-2 text-xs rounded-full",
+  md: "min-h-12 sm:min-h-11 px-5 py-2.5 text-sm rounded-full",
+  lg: "min-h-12 px-7 py-3 text-base sm:text-sm rounded-full",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -37,7 +37,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-all duration-300 active:scale-[0.99] cursor-pointer disabled:opacity-55 disabled:pointer-events-none",
         variantClasses[variant],
         sizeClasses[size],
         className,
