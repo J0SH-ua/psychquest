@@ -8,12 +8,8 @@ import { Badge } from "@/components/ui/Badge";
 
 type StageDefinition = {
   idx: number;
-  num: string;
-  stageLabel: string;
-  sceneCaption: string;
   badge: string;
   badgeTone: "moss" | "leaf" | "sage";
-  accentClass: string;
   title: string;
   copy: string;
   highlights: string[];
@@ -44,12 +40,8 @@ export function MasteryScrollytelling({
   const steps: StageDefinition[] = [
     {
       idx: 0,
-      num: "01",
-      stageLabel: "Spaced Repetition",
-      sceneCaption: "Bolded module terms advance from Box 1 to Box 5",
       badge: `${dueFlashcards} Due Today`,
       badgeTone: "moss",
-      accentClass: "bg-gradient-to-b from-[#0F2E12] via-[#245A1F] to-[#6E9A47]",
       title: "Leitner Spaced-Repetition Deck",
       copy: "Every bolded key term in published modules automatically enters Box 1 and advances up to Box 5 as you recall definitions accurately.",
       highlights: ["Box 1 → Box 5", "Auto-synced terms", "Daily intervals"],
@@ -58,12 +50,8 @@ export function MasteryScrollytelling({
     },
     {
       idx: 1,
-      num: "02",
-      stageLabel: "Multi-Format Builder",
-      sceneCaption: "Mix MCQ, Identification, and True/False with instant rationales",
       badge: "Untimed Builder",
       badgeTone: "leaf",
-      accentClass: "bg-gradient-to-b from-[#245A1F] via-[#3F7A2E] to-[#87ab69]",
       title: "Custom Multi-Format Practice",
       copy: "Combine Multiple Choice, Identification, and True/False items from any module with immediate per-item feedback and explanations.",
       highlights: ["MCQ · ID · T/F", "Instant rationales", "Any module"],
@@ -72,12 +60,8 @@ export function MasteryScrollytelling({
     },
     {
       idx: 2,
-      num: "03",
-      stageLabel: "Adaptive Recovery",
-      sceneCaption: "Missed terms resurface in focused recovery drills",
       badge: "Adaptive Focus",
       badgeTone: "sage",
-      accentClass: "bg-gradient-to-b from-[#3F7A2E] via-[#6E9A47] to-[#A9C78B]",
       title: "Targeted Weak-Spot Drills",
       copy: "PsychQuest tracks missed terms across past attempts and assembles focused recovery rounds until tricky concepts stick.",
       highlights: ["Missed-item queue", "Accuracy tracking", "Mastery lock-in"],
@@ -291,19 +275,28 @@ export function MasteryScrollytelling({
             }}
           />
 
-          {/* Stage Counter + Interactive Snap Stage Dots */}
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#DCEBCA]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#A9C78B]" />
-              <span>
-                Stage {steps[activeStep]?.num} · {steps[activeStep]?.stageLabel}
-              </span>
-            </span>
+          {/* Smooth Animated Title Header + Interactive Snap Dots (title only, no "Stage 01" prefix) */}
+          <div className="relative flex items-center justify-between gap-3">
+            <div className="grid min-w-0 flex-1 grid-cols-1 overflow-hidden">
+              {steps.map((s) => (
+                <div
+                  key={s.title}
+                  data-scene-active={activeStep === s.idx ? "true" : "false"}
+                  aria-hidden={activeStep !== s.idx}
+                  className="pq-stage-scene [grid-area:1/1] flex min-w-0 items-center gap-2"
+                >
+                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#A9C78B]" />
+                  <span className="truncate font-serif text-xs font-bold text-[#DCEBCA] sm:text-sm">
+                    {s.title}
+                  </span>
+                </div>
+              ))}
+            </div>
 
             <div
-              className="flex items-center gap-1.5"
+              className="flex shrink-0 items-center gap-1.5"
               role="tablist"
-              aria-label="Mastery storytelling stages"
+              aria-label="Practice modes"
             >
               {steps.map((s) => (
                 <button
@@ -311,7 +304,7 @@ export function MasteryScrollytelling({
                   type="button"
                   role="tab"
                   aria-selected={activeStep === s.idx}
-                  aria-label={`Snap to stage ${s.num}: ${s.title}`}
+                  aria-label={s.title}
                   onClick={() => jumpToStage(s.idx)}
                   className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                     activeStep === s.idx
@@ -325,7 +318,7 @@ export function MasteryScrollytelling({
 
           {/* Stacked Multi-Stage Viewport — zero height jump, smooth staggered reveal of text & elements */}
           <div className="relative mt-3 grid grid-cols-1 overflow-hidden rounded-xl border border-white/14 bg-[#0B230E]/80 p-3 sm:p-4">
-            {/* STAGE 01 SCENE: 5-Box Leitner Spaced-Repetition Queue */}
+            {/* SCENE 1: 5-Box Leitner Spaced-Repetition Queue */}
             <div
               data-scene-active={activeStep === 0 ? "true" : "false"}
               aria-hidden={activeStep !== 0}
@@ -383,7 +376,7 @@ export function MasteryScrollytelling({
               </div>
             </div>
 
-            {/* STAGE 02 SCENE: Multi-Format Practice Mixer */}
+            {/* SCENE 2: Multi-Format Practice Mixer */}
             <div
               data-scene-active={activeStep === 1 ? "true" : "false"}
               aria-hidden={activeStep !== 1}
@@ -430,7 +423,7 @@ export function MasteryScrollytelling({
               </div>
             </div>
 
-            {/* STAGE 03 SCENE: Adaptive Missed-Term Recovery */}
+            {/* SCENE 3: Adaptive Missed-Term Recovery */}
             <div
               data-scene-active={activeStep === 2 ? "true" : "false"}
               aria-hidden={activeStep !== 2}
@@ -496,29 +489,10 @@ export function MasteryScrollytelling({
               </div>
             </div>
           </div>
-
-          {/* Smooth Stage Caption Reveal */}
-          <div className="mt-2.5 grid grid-cols-1 overflow-hidden">
-            {steps.map((s) => (
-              <div
-                key={s.num}
-                data-scene-active={activeStep === s.idx ? "true" : "false"}
-                aria-hidden={activeStep !== s.idx}
-                className="pq-stage-scene [grid-area:1/1] flex items-center justify-between gap-2 text-[11px]"
-              >
-                <span className="truncate font-semibold text-[#DCEBCA]">
-                  {s.title}
-                </span>
-                <span className="hidden shrink-0 text-[10px] text-[#A9C78B] sm:inline">
-                  {s.num} / 03
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* SCROLL-SNAPPED STORYTELLING PANELS ("Steps snap into place + active stage triggers full panel hover effect") */}
+      {/* SCROLL-SNAPPED STORYTELLING PANELS (clean uniform border — no left side bar; title-only — no stage/step numbers) */}
       <div className="min-w-0 space-y-4 pb-3 sm:col-span-7 sm:space-y-6 sm:pb-6">
         {steps.map((step, i) => {
           const isCurrent = activeStep === i;
@@ -526,7 +500,7 @@ export function MasteryScrollytelling({
 
           return (
             <div
-              key={step.num}
+              key={step.title}
               ref={(el) => {
                 stepRefs.current[i] = el;
               }}
@@ -535,18 +509,11 @@ export function MasteryScrollytelling({
               data-stage-active={isCurrent ? "true" : "false"}
               data-step-revealed={isRevealed ? "true" : "false"}
               onClick={(e) => {
-                // Clicking anywhere on an inactive panel outside its Link snaps & activates that stage
                 if ((e.target as HTMLElement).closest("a")) return;
                 jumpToStage(i);
               }}
               className="pq-scrolly-step pq-scrolly-panel rounded-2xl border p-4 sm:p-5"
             >
-              {/* Stage-specific left accent bar (animates in on hover AND when stage is active) */}
-              <span
-                aria-hidden="true"
-                className={`pq-panel-accent pointer-events-none absolute bottom-3 left-0 top-3 w-1.5 rounded-r-full ${step.accentClass}`}
-              />
-
               {/* Subtle botanical radial glow sheen (animates in on hover AND when stage is active) */}
               <div
                 aria-hidden="true"
@@ -557,20 +524,12 @@ export function MasteryScrollytelling({
                 }}
               />
 
-              {/* 1. Staggered Header Row: Badge + Stage Step Pill */}
+              {/* 1. Staggered Header Row: Badge */}
               <div
                 style={{ "--step-delay": "0ms" } as React.CSSProperties}
                 className="pq-step-reveal-el relative flex items-center justify-between gap-2"
               >
                 <Badge tone={step.badgeTone}>{step.badge}</Badge>
-                <span className="pq-panel-step-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                      isCurrent ? "bg-[#A9C78B]" : "bg-[#6E9A47]"
-                    }`}
-                  />
-                  <span>Step {step.num}</span>
-                </span>
               </div>
 
               {/* 2. Staggered Serif Title */}
@@ -589,7 +548,7 @@ export function MasteryScrollytelling({
                 {step.copy}
               </p>
 
-              {/* 4. Staggered Stage Highlight Micro-Chips */}
+              {/* 4. Staggered Highlight Micro-Chips */}
               <div
                 style={{ "--step-delay": "185ms" } as React.CSSProperties}
                 className="pq-step-reveal-el relative mt-3 flex flex-wrap items-center gap-1.5"
@@ -608,7 +567,7 @@ export function MasteryScrollytelling({
                 ))}
               </div>
 
-              {/* 5. Staggered Stage Action CTA (adopts full hover fill & arrow nudge when stage is active) */}
+              {/* 5. Staggered Action CTA (adopts full hover fill & arrow nudge when stage is active) */}
               <div
                 style={{ "--step-delay": "240ms" } as React.CSSProperties}
                 className="pq-step-reveal-el relative mt-3.5"

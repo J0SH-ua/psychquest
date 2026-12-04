@@ -357,21 +357,6 @@ textarea,
     0 4px 14px -3px rgba(63, 122, 46, 0.14);
 }
 
-.pq-scrolly-panel .pq-panel-accent {
-  transform: scaleY(0.22);
-  opacity: 0;
-  transform-origin: center;
-  transition:
-    transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 360ms ease;
-}
-
-.pq-scrolly-panel:hover .pq-panel-accent,
-.pq-scrolly-panel[data-stage-active="true"] .pq-panel-accent {
-  transform: scaleY(1);
-  opacity: 1;
-}
-
 .pq-scrolly-panel .pq-panel-glow {
   opacity: 0;
   transform: scale(0.9);
@@ -394,22 +379,6 @@ textarea,
 .pq-scrolly-panel:hover .pq-panel-title,
 .pq-scrolly-panel[data-stage-active="true"] .pq-panel-title {
   color: #1B4D18;
-}
-
-.pq-scrolly-panel .pq-panel-step-pill {
-  background-color: #EEF3E9;
-  color: #3F7A2E;
-  transition:
-    background-color 340ms ease,
-    color 340ms ease,
-    transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.pq-scrolly-panel:hover .pq-panel-step-pill,
-.pq-scrolly-panel[data-stage-active="true"] .pq-panel-step-pill {
-  background-color: #0F2E12;
-  color: #DCEBCA;
-  transform: scale(1.04);
 }
 
 .pq-scrolly-panel .pq-panel-cta {
