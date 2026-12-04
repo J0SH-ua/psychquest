@@ -1,13 +1,19 @@
-// TEST UI
-import { requestPasswordReset } from "@/actions/auth";
-import { ActionForm } from "@/components/dev/ActionForm";
+import { InDevelopment } from "@/components/layout/InDevelopment";
+
+const authRoutes = [
+  { label: "Sign In", href: "/login" },
+  { label: "Create Account", href: "/signup" },
+  { label: "Forgot Password", href: "/forgot-password", active: true },
+  { label: "Reset Password", href: "/reset-password" },
+];
 
 export default function ForgotPasswordPage() {
   return (
-    <main style={{ padding: 24 }}>
-      <h1>Forgot password</h1>
-      <p>If an account exists for this email, we&apos;ll send a reset link.</p>
-      <ActionForm action={requestPasswordReset} submitLabel="Send reset link" fields={[{ name: "email", type: "email" }]} />
-    </main>
+    <InDevelopment
+      sectionLabel="Authentication"
+      pageTitle="Forgot Password"
+      routeBadge="/forgot-password"
+      subRoutes={authRoutes}
+    />
   );
 }

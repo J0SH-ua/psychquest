@@ -1,26 +1,112 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Keep class-based dark mode toggle behavior (matching MyCode/css/app.css) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, "Playfair Display", Cambria, "Times New Roman", ui-serif, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Provided Color Palettes */
+  --color-deep-moss: #0F2E12;
+  --color-hunter-green: #245A1F;
+  --color-forest-green: #3F7A2E;
+  --color-leaf-green: #6E9A47;
+  --color-tea-green: #A9C78B;
+
+  /* Palette 1 & 2 Botanical Shades */
+  --color-moss-950: #0F2E12;
+  --color-moss-900: #245A1F;
+  --color-moss-800: #3F7A2E;
+  --color-moss-700: #4b6043;
+  --color-moss-650: #606F49;
+  --color-moss-600: #6E9A47;
+  --color-moss-550: #658354;
+  --color-moss-500: #728359;
+  --color-moss-450: #75975e;
+  --color-moss-400: #849669;
+  --color-moss-350: #87ab69;
+  --color-moss-300: #95bb72;
+  --color-moss-250: #97A97C;
+  --color-moss-200: #A9C78B;
+  --color-moss-180: #a3c585;
+  --color-moss-160: #A6B98B;
+  --color-moss-140: #b3cf99;
+  --color-moss-120: #B5C99A;
+  --color-moss-100: #c7ddb5;
+  --color-moss-80: #C2D5AA;
+  --color-moss-60: #CFE1B9;
+  --color-moss-50: #ddead1;
+  --color-moss-25: #DCEBCA;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+::-webkit-scrollbar {
+  width: 0.55rem;
+  height: 0.55rem;
+  background-color: #ddead1;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark ::-webkit-scrollbar {
+  background-color: #0F2E12;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #658354;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #3F7A2E;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-color: #F4F7F1;
+  color: #0F2E12;
+}
+
+.shadow-card {
+  box-shadow: 0 18px 45px -18px rgba(15, 46, 18, 0.14), 0 4px 14px -4px rgba(15, 46, 18, 0.07);
+}
+
+.shadow-adjusted {
+  box-shadow: 0 12px 30px -6px rgba(15, 46, 18, 0.24);
+}
+
+.shadow-news {
+  box-shadow: 0 4px 12px rgba(15, 46, 18, 0.08);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.shadow-news:hover {
+  box-shadow: 0 14px 28px rgba(15, 46, 18, 0.16);
+}
+
+/* Initial Scroll Reveal (ported from MyCode/css/app.css + scrollReveal.js) */
+.sr-reveal {
+  opacity: 0;
+  transform: translate3d(var(--sr-x, 0), var(--sr-y, 24px), 0);
+  transition-property: opacity, transform;
+  transition-duration: 1050ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--sr-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.sr-reveal.sr-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
