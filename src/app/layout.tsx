@@ -30,8 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-dvh overflow-x-hidden bg-[#F3F6F0] text-[#0F2E12] antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
+    <html lang="en" suppressHydrationWarning className="w-full max-w-full overflow-x-clip">
+      <body className="min-h-dvh w-full max-w-full overflow-x-clip bg-[#F3F6F0] text-[#0F2E12] antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
         <ThemeProvider>
           {children}
           <Toaster />

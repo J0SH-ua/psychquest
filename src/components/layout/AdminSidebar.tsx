@@ -8,10 +8,10 @@ import { ADMIN_SIDEBAR_LINKS } from "@/lib/nav-data";
 function AdminSidebarInner({ pathname }: { pathname: string }) {
   return (
     <>
-      {/* Mobile-first sticky horizontal snap pill bar (< lg) */}
+      {/* Mobile-first Scroll-Snap pill bar with custom botanical scrollbar (< lg) */}
       <nav
         aria-label="Admin sections"
-        className="no-scrollbar -mx-4 mb-4 flex snap-x items-center gap-2 overflow-x-auto border-b border-[#ddead1] bg-[#FCFDFB] px-4 py-2.5 sm:mx-0 sm:rounded-2xl sm:border sm:p-2.5 lg:hidden"
+        className="pq-scroll-x pq-snap-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#c7ddb5] bg-white px-3 pb-2.5 pt-2 shadow-2xs lg:hidden"
       >
         {ADMIN_SIDEBAR_LINKS.map((item) => {
           const active = item.exact
@@ -21,7 +21,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`min-h-9 shrink-0 snap-start inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-[#0F2E12] text-white"
                   : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"

@@ -20,7 +20,7 @@ export function PageShell({
   return (
     <main
       ref={mainRef}
-      className={`w-full flex-1 bg-[#F3F6F0] text-[#0F2E12] ${className}`}
+      className={`min-w-0 w-full max-w-full flex-1 overflow-x-clip bg-[#F3F6F0] text-[#0F2E12] ${className}`}
     >
       {children}
     </main>
