@@ -1,7 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Toaster } from "@/components/ui/Toaster";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0F2E12",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -9,7 +16,12 @@ export const metadata: Metadata = {
     template: "%s · PsychQuest",
   },
   description:
-    "Academic psychology study portal with interactive modules, Leitner spaced-repetition flashcards, weak-spot practice, and weekly timed challenges.",
+    "Mobile-first academic psychology study portal with interactive modules, Leitner spaced-repetition flashcards, weak-spot practice, and weekly timed challenges.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "PsychQuest",
+  },
 };
 
 export default function RootLayout({
@@ -19,7 +31,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
+      <body className="min-h-dvh overflow-x-hidden bg-[#F3F6F0] text-[#0F2E12] antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
         <ThemeProvider>
           {children}
           <Toaster />

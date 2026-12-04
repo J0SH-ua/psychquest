@@ -23,9 +23,9 @@ export function AuthShell({
     : "/signup";
 
   return (
-    <div className="pb-12 sm:pb-16">
-      {/* Dark Moss Hero Header Banner matching 4.webp */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] pb-14 pt-6 text-white sm:pb-22 sm:pt-10">
+    <div className="sm:pb-12">
+      {/* Mobile-First Compact Deep Moss Header -> Desktop 4.webp Hero Banner */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] px-4 pb-9 pt-4 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -37,40 +37,40 @@ export function AuthShell({
         <svg
           aria-hidden="true"
           viewBox="0 0 600 240"
-          className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-15"
+          className="pointer-events-none absolute right-0 top-0 hidden h-full w-auto opacity-15 sm:block"
           fill="none"
         >
           <path d="M240 0L430 240H600V0H240Z" fill="#A9C78B" />
           <path d="M370 0L180 240H350L530 0H370Z" fill="#6E9A47" />
         </svg>
 
-        <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="max-w-xl">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#A9C78B]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
               <span>College of Arts &amp; Sciences</span>
               <span aria-hidden="true">›</span>
-              <span className="text-[#DCEBCA]">Student Portal Access</span>
+              <span className="text-[#DCEBCA]">Student Access</span>
             </div>
 
-            <h1 className="mt-2 font-serif text-2xl font-bold leading-tight tracking-tight text-white sm:mt-2.5 sm:text-4xl">
+            <h1 className="mt-1.5 font-serif text-2xl font-bold leading-tight tracking-tight text-white sm:mt-2.5 sm:text-4xl">
               {heading}
             </h1>
-            <p className="mt-1 text-sm sm:text-base text-[#DCEBCA]/90">
+            <p className="mt-1 text-xs leading-relaxed text-[#DCEBCA]/90 sm:text-base">
               {subheading}
             </p>
           </div>
 
-          <div className="hidden sm:block shrink-0">
+          <div className="hidden shrink-0 sm:block">
             <HeroCrestMedallion />
           </div>
         </div>
       </section>
 
-      {/* Overlapping Elevated Rounded Sheet (mobile-first single column -> lg split card) */}
-      <div className="relative z-10 mx-auto -mt-8 max-w-5xl px-3.5 sm:-mt-12 sm:px-6 lg:px-8">
+      {/* Mobile-First Full-Bleed Bottom Sheet -> sm Centered Card -> lg Two-Column Split */}
+      <div className="relative z-10 -mt-5 sm:mx-auto sm:-mt-10 sm:max-w-lg sm:px-6 lg:max-w-5xl lg:px-8">
         <div
           data-sr="up"
-          className="overflow-hidden rounded-3xl border border-[#ddead1] bg-[#FCFDFB] shadow-card lg:grid lg:grid-cols-12"
+          className="overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12"
         >
           {/* Left Institutional Highlights Panel (Desktop lg+) */}
           <aside className="hidden flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
@@ -135,33 +135,33 @@ export function AuthShell({
           </aside>
 
           {/* Right Form Container (Mobile-First Primary View) */}
-          <div className="p-5 sm:p-8 lg:col-span-7 lg:p-10">
-            {/* Mobile-First Segmented Sign In / Register Switcher */}
+          <div className="px-4 pb-8 pt-5 sm:p-8 lg:col-span-7 lg:p-10">
+            {/* Thumb-friendly Segmented Sign In / Register Switcher */}
             {(activeTab === "login" || activeTab === "signup") && (
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="mb-6 grid grid-cols-2 rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] p-1"
+                className="mb-5 grid grid-cols-2 rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] p-1"
               >
                 <Link
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`flex min-h-11 items-center justify-center rounded-xl text-sm font-bold transition-all ${
+                  className={`flex min-h-11 items-center justify-center rounded-xl text-sm font-bold transition-all active:scale-[0.99] ${
                     activeTab === "login"
-                      ? "bg-[#0F2E12] text-white shadow-xs"
+                      ? "bg-[#0F2E12] text-white shadow-2xs"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
-                  Sign In / Log In
+                  Sign In
                 </Link>
                 <Link
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`flex min-h-11 items-center justify-center rounded-xl text-sm font-bold transition-all ${
+                  className={`flex min-h-11 items-center justify-center rounded-xl text-sm font-bold transition-all active:scale-[0.99] ${
                     activeTab === "signup"
-                      ? "bg-[#0F2E12] text-white shadow-xs"
+                      ? "bg-[#0F2E12] text-white shadow-2xs"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >

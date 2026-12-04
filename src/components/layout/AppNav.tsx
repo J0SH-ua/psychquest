@@ -11,7 +11,7 @@ function MobileTabIcon({ name }: { name: string }) {
   switch (name) {
     case "Dashboard":
       return (
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" />
           <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8" />
           <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8" />
@@ -20,28 +20,28 @@ function MobileTabIcon({ name }: { name: string }) {
       );
     case "Study":
       return (
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5V5.5z" />
           <path strokeLinecap="round" d="M8 7h8M8 11h6" />
         </svg>
       );
     case "Practice":
       return (
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <rect x="4" y="5" width="16" height="14" rx="2.5" />
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
         </svg>
       );
     case "Challenges":
       return (
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="12" cy="13" r="8" />
           <path strokeLinecap="round" d="M12 9v4l2.5 2M9.5 3h5" />
         </svg>
       );
     default:
       return (
-        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <svg className="h-[19px] w-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8M12 17v4M6 4h12v5a6 6 0 01-12 0V4z" />
           <path strokeLinecap="round" d="M6 6H4a2 2 0 000 4h2M18 6h2a2 2 0 010 4h-2" />
         </svg>
@@ -62,20 +62,20 @@ function AppNavInner({
 }) {
   return (
     <>
-      {/* Top Header Bar modeled directly on 4.webp */}
-      <header className="sticky top-0 z-50 border-b border-[#1D461E] bg-[#0F2E12] text-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          {/* Brand Logo: Brain Outline + PSYCH + COLLEGE OF ARTS & SCIENCES */}
+      {/* Mobile-First Top App Bar (56px mobile -> 64px md+, Deep Moss #0F2E12 from 4.webp) */}
+      <header className="sticky top-0 z-50 border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 md:h-16 lg:px-8">
+          {/* Brand Crest: Brain Outline + PSYCH + College of Arts & Sciences */}
           <Link
             href={profile ? "/" : "/login"}
-            className="flex min-h-11 items-center gap-2.5 shrink-0"
+            className="flex min-h-11 min-w-0 items-center gap-2 shrink-0 sm:gap-2.5"
           >
             <svg
-              className="h-8 w-8 text-white shrink-0"
+              className="h-7 w-7 shrink-0 text-white sm:h-8 sm:w-8"
               viewBox="0 0 32 32"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.75"
+              strokeWidth="1.8"
               aria-hidden="true"
             >
               <path
@@ -90,19 +90,22 @@ function AppNavInner({
               />
               <path strokeLinecap="round" d="M11.5 11.5h3.5M10.5 16h4.5M17 13.5h3.5M17 18h4" />
             </svg>
-            <span className="leading-none">
-              <span className="block text-lg sm:text-xl font-bold tracking-[0.12em] text-white">
+            <span className="min-w-0 leading-none">
+              <span className="block text-base font-bold tracking-[0.12em] text-white sm:text-xl">
                 PSYCH
               </span>
-              <span className="mt-0.5 block text-[8.5px] sm:text-[9px] font-medium uppercase tracking-[0.16em] text-[#B5C99A]">
+              <span className="mt-0.5 block truncate text-[7.5px] font-medium uppercase tracking-[0.13em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.16em]">
                 College of Arts &amp; Sciences
               </span>
             </span>
           </Link>
 
-          {/* Center Primary Tabs (Desktop/Tablet) — flat links + active green underline bar like 4.webp */}
+          {/* Desktop/Tablet Center Primary Tabs (md+): ONLY the 5 main student tabs, flat 4.webp underline */}
           {profile && (
-            <nav aria-label="Primary" className="hidden md:flex h-full items-center gap-6 lg:gap-8">
+            <nav
+              aria-label="Primary"
+              className="hidden md:flex h-full items-center gap-6 lg:gap-8"
+            >
               {STUDENT_NAV_TABS.map((tab) => {
                 const active = tab.activeMatch(pathname);
                 return (
@@ -129,25 +132,24 @@ function AppNavInner({
             </nav>
           )}
 
-          {/* Right Controls */}
+          {/* Right Touch Controls */}
           {profile ? (
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex items-center gap-0.5 sm:gap-1.5">
               <Link
                 href="/search"
-                aria-label="Search"
-                title="Search modules and key terms"
-                className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                aria-label="Search modules and key terms"
+                className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95 ${
                   pathname === "/search"
                     ? "bg-white/15 text-white"
                     : "text-[#CFE1B9] hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <svg
-                  className="h-[18px] w-[18px]"
+                  className="h-[19px] w-[19px]"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="2"
                   aria-hidden="true"
                 >
                   <circle cx="11" cy="11" r="7" />
@@ -162,19 +164,14 @@ function AppNavInner({
                     ? `${dueFlashcardsCount} due flashcards`
                     : "Flashcards"
                 }
-                title={
-                  dueFlashcardsCount > 0
-                    ? `${dueFlashcardsCount} flashcards due`
-                    : "Flashcards"
-                }
-                className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#CFE1B9] transition-colors hover:bg-white/10 hover:text-white"
+                className="relative flex h-11 w-11 items-center justify-center rounded-full text-[#CFE1B9] transition-colors active:scale-95 hover:bg-white/10 hover:text-white"
               >
                 <svg
-                  className="h-[18px] w-[18px]"
+                  className="h-[19px] w-[19px]"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="2"
                   aria-hidden="true"
                 >
                   <path
@@ -184,10 +181,9 @@ function AppNavInner({
                   />
                 </svg>
                 {dueFlashcardsCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#6E9A47] ring-2 ring-[#0F2E12]"
-                  />
+                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6E9A47] px-1 text-[9px] font-extrabold text-[#0F2E12] ring-2 ring-[#0F2E12]">
+                    {dueFlashcardsCount > 99 ? "99+" : dueFlashcardsCount}
+                  </span>
                 )}
               </Link>
 
@@ -195,10 +191,10 @@ function AppNavInner({
             </div>
           ) : (
             /* Guest Auth Header Actions (/login, /signup, /forgot-password, /reset-password) */
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <Link
                 href="/login"
-                className={`inline-flex min-h-10 items-center rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
                   pathname === "/login"
                     ? "bg-[#245A1F] text-white"
                     : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"
@@ -208,10 +204,10 @@ function AppNavInner({
               </Link>
               <Link
                 href="/signup"
-                className={`inline-flex min-h-10 items-center rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
                   pathname === "/signup"
                     ? "bg-[#6E9A47] text-[#0F2E12]"
-                    : "border border-[#87ab69] bg-transparent text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
+                    : "border border-[#87ab69] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
                 }`}
               >
                 Register
@@ -219,15 +215,40 @@ function AppNavInner({
             </div>
           )}
         </div>
+
+        {/* Preview-mode 1-tap screen switcher (shown ONLY when Supabase env is unconfigured in local/sandbox preview) */}
+        {isPreviewMode && (
+          <div className="border-t border-[#1D461E] bg-[#153918] px-3.5 py-1.5 text-[11px] text-[#CFE1B9]">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
+              <span className="truncate font-medium text-[#A9C78B]">
+                Preview · Student View
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  href="/login"
+                  className="rounded-full border border-[#4b6043] bg-[#0F2E12]/70 px-2.5 py-0.5 font-semibold text-[#DCEBCA] active:bg-[#245A1F] hover:bg-[#245A1F]"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/signup"
+                  className="rounded-full bg-[#6E9A47] px-2.5 py-0.5 font-bold text-[#0F2E12] active:bg-[#A9C78B] hover:bg-[#A9C78B]"
+                >
+                  Register
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* Mobile-First Bottom Primary Tab Bar (only the 5 main student tabs, md:hidden) */}
+      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden) */}
       {profile && (
         <nav
           aria-label="Mobile primary navigation"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-[#245A1F] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-[#1F4B20] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
         >
-          <ul className="grid grid-cols-5">
+          <ul className="grid grid-cols-5 px-1">
             {STUDENT_NAV_TABS.map((tab) => {
               const active = tab.activeMatch(pathname);
               return (
@@ -235,20 +256,28 @@ function AppNavInner({
                   <Link
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors ${
+                    className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors active:scale-95 ${
                       active
-                        ? "font-semibold text-white"
-                        : "font-medium text-[#B5C99A] hover:text-white"
+                        ? "font-bold text-white"
+                        : "font-medium text-[#B5C99A]"
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`absolute top-0 left-3 right-3 h-[2.5px] rounded-b-full ${
+                      className={`absolute top-0 left-3 right-3 h-[2.5px] rounded-b-full transition-colors ${
                         active ? "bg-[#6E9A47]" : "bg-transparent"
                       }`}
                     />
-                    <MobileTabIcon name={tab.name} />
-                    <span className="truncate max-w-full">{tab.name}</span>
+                    <span
+                      className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                        active ? "bg-[#245A1F] text-[#DCEBCA]" : "text-current"
+                      }`}
+                    >
+                      <MobileTabIcon name={tab.name} />
+                    </span>
+                    <span className="max-w-full truncate leading-tight">
+                      {tab.name}
+                    </span>
                   </Link>
                 </li>
               );

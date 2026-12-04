@@ -90,6 +90,7 @@ async function DashboardContent() {
   const directoryItems = [
     {
       num: "01",
+      shortTitle: "Reading",
       title: "Continue Reading",
       meta: `${data.continueReading.length} active`,
       href: "#section-reading",
@@ -97,6 +98,7 @@ async function DashboardContent() {
     },
     {
       num: "02",
+      shortTitle: "Practice",
       title: "Flashcards & Practice",
       meta: `${data.dueFlashcards} due`,
       href: "#section-practice",
@@ -104,6 +106,7 @@ async function DashboardContent() {
     },
     {
       num: "03",
+      shortTitle: "Challenges",
       title: "Timed Challenges",
       meta: `${data.challenges.length} live`,
       href: "#section-challenges",
@@ -111,6 +114,7 @@ async function DashboardContent() {
     },
     {
       num: "04",
+      shortTitle: "Standing",
       title: "Weekly Standing",
       meta: data.weeklyRank ? `#${data.weeklyRank.rank}` : "Board",
       href: "#section-leaderboard",
@@ -118,6 +122,7 @@ async function DashboardContent() {
     },
     {
       num: "05",
+      shortTitle: "Library",
       title: "Module Library",
       meta: `${data.libraryModules.length} open`,
       href: "#section-library",
@@ -126,9 +131,9 @@ async function DashboardContent() {
   ];
 
   return (
-    <div className="pb-10 sm:pb-16">
-      {/* Dark Moss Hero Header Banner (mobile-first, modeled directly on 4.webp) */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] pb-16 pt-6 text-white sm:pb-24 sm:pt-11">
+    <div className="sm:pb-14">
+      {/* 1. Mobile-First Deep Moss Header Banner (compact on phone -> 4.webp hero on sm+/lg+) */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] px-4 pb-10 pt-4 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8 lg:pb-24">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -140,102 +145,137 @@ async function DashboardContent() {
         <svg
           aria-hidden="true"
           viewBox="0 0 600 260"
-          className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-15"
+          className="pointer-events-none absolute right-0 top-0 hidden h-full w-auto opacity-15 sm:block"
           fill="none"
         >
           <path d="M220 0L420 260H600V0H220Z" fill="#A9C78B" />
           <path d="M360 0L160 260H340L520 0H360Z" fill="#6E9A47" />
         </svg>
 
-        <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
+        <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
             {/* Breadcrumb trail matching 4.webp */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#A9C78B]">
-              <span>{data.profile.course || "BS Psychology"}</span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
+              <span className="truncate">{data.profile.course || "BS Psychology"}</span>
               <span aria-hidden="true">›</span>
-              <span className="text-[#DCEBCA]">Student Dashboard</span>
+              <span className="text-[#DCEBCA]">Dashboard</span>
             </div>
 
-            <h1 className="mt-2 font-serif text-2xl font-bold leading-tight tracking-tight text-white sm:mt-3 sm:text-4xl lg:text-[2.5rem]">
-              Welcome back, {data.profile.display_name}:
+            <h1 className="mt-1.5 font-serif text-[1.45rem] font-bold leading-tight tracking-tight text-white sm:mt-2.5 sm:text-4xl lg:text-[2.5rem]">
+              Welcome back, {data.profile.display_name}
             </h1>
-            <p className="mt-1 text-sm sm:text-lg text-[#DCEBCA]/90">
+            <p className="mt-0.5 truncate text-xs text-[#DCEBCA]/90 sm:mt-1 sm:text-base">
               {data.profile.course || "College of Arts & Sciences"}
               {data.profile.year_level ? ` · Year ${data.profile.year_level}` : ""}
               {data.profile.section ? ` · Section ${data.profile.section}` : ""}
             </p>
           </div>
 
-          <div className="hidden sm:block shrink-0">
+          {/* Mobile compact progress ring (< sm); Desktop 4.webp Crest Medallion (sm+) */}
+          <div className="shrink-0 sm:hidden">
+            <div className="flex flex-col items-center rounded-2xl border border-white/15 bg-[#0F2E12]/55 px-2.5 py-2 backdrop-blur-xs">
+              <ProgressRing
+                percent={overallProgress}
+                size={42}
+                strokeWidth={4}
+                tone="dark"
+              />
+              <span className="mt-1 text-[9px] font-semibold uppercase tracking-wider text-[#B5C99A]">
+                Overall
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden shrink-0 sm:block">
             <HeroCrestMedallion />
           </div>
         </div>
       </section>
 
-      {/* Overlapping Elevated Main Card Sheet (4.webp layout, mobile-first spacing) */}
-      <div className="relative z-10 mx-auto -mt-10 max-w-7xl px-3.5 sm:-mt-14 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-[#ddead1] bg-[#FCFDFB] p-5 shadow-card sm:p-8 lg:p-11">
-          {/* Top Spotlight Section */}
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
-            <div data-sr="up" className="lg:col-span-7 space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
+      {/* 2. Mobile-First Full-Bleed Rounded Sheet -> sm+/lg+ Floating 4.webp Card */}
+      <div className="relative z-10 -mt-5 sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:px-6 lg:px-8">
+        <div className="rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-8 pt-5 shadow-sheet sm:rounded-3xl sm:border sm:p-8 sm:shadow-card lg:p-10">
+          {/* 3. Above-the-Fold Mobile Action Spotlight + Desktop Illustration */}
+          <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12 lg:gap-8">
+            <div data-sr="up" className="space-y-3.5 md:col-span-7 sm:space-y-4">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <Badge tone="leaf">
                   {primaryReading ? "Continue Study" : "Student Overview"}
                 </Badge>
                 {data.weeklyRank && (
                   <Badge tone="sage">
-                    Weekly Rank #{data.weeklyRank.rank} · {data.weeklyRank.score} pts
+                    Rank #{data.weeklyRank.rank} · {data.weeklyRank.score} pts
                   </Badge>
                 )}
               </div>
 
-              <h2 className="font-serif text-2xl sm:text-4xl lg:text-[2.6rem] font-bold leading-[1.15] text-[#0F2E12]">
+              <h2 className="font-serif text-xl font-bold leading-snug text-[#0F2E12] sm:text-3xl lg:text-[2.45rem] lg:leading-[1.15]">
                 {primaryReading ? primaryReading.title : "PsychQuest Study Hub"}
               </h2>
 
-              <p className="max-w-xl text-sm sm:text-base leading-relaxed text-[#4b6043]">
+              <p className="max-w-xl text-xs leading-relaxed text-[#4b6043] sm:text-base">
                 {primaryReading ? (
                   <>
-                    You have completed{" "}
                     <strong className="font-semibold text-[#245A1F]">
-                      {primaryReading.percent}%
+                      {primaryReading.percent}% complete
                     </strong>{" "}
-                    of this module and have{" "}
+                    ·{" "}
                     <strong className="font-semibold text-[#245A1F]">
                       {data.dueFlashcards} flashcards
                     </strong>{" "}
-                    ready in your spaced-repetition deck today.
+                    ready for spaced-repetition review today.
                   </>
                 ) : (
                   <>
-                    Read published psychology modules, review auto-generated key-term
-                    flashcards, and compete on weekly timed challenges.
+                    Read published psychology modules, review key-term flashcards,
+                    and compete in weekly timed challenges.
                   </>
                 )}
               </p>
 
-              {/* Signature Forest Green Accent Rule from 4.webp */}
-              <div className="h-1 w-14 rounded-full bg-[#3F7A2E]" />
+              {/* Signature 4.webp Forest Green Accent Bar */}
+              <div className="h-1 w-12 rounded-full bg-[#3F7A2E] sm:w-14" />
 
-              {/* Mobile-first 2x2 -> 4-col KPI summary cards */}
+              {/* Mobile-First Thumb Action Buttons RIGHT ABOVE THE FOLD */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                <Link
+                  href={primaryHref}
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-[#245A1F] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:min-h-11 sm:px-6 sm:text-sm"
+                >
+                  <span className="truncate">
+                    {primaryReading ? "Resume Module" : "Study Library"}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+                <Link
+                  href="/practice/flashcards"
+                  className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border-2 border-[#3F7A2E] bg-white px-4 py-2.5 text-xs font-bold text-[#245A1F] transition-all active:scale-[0.98] hover:bg-[#245A1F] hover:text-white sm:min-h-11 sm:px-6 sm:text-sm"
+                >
+                  <span className="truncate">
+                    Flashcards ({data.dueFlashcards})
+                  </span>
+                </Link>
+              </div>
+
+              {/* Compact Single-Row 4-KPI Strip on Mobile -> Spacious Tiles on sm+ */}
               <div
                 data-sr-group=""
                 data-sr="up"
-                data-sr-stagger="90"
-                className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-4 sm:gap-3"
+                data-sr-stagger="65"
+                className="grid grid-cols-4 gap-2 pt-1 sm:gap-3"
               >
                 <Link
                   href="/study"
                   data-sr-item=""
-                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-3 transition-colors hover:border-[#6E9A47] hover:bg-[#ddead1]/65"
+                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] px-2.5 py-2.5 text-center transition-colors active:bg-[#ddead1] hover:border-[#6E9A47] sm:p-3 sm:text-left"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#606F49]">
+                  <p className="truncate text-[9.5px] font-bold uppercase tracking-wider text-[#606F49] sm:text-[10px]">
                     Reading
                   </p>
-                  <p className="mt-0.5 font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
+                  <p className="mt-0.5 font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
                     {data.continueReading.length}
                   </p>
-                  <p className="text-[11px] font-medium text-[#3F7A2E]">
+                  <p className="hidden text-[11px] font-medium text-[#3F7A2E] sm:block">
                     In progress
                   </p>
                 </Link>
@@ -243,15 +283,15 @@ async function DashboardContent() {
                 <Link
                   href="/practice/flashcards"
                   data-sr-item=""
-                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-3 transition-colors hover:border-[#6E9A47] hover:bg-[#ddead1]/65"
+                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] px-2.5 py-2.5 text-center transition-colors active:bg-[#ddead1] hover:border-[#6E9A47] sm:p-3 sm:text-left"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#606F49]">
-                    Due Cards
+                  <p className="truncate text-[9.5px] font-bold uppercase tracking-wider text-[#606F49] sm:text-[10px]">
+                    Due
                   </p>
-                  <p className="mt-0.5 font-serif text-xl sm:text-2xl font-bold text-[#245A1F]">
+                  <p className="mt-0.5 font-serif text-lg font-bold text-[#245A1F] sm:text-2xl">
                     {data.dueFlashcards}
                   </p>
-                  <p className="text-[11px] font-medium text-[#3F7A2E]">
+                  <p className="hidden text-[11px] font-medium text-[#3F7A2E] sm:block">
                     Review deck
                   </p>
                 </Link>
@@ -259,15 +299,15 @@ async function DashboardContent() {
                 <Link
                   href="/challenge/leaderboard"
                   data-sr-item=""
-                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-3 transition-colors hover:border-[#6E9A47] hover:bg-[#ddead1]/65"
+                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] px-2.5 py-2.5 text-center transition-colors active:bg-[#ddead1] hover:border-[#6E9A47] sm:p-3 sm:text-left"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#606F49]">
-                    Weekly Rank
+                  <p className="truncate text-[9.5px] font-bold uppercase tracking-wider text-[#606F49] sm:text-[10px]">
+                    Rank
                   </p>
-                  <p className="mt-0.5 font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
+                  <p className="mt-0.5 font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
                     {data.weeklyRank ? `#${data.weeklyRank.rank}` : "—"}
                   </p>
-                  <p className="text-[11px] font-medium text-[#3F7A2E]">
+                  <p className="hidden text-[11px] font-medium text-[#3F7A2E] sm:block">
                     {data.weeklyRank ? `${data.weeklyRank.score} pts` : "Unranked"}
                   </p>
                 </Link>
@@ -275,82 +315,32 @@ async function DashboardContent() {
                 <Link
                   href="/challenge"
                   data-sr-item=""
-                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-3 transition-colors hover:border-[#6E9A47] hover:bg-[#ddead1]/65"
+                  className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] px-2.5 py-2.5 text-center transition-colors active:bg-[#ddead1] hover:border-[#6E9A47] sm:p-3 sm:text-left"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#606F49]">
-                    Challenges
+                  <p className="truncate text-[9.5px] font-bold uppercase tracking-wider text-[#606F49] sm:text-[10px]">
+                    Live
                   </p>
-                  <p className="mt-0.5 font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
+                  <p className="mt-0.5 font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
                     {data.challenges.length}
                   </p>
-                  <p className="text-[11px] font-medium text-[#3F7A2E]">
-                    Active now
+                  <p className="hidden text-[11px] font-medium text-[#3F7A2E] sm:block">
+                    Challenges
                   </p>
-                </Link>
-              </div>
-
-              {/* Mobile-first full-width -> inline action buttons */}
-              <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center sm:gap-3">
-                <Link
-                  href={primaryHref}
-                  className="inline-flex min-h-12 sm:min-h-11 items-center justify-center gap-2 rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
-                >
-                  <span>
-                    {primaryReading ? "Resume Module" : "Open Study Library"}
-                  </span>
-                  <span aria-hidden="true">→</span>
-                </Link>
-                <Link
-                  href="/practice/flashcards"
-                  className="inline-flex min-h-12 sm:min-h-11 items-center justify-center gap-2 rounded-full border-2 border-[#3F7A2E] px-6 py-2.5 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#245A1F] hover:text-white"
-                >
-                  <span>Due Flashcards ({data.dueFlashcards})</span>
                 </Link>
               </div>
             </div>
 
-            <div data-sr="right" className="lg:col-span-5">
+            {/* Decorative editorial illustration shown on md+ where horizontal room exists */}
+            <div data-sr="right" className="hidden md:col-span-5 md:block">
               <StudyHeroIllustration />
             </div>
           </div>
 
-          <hr className="my-7 sm:my-9 border-[#ddead1]" />
+          <hr className="my-5 border-[#ddead1] sm:my-8" />
 
-          {/* Mobile-First Quick Section Bar (< lg) so mobile users don't scroll past a tall sidebar first */}
-          <div className="mb-6 space-y-3 lg:hidden">
-            <div className="flex items-center justify-between rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] px-4 py-3">
-              <span className="text-xs font-bold text-[#0F2E12]">Your progress</span>
-              <div className="mx-3 h-2 flex-1 overflow-hidden rounded-full bg-[#ddead1]">
-                <div
-                  className="h-full rounded-full bg-[#3F7A2E]"
-                  style={{ width: `${overallProgress}%` }}
-                />
-              </div>
-              <span className="text-xs font-semibold text-[#4b6043]">
-                {overallProgress}%
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {directoryItems.map((item) => (
-                <a
-                  key={item.num}
-                  href={item.href}
-                  className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
-                    item.active
-                      ? "bg-[#0F2E12] text-white"
-                      : "border border-[#c7ddb5] bg-white text-[#245A1F]"
-                  }`}
-                >
-                  {item.num} {item.title}
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Two-Column Workspace (4.webp Left "In this..." Floating Card + Right Search & Numbered Sections) */}
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-            {/* LEFT COLUMN (Desktop lg+): Floating "In this dashboard" Card matching 4.webp */}
+          {/* 4. Mobile Search + Sticky Horizontal Section Jump Strip (< lg) / Desktop 4.webp 2-Column Layout (lg+) */}
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+            {/* LEFT COLUMN (Desktop lg+): Sticky "In this dashboard" Card matching 4.webp */}
             <aside
               data-sr="left"
               className="hidden space-y-5 lg:sticky lg:top-22 lg:col-span-4 lg:block"
@@ -421,20 +411,20 @@ async function DashboardContent() {
               </div>
             </aside>
 
-            {/* RIGHT COLUMN: Search Bar + Numbered Sections 01–05 */}
-            <div className="space-y-8 sm:space-y-10 lg:col-span-8">
-              {/* Find a topic or term Search Bar (4.webp exact match, mobile-first 16px input) */}
+            {/* RIGHT COLUMN (Primary Mobile Feed -> lg:col-span-8) */}
+            <div className="space-y-6 sm:space-y-9 lg:col-span-8">
+              {/* Find a topic or term Search Bar (4.webp style, 16px mobile font) */}
               <div data-sr="up">
                 <label
                   htmlFor="dashboard-search"
-                  className="block text-sm font-bold text-[#0F2E12]"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:text-[#0F2E12]"
                 >
                   Find a topic or term
                 </label>
                 <form
                   action="/search"
                   method="get"
-                  className="mt-2 flex min-h-12 items-center gap-2 rounded-full border border-[#C2D5AA] bg-white px-4 py-1.5 shadow-xs transition-all focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/50"
+                  className="mt-1.5 flex h-12 items-center gap-2 rounded-full border border-[#C2D5AA] bg-white pl-4 pr-1.5 shadow-2xs transition-all focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/55"
                 >
                   <svg
                     className="h-4 w-4 shrink-0 text-[#6E9A47]"
@@ -451,39 +441,63 @@ async function DashboardContent() {
                     id="dashboard-search"
                     name="q"
                     type="search"
-                    placeholder="Search modules, topics, or key terms..."
-                    className="w-full bg-transparent py-1.5 text-base sm:text-sm text-[#0F2E12] placeholder:text-[#728359] focus:outline-none"
+                    enterKeyHint="search"
+                    placeholder="Search modules or key terms..."
+                    className="min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#728359] focus:outline-none md:text-sm"
                   />
                   <button
                     type="submit"
-                    className="shrink-0 rounded-full bg-[#245A1F] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer"
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-full bg-[#245A1F] px-4 text-xs font-bold text-white transition-colors active:scale-95 hover:bg-[#3F7A2E] cursor-pointer"
                   >
                     Search
                   </button>
                 </form>
               </div>
 
+              {/* Mobile Sticky Section Jump Strip (< lg) */}
+              <nav
+                aria-label="Dashboard sections"
+                className="no-scrollbar sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 flex snap-x items-center gap-2 overflow-x-auto border-y border-[#ddead1] bg-[#FCFDFB]/95 px-4 py-2 backdrop-blur-md sm:mx-0 sm:rounded-2xl sm:border lg:hidden"
+              >
+                {directoryItems.map((item) => (
+                  <a
+                    key={item.num}
+                    href={item.href}
+                    className={`min-h-8 shrink-0 snap-start inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                      item.active
+                        ? "bg-[#0F2E12] text-white"
+                        : "border border-[#c7ddb5] bg-white text-[#245A1F] active:bg-[#ddead1]"
+                    }`}
+                  >
+                    <span className={item.active ? "text-[#A9C78B]" : "text-[#3F7A2E]"}>
+                      {item.num}
+                    </span>
+                    <span>{item.shortTitle}</span>
+                  </a>
+                ))}
+              </nav>
+
               {/* SECTION 01: Continue Reading */}
-              <section id="section-reading" data-sr="up" className="scroll-mt-20 space-y-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#3F7A2E]">
+              <section id="section-reading" data-sr="up" className="scroll-mt-28 space-y-3 sm:space-y-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-xl font-extrabold tracking-tight text-[#3F7A2E] sm:text-3xl">
                       01
                     </span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
+                    <h3 className="font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
                       Continue Reading
                     </h3>
                   </div>
                   <Link
                     href="/study"
-                    className="text-xs font-bold text-[#245A1F] hover:underline"
+                    className="shrink-0 text-xs font-bold text-[#245A1F] hover:underline"
                   >
-                    Study Library →
+                    All Modules →
                   </Link>
                 </div>
 
                 {data.continueReading.length === 0 ? (
-                  <div className="rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-5 text-sm text-[#4b6043]">
+                  <div className="rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-4 text-xs text-[#4b6043] sm:p-5 sm:text-sm">
                     <p className="font-semibold text-[#0F2E12]">
                       No modules in progress yet.
                     </p>
@@ -499,47 +513,45 @@ async function DashboardContent() {
                   <div
                     data-sr-group=""
                     data-sr="up"
-                    data-sr-stagger="100"
-                    className="space-y-3"
+                    data-sr-stagger="70"
+                    className="space-y-2.5 sm:space-y-3"
                   >
                     {data.continueReading.map((mod) => {
                       const href = mod.last_section_id
                         ? `/study/${mod.slug}?s=${mod.last_section_id}`
                         : `/study/${mod.slug}`;
                       return (
-                        <div
+                        <Link
                           key={mod.id}
+                          href={href}
                           data-sr-item=""
-                          className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#ddead1] bg-white p-4 sm:p-5 shadow-news sm:flex-row sm:items-center"
+                          className="group flex items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white p-3.5 shadow-news transition-all active:scale-[0.99] hover:border-[#87ab69] sm:p-4"
                         >
-                          <div className="flex items-center gap-3.5 sm:gap-4">
-                            <ProgressRing percent={mod.percent} size={48} />
-                            <div>
-                              <h4 className="font-serif text-base sm:text-lg font-bold text-[#0F2E12] group-hover:text-[#245A1F]">
-                                <Link href={href}>{mod.title}</Link>
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <ProgressRing percent={mod.percent} size={44} />
+                            <div className="min-w-0 flex-1">
+                              <h4 className="truncate font-serif text-sm font-bold text-[#0F2E12] group-hover:text-[#245A1F] sm:text-base">
+                                {mod.title}
                               </h4>
-                              <div className="mt-1.5 flex items-center gap-2.5">
-                                <div className="h-1.5 w-28 sm:w-40 overflow-hidden rounded-full bg-[#ddead1]">
+                              <div className="mt-1.5 flex items-center gap-2">
+                                <div className="h-1.5 max-w-36 flex-1 overflow-hidden rounded-full bg-[#ddead1]">
                                   <div
                                     className="h-full rounded-full bg-[#3F7A2E]"
                                     style={{ width: `${mod.percent}%` }}
                                   />
                                 </div>
-                                <span className="text-xs font-medium text-[#606F49]">
-                                  {mod.percent}% complete
+                                <span className="shrink-0 text-[11px] font-medium text-[#606F49]">
+                                  {mod.percent}%
                                 </span>
                               </div>
                             </div>
                           </div>
 
-                          <Link
-                            href={href}
-                            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#3F7A2E] bg-[#F8FAF6] px-4 py-2 text-xs font-bold text-[#245A1F] transition-colors hover:bg-[#245A1F] hover:text-white"
-                          >
-                            <span>Continue</span>
+                          <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#F4F7F1] px-3 text-xs font-bold text-[#245A1F] group-hover:bg-[#245A1F] group-hover:text-white">
+                            <span className="hidden xs:inline sm:inline">Continue</span>
                             <span aria-hidden="true">→</span>
-                          </Link>
-                        </div>
+                          </span>
+                        </Link>
                       );
                     })}
                   </div>
@@ -549,91 +561,89 @@ async function DashboardContent() {
               <hr className="border-[#EEF3E9]" />
 
               {/* SECTION 02: Flashcards & Practice Mastery */}
-              <section id="section-practice" data-sr="up" className="scroll-mt-20 space-y-5">
-                <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-12">
-                  <div className="sm:col-span-7 space-y-2">
-                    <div className="flex items-baseline gap-3">
-                      <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#3F7A2E]">
+              <section id="section-practice" data-sr="up" className="scroll-mt-28 space-y-3.5 sm:space-y-5">
+                <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
+                  <div className="space-y-1.5 sm:col-span-7">
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-xl font-extrabold tracking-tight text-[#3F7A2E] sm:text-3xl">
                         02
                       </span>
-                      <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
-                        Flashcards &amp; Practice Mastery
+                      <h3 className="font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
+                        Flashcards &amp; Practice
                       </h3>
                     </div>
-                    <p className="text-sm leading-relaxed text-[#4b6043]">
-                      Bolded key terms from published modules automatically populate
-                      your Leitner spaced-repetition deck and targeted weak-spot drills.
+                    <p className="text-xs leading-relaxed text-[#4b6043] sm:text-sm">
+                      Bolded key terms feed directly into your 5-box Leitner deck
+                      and targeted weak-spot drills.
                     </p>
                   </div>
 
-                  <div className="hidden sm:flex sm:col-span-5 sm:justify-end">
+                  <div className="hidden sm:col-span-5 sm:flex sm:justify-end">
                     <MasteryGearsIllustration />
                   </div>
                 </div>
 
+                {/* Mobile: Compact Horizontal Touch Rows -> sm+: 3-Column Feature Cards */}
                 <div
                   data-sr-group=""
                   data-sr="up"
-                  data-sr-stagger="110"
-                  className="grid grid-cols-1 gap-3.5 sm:grid-cols-3"
+                  data-sr-stagger="75"
+                  className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5"
                 >
                   <Link
                     href="/practice/flashcards"
                     data-sr-item=""
-                    className="group flex flex-col justify-between rounded-2xl border border-[#b3cf99] bg-gradient-to-br from-[#ddead1]/80 to-white p-4 sm:p-5 shadow-news"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-[#b3cf99] bg-gradient-to-br from-[#ddead1]/80 to-white p-3.5 shadow-news active:scale-[0.99] sm:flex-col sm:items-start sm:p-5"
                   >
-                    <div>
-                      <Badge tone="moss">{data.dueFlashcards} Due Now</Badge>
-                      <h4 className="mt-3 font-serif text-lg font-bold text-[#0F2E12]">
+                    <div className="min-w-0 flex-1">
+                      <Badge tone="moss">{data.dueFlashcards} Due</Badge>
+                      <h4 className="mt-2 font-serif text-base font-bold text-[#0F2E12] sm:mt-3 sm:text-lg">
                         Leitner Flashcards
                       </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4b6043]">
-                        Review due key terms and advance mastered definitions across
-                        5 Leitner boxes.
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043]">
+                        Spaced-repetition review across 5 mastery boxes.
                       </p>
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#245A1F]">
-                      Open Flashcards →
+                    <span className="shrink-0 text-xs font-bold text-[#245A1F] sm:mt-4">
+                      Review →
                     </span>
                   </Link>
 
                   <Link
                     href="/practice"
                     data-sr-item=""
-                    className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 sm:p-5 shadow-news"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white p-3.5 shadow-news active:scale-[0.99] sm:flex-col sm:items-start sm:p-5"
                   >
-                    <div>
-                      <Badge tone="leaf">Untimed Quiz</Badge>
-                      <h4 className="mt-3 font-serif text-lg font-bold text-[#0F2E12]">
+                    <div className="min-w-0 flex-1">
+                      <Badge tone="leaf">Untimed</Badge>
+                      <h4 className="mt-2 font-serif text-base font-bold text-[#0F2E12] sm:mt-3 sm:text-lg">
                         Custom Practice
                       </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4b6043]">
-                        Build a custom quiz with multiple choice, identification,
-                        and true/false questions.
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043]">
+                        Mix multiple choice, identification, and true/false.
                       </p>
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#245A1F]">
-                      Start Practice →
+                    <span className="shrink-0 text-xs font-bold text-[#245A1F] sm:mt-4">
+                      Start →
                     </span>
                   </Link>
 
                   <Link
                     href="/practice/weak-spots"
                     data-sr-item=""
-                    className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 sm:p-5 shadow-news"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white p-3.5 shadow-news active:scale-[0.99] sm:flex-col sm:items-start sm:p-5"
                   >
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <Badge tone="sage">Adaptive</Badge>
-                      <h4 className="mt-3 font-serif text-lg font-bold text-[#0F2E12]">
+                      <h4 className="mt-2 font-serif text-base font-bold text-[#0F2E12] sm:mt-3 sm:text-lg">
                         Weak Spots
                       </h4>
-                      <p className="mt-1 text-xs leading-relaxed text-[#4b6043]">
-                        Focus specifically on the terms and questions you missed in
-                        past quizzes.
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#4b6043]">
+                        Target key terms you missed in previous attempts.
                       </p>
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#245A1F]">
-                      Drill Weak Spots →
+                    <span className="shrink-0 text-xs font-bold text-[#245A1F] sm:mt-4">
+                      Drill →
                     </span>
                   </Link>
                 </div>
@@ -642,34 +652,34 @@ async function DashboardContent() {
               <hr className="border-[#EEF3E9]" />
 
               {/* SECTION 03: Active Timed Challenges */}
-              <section id="section-challenges" data-sr="up" className="scroll-mt-20 space-y-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#3F7A2E]">
+              <section id="section-challenges" data-sr="up" className="scroll-mt-28 space-y-3 sm:space-y-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-xl font-extrabold tracking-tight text-[#3F7A2E] sm:text-3xl">
                       03
                     </span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
-                      Active Timed Challenges
+                    <h3 className="font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
+                      Timed Challenges
                     </h3>
                   </div>
                   <Link
                     href="/challenge"
-                    className="text-xs font-bold text-[#245A1F] hover:underline"
+                    className="shrink-0 text-xs font-bold text-[#245A1F] hover:underline"
                   >
                     All Challenges →
                   </Link>
                 </div>
 
                 {data.challenges.length === 0 ? (
-                  <div className="rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-5 text-sm text-[#4b6043]">
+                  <div className="rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-4 text-xs text-[#4b6043] sm:p-5 sm:text-sm">
                     No timed challenges are open right now. Check back soon!
                   </div>
                 ) : (
                   <div
                     data-sr-group=""
                     data-sr="up"
-                    data-sr-stagger="110"
-                    className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                    data-sr-stagger="75"
+                    className="grid grid-cols-1 gap-3 md:grid-cols-2 sm:gap-4"
                   >
                     {data.challenges.map((challenge) => {
                       const minutes = Math.max(
@@ -680,30 +690,30 @@ async function DashboardContent() {
                         <article
                           key={challenge.id}
                           data-sr-item=""
-                          className="flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 sm:p-5 shadow-news"
+                          className="flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news sm:p-5"
                         >
                           <div>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center justify-between gap-2">
                               <Badge tone={challenge.playedThisWeek ? "sage" : "moss"}>
                                 {challenge.playedThisWeek
-                                  ? "Counted This Week"
+                                  ? "Counted"
                                   : "Weekly Ranked"}
                               </Badge>
                               <span className="text-xs font-bold text-[#4b6043]">
-                                {challenge.question_count} Qs · {minutes} min
+                                {challenge.question_count} Qs · {minutes}m
                               </span>
                             </div>
 
-                            <h4 className="mt-3 font-serif text-lg font-bold text-[#0F2E12]">
+                            <h4 className="mt-2.5 font-serif text-base font-bold text-[#0F2E12] sm:text-lg">
                               {challenge.title}
                             </h4>
                             {challenge.description && (
-                              <p className="mt-1.5 text-xs leading-relaxed text-[#606F49]">
+                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#606F49]">
                                 {challenge.description}
                               </p>
                             )}
 
-                            <div className="mt-3 flex flex-wrap gap-1.5">
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
                               {challenge.question_types.map((qt) => (
                                 <span
                                   key={qt}
@@ -715,7 +725,7 @@ async function DashboardContent() {
                             </div>
                           </div>
 
-                          <div className="mt-5 flex items-center justify-between border-t border-[#EEF3E9] pt-3.5">
+                          <div className="mt-4 flex items-center justify-between border-t border-[#EEF3E9] pt-3">
                             <span className="text-xs font-semibold text-[#4b6043]">
                               {challenge.best
                                 ? `Best: ${challenge.best.score} pts`
@@ -723,7 +733,7 @@ async function DashboardContent() {
                             </span>
                             <Link
                               href="/challenge"
-                              className="inline-flex min-h-9 items-center rounded-full bg-[#245A1F] px-4 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#3F7A2E]"
+                              className="inline-flex min-h-10 items-center rounded-full bg-[#245A1F] px-4 py-1.5 text-xs font-bold text-white transition-colors active:scale-95 hover:bg-[#3F7A2E]"
                             >
                               Enter →
                             </Link>
@@ -738,18 +748,18 @@ async function DashboardContent() {
               <hr className="border-[#EEF3E9]" />
 
               {/* SECTION 04: Weekly Standing & Leaderboard */}
-              <section id="section-leaderboard" data-sr="up" className="scroll-mt-20 space-y-4">
+              <section id="section-leaderboard" data-sr="up" className="scroll-mt-28 space-y-3 sm:space-y-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#3F7A2E]">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-xl font-extrabold tracking-tight text-[#3F7A2E] sm:text-3xl">
                       04
                     </span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
-                      This Week&apos;s Standing
+                    <h3 className="font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
+                      Weekly Standing
                     </h3>
                   </div>
-                  <span className="text-xs text-[#606F49]">
-                    First qualifying challenge attempt counts weekly
+                  <span className="text-[11px] text-[#606F49] sm:text-xs">
+                    First weekly attempt counts
                   </span>
                 </div>
 
@@ -762,26 +772,26 @@ async function DashboardContent() {
               <hr className="border-[#EEF3E9]" />
 
               {/* SECTION 05: Published Module Library */}
-              <section id="section-library" data-sr="up" className="scroll-mt-20 space-y-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#3F7A2E]">
+              <section id="section-library" data-sr="up" className="scroll-mt-28 space-y-3 sm:space-y-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-xl font-extrabold tracking-tight text-[#3F7A2E] sm:text-3xl">
                       05
                     </span>
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#0F2E12]">
-                      Published Module Library
+                    <h3 className="font-serif text-lg font-bold text-[#0F2E12] sm:text-2xl">
+                      Module Library
                     </h3>
                   </div>
                   <Link
                     href="/study"
-                    className="text-xs font-bold text-[#245A1F] hover:underline"
+                    className="shrink-0 text-xs font-bold text-[#245A1F] hover:underline"
                   >
                     Browse All →
                   </Link>
                 </div>
 
                 {data.libraryModules.length === 0 ? (
-                  <div className="rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-5 text-sm text-[#4b6043]">
+                  <div className="rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-4 text-xs text-[#4b6043] sm:p-5 sm:text-sm">
                     New psychology modules will appear here as soon as they are
                     published.
                   </div>
@@ -789,8 +799,8 @@ async function DashboardContent() {
                   <div
                     data-sr-group=""
                     data-sr="up"
-                    data-sr-stagger="110"
-                    className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                    data-sr-stagger="75"
+                    className="grid grid-cols-1 gap-3 md:grid-cols-2 sm:gap-4"
                   >
                     {data.libraryModules.slice(0, 4).map((module) => (
                       <ModuleCard key={module.id} module={module} />
@@ -808,10 +818,10 @@ async function DashboardContent() {
 
 function DashboardSkeleton() {
   return (
-    <div className="pb-16">
-      <div className="h-44 sm:h-52 bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043]" />
-      <div className="mx-auto -mt-10 sm:-mt-14 max-w-7xl px-3.5 sm:px-6 lg:px-8">
-        <div className="h-[520px] animate-pulse rounded-3xl border border-[#ddead1] bg-white p-6" />
+    <div className="sm:pb-14">
+      <div className="h-32 bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] sm:h-48" />
+      <div className="-mt-5 rounded-t-[26px] border-t border-[#ddead1] bg-white p-4 sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:rounded-3xl sm:border sm:p-8">
+        <div className="h-96 animate-pulse rounded-2xl bg-[#EEF3E9]" />
       </div>
     </div>
   );

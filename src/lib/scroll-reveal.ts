@@ -2,7 +2,11 @@ export type RevealDirection = "up" | "left" | "right" | "down";
 
 const revealDirections: RevealDirection[] = ["up", "left", "right", "down"];
 
-function getOffset(direction: string, distance: number) {
+function getOffset(direction: string, distance: number, isMobile: boolean) {
+  // On narrow mobile viewports, avoid horizontal x-axis shifts that can feel jittery or clip
+  if (isMobile && (direction === "left" || direction === "right")) {
+    return { x: 0, y: distance };
+  }
   switch (direction) {
     case "left":
       return { x: -distance, y: 0 };
@@ -19,13 +23,14 @@ function prepareReveal(
   target: HTMLElement | null,
   direction = "up",
   delay = 0,
-  distance = 28,
+  distance = 20,
+  isMobile = true,
 ) {
   if (!target || target.dataset.srReady === "true") {
     return;
   }
 
-  const { x, y } = getOffset(direction, distance);
+  const { x, y } = getOffset(direction, distance, isMobile);
   target.style.setProperty("--sr-x", `${x}px`);
   target.style.setProperty("--sr-y", `${y}px`);
   target.style.setProperty("--sr-delay", `${delay}ms`);
@@ -36,14 +41,18 @@ function prepareReveal(
 function setupGroupedReveal(
   mainContent: HTMLElement,
   observeTarget: (el: HTMLElement) => void,
+  isMobile: boolean,
 ) {
   const groups = mainContent.querySelectorAll<HTMLElement>("[data-sr-group]");
 
   groups.forEach((group) => {
     const groupDirection = group.dataset.sr || "up";
-    const stagger = Number(group.dataset.srStagger || 150);
+    const baseStagger = Number(group.dataset.srStagger || 110);
+    const stagger = isMobile ? Math.min(65, baseStagger) : baseStagger;
     const startDelay = Number(group.dataset.srStartDelay || 0);
-    const distance = Number(group.dataset.srDistance || 26);
+    const distance = isMobile
+      ? 14
+      : Number(group.dataset.srDistance || 24);
     const useEarlyObserver = group.dataset.srEarly === "true";
     const items = group.querySelectorAll<HTMLElement>("[data-sr-item]");
 
@@ -55,64 +64,7 @@ function setupGroupedReveal(
       if (useEarlyObserver && item.dataset.srEarly !== "true") {
         item.dataset.srEarly = "true";
       }
-      prepareReveal(item, itemDirection, itemDelay, distance);
-      observeTarget(item);
-    });
-  });
-}
-
-function setupInferredEachReveal(
-  mainContent: HTMLElement,
-  observeTarget: (el: HTMLElement) => void,
-) {
-  const containers = mainContent.querySelectorAll<HTMLElement>(":scope *");
-
-  containers.forEach((container) => {
-    if (
-      container.dataset.srGroup ||
-      container.dataset.srGroupAuto === "true" ||
-      container.closest("[data-sr-group]")
-    ) {
-      return;
-    }
-
-    const items = Array.from(container.children).filter(
-      (child): child is HTMLElement =>
-        child instanceof HTMLElement &&
-        child.tagName !== "SCRIPT" &&
-        child.tagName !== "STYLE" &&
-        !child.hasAttribute("data-sr") &&
-        !child.hasAttribute("data-sr-item") &&
-        !child.hasAttribute("data-sr-group"),
-    );
-
-    if (items.length < 3) {
-      return;
-    }
-
-    const firstTag = items[0].tagName;
-    const sameTagCount = items.filter(
-      (item) => item.tagName === firstTag,
-    ).length;
-    if (sameTagCount < Math.ceil(items.length * 0.75)) {
-      return;
-    }
-
-    const hasCardLikeChild = items.some((item) => {
-      const classes = typeof item.className === "string" ? item.className : "";
-      return /card|group|rounded|border|shadow/i.test(classes);
-    });
-
-    if (!hasCardLikeChild && items.length < 4) {
-      return;
-    }
-
-    container.dataset.srGroupAuto = "true";
-
-    items.forEach((item, index) => {
-      const direction = item.dataset.sr || "up";
-      const delay = index * 120;
-      prepareReveal(item, direction, delay, 22);
+      prepareReveal(item, itemDirection, itemDelay, distance, isMobile);
       observeTarget(item);
     });
   });
@@ -121,6 +73,7 @@ function setupInferredEachReveal(
 function setupSingleReveal(
   mainContent: HTMLElement,
   observeTarget: (el: HTMLElement) => void,
+  isMobile: boolean,
 ) {
   const singles = mainContent.querySelectorAll<HTMLElement>("[data-sr]");
 
@@ -131,8 +84,8 @@ function setupSingleReveal(
 
     const direction = item.dataset.sr || "up";
     const delay = Number(item.dataset.srDelay || 0);
-    const distance = Number(item.dataset.srDistance || 28);
-    prepareReveal(item, direction, delay, distance);
+    const distance = isMobile ? 16 : Number(item.dataset.srDistance || 24);
+    prepareReveal(item, direction, delay, distance, isMobile);
     observeTarget(item);
   });
 }
@@ -140,9 +93,10 @@ function setupSingleReveal(
 function setupAutoReveal(
   mainContent: HTMLElement,
   observeTarget: (el: HTMLElement) => void,
+  isMobile: boolean,
 ) {
   const autoBlocks = mainContent.querySelectorAll<HTMLElement>(
-    ":scope > * > div, :scope > * > section, :scope > * > article",
+    ":scope > * > section, :scope > * > article",
   );
 
   autoBlocks.forEach((item, index) => {
@@ -150,9 +104,11 @@ function setupAutoReveal(
       return;
     }
 
-    const direction = revealDirections[index % revealDirections.length];
-    const delay = index * 90;
-    prepareReveal(item, direction, delay, 24);
+    const direction = isMobile
+      ? "up"
+      : revealDirections[index % revealDirections.length];
+    const delay = index * (isMobile ? 55 : 85);
+    prepareReveal(item, direction, delay, isMobile ? 14 : 22, isMobile);
     observeTarget(item);
   });
 }
@@ -168,6 +124,8 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   if (reducedMotion) {
     return () => {};
   }
+
+  const isMobile = window.matchMedia("(max-width: 767px)").matches;
 
   const createObserver = (rootMargin: string) => {
     return new IntersectionObserver(
@@ -189,7 +147,7 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     );
   };
 
-  const defaultObserver = createObserver("0px 0px -2% 0px");
+  const defaultObserver = createObserver(isMobile ? "0px 0px 4% 0px" : "0px 0px -2% 0px");
   const earlyObserver = createObserver("16% 0px 20% 0px");
 
   const observeTarget = (target: HTMLElement) => {
@@ -197,27 +155,32 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       earlyObserver.observe(target);
       return;
     }
-
     defaultObserver.observe(target);
   };
 
-  const refreshRevealTargets = () => {
-    setupGroupedReveal(mainContent, observeTarget);
-    setupInferredEachReveal(mainContent, observeTarget);
-    setupSingleReveal(mainContent, observeTarget);
-    setupAutoReveal(mainContent, observeTarget);
-  };
+  setupGroupedReveal(mainContent, observeTarget, isMobile);
+  setupSingleReveal(mainContent, observeTarget, isMobile);
+  setupAutoReveal(mainContent, observeTarget, isMobile);
 
-  refreshRevealTargets();
+  // Immediately reveal anything already visible in the initial mobile/desktop viewport
+  requestAnimationFrame(() => {
+    const viewportHeight =
+      window.innerHeight || document.documentElement.clientHeight;
+    const readyItems = mainContent.querySelectorAll<HTMLElement>(
+      '[data-sr-ready="true"]',
+    );
 
-  const mutationObserver = new MutationObserver(() => {
-    refreshRevealTargets();
+    readyItems.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < viewportHeight * 0.96 && rect.bottom > 0) {
+        el.classList.add("sr-visible");
+        defaultObserver.unobserve(el);
+        earlyObserver.unobserve(el);
+      }
+    });
   });
 
-  mutationObserver.observe(mainContent, { childList: true, subtree: true });
-
   return () => {
-    mutationObserver.disconnect();
     defaultObserver.disconnect();
     earlyObserver.disconnect();
   };

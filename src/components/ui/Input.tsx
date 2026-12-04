@@ -11,11 +11,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         ref={ref}
         className={cn(
-          // Mobile-first: min-h-12 + text-base (16px) prevents iOS zoom on focus; scales cleanly on sm+
-          "min-h-12 w-full rounded-2xl border bg-[#FAFDF8] px-4 py-3 text-base text-[#0F2E12] placeholder:text-[#728359] shadow-xs outline-none transition-all duration-200 sm:min-h-11 sm:text-sm dark:bg-[#0F2E12]/80 dark:text-[#DCEBCA] dark:placeholder:text-[#97A97C]",
+          // Mobile-first: h-12 (48px) + text-base (16px) prevents iOS Safari zoom on input focus; scales to md:h-11 md:text-sm on desktop
+          "h-12 w-full rounded-2xl border bg-[#FAFDF8] px-4 text-base text-[#0F2E12] placeholder:text-[#728359] shadow-2xs outline-none transition-all duration-150 md:h-11 md:text-sm",
           hasError
-            ? "border-red-500 focus:border-red-600 focus:ring-2 focus:ring-red-200 dark:border-red-400 dark:focus:ring-red-900/50"
-            : "border-[#B5C99A] focus:border-[#3F7A2E] focus:bg-white focus:ring-2 focus:ring-[#A9C78B]/55 dark:border-[#4b6043] dark:focus:border-[#87ab69] dark:focus:bg-[#0F2E12]",
+            ? "border-red-500 bg-red-50/30 focus:border-red-600 focus:bg-white focus:ring-2 focus:ring-red-200"
+            : "border-[#B5C99A] focus:border-[#3F7A2E] focus:bg-white focus:ring-2 focus:ring-[#A9C78B]/60",
           className,
         )}
         {...props}

@@ -62,18 +62,10 @@ export function RegisterForm({
   // Debounced live username check connected to checkUsername() in src/actions/auth.ts
   useEffect(() => {
     const normalized = username.trim().toLowerCase();
-    if (!normalized) {
-      return;
-    }
-    if (!usernameSchema.safeParse(normalized).success) {
-      return;
-    }
-    if (CLIENT_RESERVED_USERNAMES.has(normalized)) {
-      return;
-    }
-    if (!isSupabaseConfigured) {
-      return;
-    }
+    if (!normalized) return;
+    if (!usernameSchema.safeParse(normalized).success) return;
+    if (CLIENT_RESERVED_USERNAMES.has(normalized)) return;
+    if (!isSupabaseConfigured) return;
 
     let cancelled = false;
     const timer = window.setTimeout(async () => {
@@ -84,7 +76,7 @@ export function RegisterForm({
       } else {
         setUsernameStatus("idle");
       }
-    }, 380);
+    }, 360);
 
     return () => {
       cancelled = true;
@@ -179,10 +171,10 @@ export function RegisterForm({
 
   if (confirmationSentTo) {
     return (
-      <div className="space-y-5 py-3 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F]">
+      <div className="space-y-4 py-2 text-center">
+        <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F]">
           <svg
-            className="h-7 w-7"
+            className="h-6 w-6"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -194,23 +186,23 @@ export function RegisterForm({
           </svg>
         </div>
 
-        <div className="space-y-2">
-          <h2 className="font-serif text-2xl font-bold text-[#0F2E12]">
-            Confirm your email address
+        <div className="space-y-1.5">
+          <h2 className="font-serif text-xl font-bold text-[#0F2E12] sm:text-2xl">
+            Confirm your email
           </h2>
-          <p className="mx-auto max-w-md text-sm leading-relaxed text-[#4b6043]">
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#4b6043] sm:text-sm">
             We sent a confirmation link to{" "}
             <strong className="font-semibold text-[#0F2E12]">
               {confirmationSentTo}
             </strong>
-            . Open the link to activate your PsychQuest student account.
+            . Open the link to activate your PsychQuest account.
           </p>
         </div>
 
-        <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:justify-center">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
           <Link
             href={loginHref}
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white transition-colors active:scale-[0.98] hover:bg-[#3F7A2E]"
           >
             Proceed to Sign In →
           </Link>
@@ -227,144 +219,144 @@ export function RegisterForm({
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl font-bold text-[#0F2E12]">
-          Create your student account
-        </h2>
-        <p className="mt-1 text-sm text-[#606F49]">
-          Register with your email and choose a unique PsychQuest username.
-        </p>
-      </div>
-
+    <div className="space-y-4">
       {!isSupabaseConfigured && (
-        <div className="rounded-2xl border border-[#b3cf99] bg-[#ddead1]/65 px-4 py-3 text-xs leading-relaxed text-[#245A1F]">
-          <p className="font-bold">Local Preview Environment</p>
-          <p className="mt-0.5 text-[#4b6043]">
-            Validation and username rules are active. Add your Supabase keys in{" "}
-            <code className="font-mono font-semibold">.env.local</code> to create
-            live accounts in Postgres.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b3cf99] bg-[#ddead1]/65 px-3.5 py-2.5 text-xs text-[#245A1F]">
+          <span className="font-medium text-[#4b6043]">
+            Preview mode · Form validation active
+          </span>
+          <Link href="/" className="font-bold text-[#245A1F] underline">
+            Open Dashboard →
+          </Link>
         </div>
       )}
 
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
           {formError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {/* Display Name */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="signup-display-name"
-            className="block text-sm font-semibold text-[#0F2E12]"
-          >
-            Display Name
-          </label>
-          <Input
-            id="signup-display-name"
-            name="displayName"
-            type="text"
-            maxLength={60}
-            value={displayName}
-            onChange={(e) => {
-              setDisplayName(e.target.value);
-              if (fieldErrors.displayName) {
-                setFieldErrors((prev) => ({ ...prev, displayName: "" }));
-              }
-            }}
-            placeholder="e.g. A. Santos"
-            autoComplete="name"
-            disabled={isPending}
-            hasError={Boolean(fieldErrors.displayName)}
-            aria-invalid={Boolean(fieldErrors.displayName)}
-          />
-          {fieldErrors.displayName && (
-            <p className="text-xs font-medium text-red-700">
-              {fieldErrors.displayName}
-            </p>
-          )}
-        </div>
-
-        {/* Username + Live Availability Status */}
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+        {/* Display Name & Username side-by-side on sm+, stacked cleanly on mobile */}
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1">
             <label
-              htmlFor="signup-username"
-              className="block text-sm font-semibold text-[#0F2E12]"
+              htmlFor="signup-display-name"
+              className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
             >
-              Username
+              Display Name
             </label>
-            {usernameStatus === "checking" && (
-              <span className="text-xs font-medium text-[#606F49]">
-                Checking availability...
-              </span>
-            )}
-            {usernameStatus === "available" && (
-              <span className="rounded-full bg-[#ddead1] px-2.5 py-0.5 text-[11px] font-bold text-[#245A1F]">
-                Available ✓
-              </span>
-            )}
-            {(usernameStatus === "taken" || usernameStatus === "reserved") && (
-              <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-700">
-                Username unavailable
-              </span>
+            <Input
+              id="signup-display-name"
+              name="displayName"
+              type="text"
+              enterKeyHint="next"
+              maxLength={60}
+              value={displayName}
+              onChange={(e) => {
+                setDisplayName(e.target.value);
+                if (fieldErrors.displayName) {
+                  setFieldErrors((prev) => ({ ...prev, displayName: "" }));
+                }
+              }}
+              placeholder="e.g. A. Santos"
+              autoComplete="name"
+              disabled={isPending}
+              hasError={Boolean(fieldErrors.displayName)}
+              aria-invalid={Boolean(fieldErrors.displayName)}
+            />
+            {fieldErrors.displayName && (
+              <p className="text-xs font-medium text-red-700">
+                {fieldErrors.displayName}
+              </p>
             )}
           </div>
 
-          <Input
-            id="signup-username"
-            name="username"
-            type="text"
-            maxLength={20}
-            value={username}
-            onChange={(e) => handleUsernameChange(e.target.value)}
-            placeholder="e.g. asantos_26"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            disabled={isPending}
-            hasError={
-              Boolean(fieldErrors.username) ||
-              usernameStatus === "taken" ||
-              usernameStatus === "reserved"
-            }
-            aria-invalid={Boolean(fieldErrors.username)}
-          />
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-1.5">
+              <label
+                htmlFor="signup-username"
+                className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+              >
+                Username
+              </label>
+              {usernameStatus === "checking" && (
+                <span className="text-[11px] font-medium text-[#606F49]">
+                  Checking…
+                </span>
+              )}
+              {usernameStatus === "available" && (
+                <span className="rounded-full bg-[#ddead1] px-2 py-0.5 text-[10px] font-bold text-[#245A1F]">
+                  ✓ Available
+                </span>
+              )}
+              {(usernameStatus === "taken" ||
+                usernameStatus === "reserved") && (
+                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                  Unavailable
+                </span>
+              )}
+              {usernameStatus === "invalid" && (
+                <span className="text-[10px] font-semibold text-amber-800">
+                  3–20 a-z/0-9/_
+                </span>
+              )}
+            </div>
 
-          {fieldErrors.username ? (
-            <p className="text-xs font-medium text-red-700">
-              {fieldErrors.username}
-            </p>
-          ) : (
-            <p className="text-xs text-[#606F49]">
-              3–20 characters using lowercase letters, numbers,{" "}
-              <code className="font-mono">_</code> or{" "}
-              <code className="font-mono">.</code>
-            </p>
-          )}
+            <Input
+              id="signup-username"
+              name="username"
+              type="text"
+              enterKeyHint="next"
+              maxLength={20}
+              value={username}
+              onChange={(e) => handleUsernameChange(e.target.value)}
+              placeholder="asantos_26"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              disabled={isPending}
+              hasError={
+                Boolean(fieldErrors.username) ||
+                usernameStatus === "taken" ||
+                usernameStatus === "reserved"
+              }
+              aria-invalid={Boolean(fieldErrors.username)}
+            />
+            {fieldErrors.username && (
+              <p className="text-xs font-medium text-red-700">
+                {fieldErrors.username}
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Email + Allowed Institutional Domains */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="signup-email"
-            className="block text-sm font-semibold text-[#0F2E12]"
-          >
-            Email Address
-          </label>
+        {/* Email Address */}
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <label
+              htmlFor="signup-email"
+              className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
+            >
+              Email Address
+            </label>
+            {allowedDomains.length > 0 && (
+              <span className="text-[11px] font-medium text-[#245A1F]">
+                {allowedDomains.map((d) => `@${d}`).join(", ")}
+              </span>
+            )}
+          </div>
           <Input
             id="signup-email"
             name="email"
             type="email"
             inputMode="email"
-            maxLength={254}
+            enterKeyHint="next"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -372,7 +364,11 @@ export function RegisterForm({
                 setFieldErrors((prev) => ({ ...prev, email: "" }));
               }
             }}
-            placeholder="student@university.edu"
+            placeholder={
+              allowedDomains.length > 0
+                ? `student@${allowedDomains[0]}`
+                : "student@university.edu"
+            }
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect="off"
@@ -381,27 +377,18 @@ export function RegisterForm({
             hasError={Boolean(fieldErrors.email)}
             aria-invalid={Boolean(fieldErrors.email)}
           />
-          {fieldErrors.email ? (
+          {fieldErrors.email && (
             <p className="text-xs font-medium text-red-700">
               {fieldErrors.email}
             </p>
-          ) : (
-            allowedDomains.length > 0 && (
-              <p className="text-xs text-[#4b6043]">
-                Allowed domains:{" "}
-                <span className="font-semibold text-[#245A1F]">
-                  {allowedDomains.map((d) => `@${d}`).join(", ")}
-                </span>
-              </p>
-            )
           )}
         </div>
 
-        {/* Password + Policy Pills */}
+        {/* Password + Compact 1-Row Mobile Requirement Pills */}
         <div className="space-y-1.5">
           <label
             htmlFor="signup-password"
-            className="block text-sm font-semibold text-[#0F2E12]"
+            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
           >
             Password
           </label>
@@ -410,6 +397,7 @@ export function RegisterForm({
               id="signup-password"
               name="password"
               type={showPassword ? "text" : "password"}
+              enterKeyHint="next"
               maxLength={72}
               value={password}
               onChange={(e) => {
@@ -418,7 +406,7 @@ export function RegisterForm({
                   setFieldErrors((prev) => ({ ...prev, password: "" }));
                 }
               }}
-              placeholder="At least 8 characters, with letters & numbers"
+              placeholder="Create a password"
               autoComplete="new-password"
               disabled={isPending}
               hasError={Boolean(fieldErrors.password)}
@@ -429,39 +417,43 @@ export function RegisterForm({
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex min-h-10 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-semibold text-[#4b6043] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 min-w-12 items-center justify-center rounded-xl px-2.5 text-xs font-bold text-[#4b6043] active:bg-[#ddead1] hover:bg-[#ddead1]/60 hover:text-[#0F2E12] cursor-pointer"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 pt-1">
+          {/* Mobile-first compact 3-chip horizontal validation bar */}
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[11px]">
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-semibold transition-colors ${
                 hasMinLen
-                  ? "bg-[#ddead1] text-[#245A1F]"
-                  : "bg-[#EEF3E9] text-[#606F49]"
+                  ? "border-[#87ab69] bg-[#ddead1]/80 text-[#245A1F]"
+                  : "border-[#EEF3E9] bg-[#F4F7F1] text-[#606F49]"
               }`}
             >
-              {hasMinLen ? "✓" : "•"} 8+ chars
+              <span>{hasMinLen ? "✓" : "○"}</span>
+              <span>8+ chars</span>
             </span>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-semibold transition-colors ${
                 hasLetter
-                  ? "bg-[#ddead1] text-[#245A1F]"
-                  : "bg-[#EEF3E9] text-[#606F49]"
+                  ? "border-[#87ab69] bg-[#ddead1]/80 text-[#245A1F]"
+                  : "border-[#EEF3E9] bg-[#F4F7F1] text-[#606F49]"
               }`}
             >
-              {hasLetter ? "✓" : "•"} 1+ letter
+              <span>{hasLetter ? "✓" : "○"}</span>
+              <span>1 letter</span>
             </span>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-1 font-semibold transition-colors ${
                 hasDigit
-                  ? "bg-[#ddead1] text-[#245A1F]"
-                  : "bg-[#EEF3E9] text-[#606F49]"
+                  ? "border-[#87ab69] bg-[#ddead1]/80 text-[#245A1F]"
+                  : "border-[#EEF3E9] bg-[#F4F7F1] text-[#606F49]"
               }`}
             >
-              {hasDigit ? "✓" : "•"} 1+ number
+              <span>{hasDigit ? "✓" : "○"}</span>
+              <span>1 number</span>
             </span>
           </div>
 
@@ -473,10 +465,10 @@ export function RegisterForm({
         </div>
 
         {/* Confirm Password */}
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <label
             htmlFor="signup-confirm-password"
-            className="block text-sm font-semibold text-[#0F2E12]"
+            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
           >
             Confirm Password
           </label>
@@ -484,6 +476,7 @@ export function RegisterForm({
             id="signup-confirm-password"
             name="confirmPassword"
             type={showPassword ? "text" : "password"}
+            enterKeyHint="go"
             maxLength={72}
             value={confirmPassword}
             onChange={(e) => {
@@ -505,7 +498,7 @@ export function RegisterForm({
           )}
         </div>
 
-        <div className="pt-2">
+        <div className="pt-1.5">
           <Button
             type="submit"
             size="lg"
@@ -513,13 +506,13 @@ export function RegisterForm({
             aria-busy={isPending}
             className="w-full"
           >
-            {isPending ? "Creating account..." : "Create Account"}
+            {isPending ? "Creating account..." : "Create Student Account"}
           </Button>
         </div>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-4 text-center text-sm text-[#4b6043]">
-        Already have an account?{" "}
+      <div className="border-t border-[#EEF3E9] pt-3.5 text-center text-xs text-[#4b6043] sm:text-sm">
+        Already registered?{" "}
         <Link
           href={loginHref}
           className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"

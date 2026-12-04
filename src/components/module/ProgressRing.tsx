@@ -2,10 +2,12 @@ export function ProgressRing({
   percent,
   size = 44,
   strokeWidth = 4,
+  tone = "light",
 }: {
   percent: number;
   size?: number;
   strokeWidth?: number;
+  tone?: "light" | "dark";
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const radius = (size - strokeWidth) / 2;
@@ -14,7 +16,7 @@ export function ProgressRing({
 
   return (
     <div
-      className="relative inline-flex items-center justify-center shrink-0"
+      className="relative inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size }}
       aria-label={`${clamped}% complete`}
     >
@@ -26,7 +28,9 @@ export function ProgressRing({
           fill="transparent"
           stroke="currentColor"
           strokeWidth={strokeWidth}
-          className="text-[#ddead1] dark:text-[#245A1F]"
+          className={
+            tone === "dark" ? "text-white/15" : "text-[#ddead1]"
+          }
         />
         <circle
           cx={size / 2}
@@ -38,10 +42,18 @@ export function ProgressRing({
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
           strokeLinecap="round"
-          className="text-[#3F7A2E] dark:text-[#95bb72] transition-all duration-700"
+          className={
+            tone === "dark"
+              ? "text-[#A9C78B] transition-all duration-700"
+              : "text-[#3F7A2E] transition-all duration-700"
+          }
         />
       </svg>
-      <span className="absolute text-[10px] font-extrabold text-[#0F2E12] dark:text-[#DCEBCA]">
+      <span
+        className={`absolute text-[10px] font-extrabold ${
+          tone === "dark" ? "text-white" : "text-[#0F2E12]"
+        }`}
+      >
         {clamped}%
       </span>
     </div>

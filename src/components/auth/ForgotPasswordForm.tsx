@@ -22,7 +22,9 @@ export function ForgotPasswordForm() {
 
     const parsed = emailOnlySchema.safeParse({ email });
     if (!parsed.success) {
-      setFieldError(parsed.error.issues[0]?.message ?? "Enter a valid email address.");
+      setFieldError(
+        parsed.error.issues[0]?.message ?? "Enter a valid email address.",
+      );
       return;
     }
 
@@ -40,15 +42,15 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <div className="space-y-5 py-2 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-[#245A1F]">
+      <div className="space-y-4 py-2 text-center">
+        <div className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl border border-[#b3cf99] bg-[#ddead1] text-lg font-bold text-[#245A1F]">
           ✓
         </div>
-        <div className="space-y-2">
-          <h2 className="font-serif text-2xl font-bold text-[#0F2E12]">
+        <div className="space-y-1.5">
+          <h2 className="font-serif text-xl font-bold text-[#0F2E12] sm:text-2xl">
             Check your inbox
           </h2>
-          <p className="mx-auto max-w-md text-sm leading-relaxed text-[#4b6043]">
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#4b6043] sm:text-sm">
             If an account exists for{" "}
             <strong className="font-semibold text-[#0F2E12]">{email}</strong>, we
             sent a password recovery link valid for 15 minutes.
@@ -57,7 +59,7 @@ export function ForgotPasswordForm() {
         <div className="pt-2">
           <Link
             href="/login"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#3F7A2E]"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#245A1F] px-6 py-2.5 text-sm font-semibold text-white active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
           >
             ← Back to Sign In
           </Link>
@@ -67,21 +69,11 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl font-bold text-[#0F2E12]">
-          Reset your password
-        </h2>
-        <p className="mt-1 text-sm text-[#606F49]">
-          Enter your registered email address and we&apos;ll send you a secure
-          recovery link.
-        </p>
-      </div>
-
+    <div className="space-y-4">
       {formError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+          className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800 sm:text-sm"
         >
           {formError}
         </div>
@@ -91,15 +83,16 @@ export function ForgotPasswordForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="forgot-email"
-            className="block text-sm font-semibold text-[#0F2E12]"
+            className="block text-xs font-bold uppercase tracking-wider text-[#4b6043] sm:text-sm sm:normal-case sm:tracking-normal sm:font-semibold sm:text-[#0F2E12]"
           >
-            Email Address
+            Registered Email Address
           </label>
           <Input
             id="forgot-email"
             name="email"
             type="email"
             inputMode="email"
+            enterKeyHint="send"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value);
@@ -127,7 +120,7 @@ export function ForgotPasswordForm() {
         </Button>
       </form>
 
-      <div className="border-t border-[#EEF3E9] pt-4 text-center text-sm">
+      <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs sm:text-sm">
         <Link
           href="/login"
           className="font-bold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"

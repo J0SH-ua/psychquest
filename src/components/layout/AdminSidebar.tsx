@@ -8,10 +8,10 @@ import { ADMIN_SIDEBAR_LINKS } from "@/lib/nav-data";
 function AdminSidebarInner({ pathname }: { pathname: string }) {
   return (
     <>
-      {/* Mobile-first horizontal scrollable admin pill bar (< lg) */}
+      {/* Mobile-first sticky horizontal snap pill bar (< lg) */}
       <nav
         aria-label="Admin sections"
-        className="mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-[#c7ddb5] bg-white p-2.5 shadow-xs lg:hidden"
+        className="no-scrollbar -mx-4 mb-4 flex snap-x items-center gap-2 overflow-x-auto border-b border-[#ddead1] bg-[#FCFDFB] px-4 py-2.5 sm:mx-0 sm:rounded-2xl sm:border sm:p-2.5 lg:hidden"
       >
         {ADMIN_SIDEBAR_LINKS.map((item) => {
           const active = item.exact
@@ -21,19 +21,22 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-9 shrink-0 snap-start inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 active
                   ? "bg-[#0F2E12] text-white"
-                  : "bg-[#F4F7F1] text-[#245A1F] hover:bg-[#ddead1]"
+                  : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
               }`}
             >
-              {item.name}
+              <span className={active ? "text-[#A9C78B]" : "text-[#3F7A2E]"}>
+                {item.num}
+              </span>
+              <span>{item.name}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Desktop floating "In this console" card modeled on 4.webp */}
+      {/* Desktop (lg+) floating "Admin Console" card modeled on 4.webp */}
       <aside className="hidden overflow-hidden rounded-2xl border border-[#c7ddb5] bg-white shadow-card lg:block">
         <div className="flex items-center gap-2.5 bg-[#0F2E12] px-5 py-4 text-white">
           <svg
@@ -49,7 +52,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
           <span className="text-sm font-bold tracking-wide">Admin Console</span>
         </div>
 
-        <ul className="divide-y divide-[#ddead1]/80 p-2">
+        <ul className="divide-y divide-[#EEF3E9] p-2">
           {ADMIN_SIDEBAR_LINKS.map((item) => {
             const active = item.exact
               ? pathname === item.href
@@ -60,8 +63,8 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   href={item.href}
                   className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
                     active
-                      ? "border-l-4 border-[#3F7A2E] bg-[#ddead1]/80 font-semibold text-[#0F2E12]"
-                      : "text-[#4b6043] hover:bg-[#DCEBCA]/55 hover:text-[#0F2E12]"
+                      ? "border-l-4 border-[#3F7A2E] bg-[#ddead1]/75 font-semibold text-[#0F2E12]"
+                      : "text-[#4b6043] hover:bg-[#F4F7F1] hover:text-[#0F2E12]"
                   }`}
                 >
                   <span className="text-xs font-bold text-[#3F7A2E]">
@@ -74,7 +77,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
           })}
         </ul>
 
-        <div className="border-t border-[#ddead1] bg-[#F4F7F1] px-4 py-3">
+        <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3">
           <Link
             href="/"
             className="flex items-center justify-between text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E]"

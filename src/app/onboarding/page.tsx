@@ -8,7 +8,7 @@ import { requireViewer } from "@/lib/data/dashboard";
 async function OnboardingBody() {
   const viewer = await requireViewer("/onboarding");
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <AppNav
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}
@@ -26,14 +26,14 @@ async function OnboardingBody() {
           ]}
         />
       </PageShell>
-      <Footer />
+      <Footer hasMobileBottomNav />
     </div>
   );
 }
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F4F7F1] dark:bg-[#0B1F0D]" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[#F3F6F0]" />}>
       <OnboardingBody />
     </Suspense>
   );

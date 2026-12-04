@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Keep class-based dark mode toggle behavior (matching MyCode/css/app.css) */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -8,14 +7,13 @@
   --font-serif: Georgia, "Playfair Display", Cambria, "Times New Roman", ui-serif, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Provided Color Palettes */
+  /* Provided Botanical Green Palettes */
   --color-deep-moss: #0F2E12;
   --color-hunter-green: #245A1F;
   --color-forest-green: #3F7A2E;
   --color-leaf-green: #6E9A47;
   --color-tea-green: #A9C78B;
 
-  /* Palette 1 & 2 Botanical Shades */
   --color-moss-950: #0F2E12;
   --color-moss-900: #245A1F;
   --color-moss-800: #3F7A2E;
@@ -41,61 +39,107 @@
   --color-moss-25: #DCEBCA;
 }
 
-::-webkit-scrollbar {
-  width: 0.55rem;
-  height: 0.55rem;
-  background-color: #ddead1;
-}
-
-.dark ::-webkit-scrollbar {
-  background-color: #0F2E12;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: #658354;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: #3F7A2E;
-}
-
+/* Mobile-first base ergonomics */
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #F4F7F1;
+  background-color: #F3F6F0;
   color: #0F2E12;
+  overscroll-behavior-y: none;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* Clean horizontal swipe rails on mobile without scrollbar clutter */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+    background-color: #ddead1;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #658354;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #3F7A2E;
+  }
+}
+
+/* Mobile-first sheet elevation -> desktop floating card elevation */
+.shadow-sheet {
+  box-shadow: 0 -6px 24px -8px rgba(15, 46, 18, 0.14);
 }
 
 .shadow-card {
-  box-shadow: 0 18px 45px -18px rgba(15, 46, 18, 0.14), 0 4px 14px -4px rgba(15, 46, 18, 0.07);
+  box-shadow:
+    0 10px 28px -12px rgba(15, 46, 18, 0.12),
+    0 2px 8px -2px rgba(15, 46, 18, 0.06);
+}
+
+@media (min-width: 640px) {
+  .shadow-card {
+    box-shadow:
+      0 18px 45px -18px rgba(15, 46, 18, 0.15),
+      0 4px 14px -4px rgba(15, 46, 18, 0.07);
+  }
 }
 
 .shadow-adjusted {
-  box-shadow: 0 12px 30px -6px rgba(15, 46, 18, 0.24);
+  box-shadow: 0 14px 34px -8px rgba(15, 46, 18, 0.26);
 }
 
 .shadow-news {
-  box-shadow: 0 4px 12px rgba(15, 46, 18, 0.08);
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 10px rgba(15, 46, 18, 0.06);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
 }
 
-.shadow-news:hover {
-  box-shadow: 0 14px 28px rgba(15, 46, 18, 0.16);
+@media (hover: hover) {
+  .shadow-news:hover {
+    box-shadow: 0 12px 26px rgba(15, 46, 18, 0.14);
+  }
 }
 
-/* Initial Scroll Reveal (ported from MyCode/css/app.css + scrollReveal.js) */
+/* Initial Scroll Reveal — tuned mobile-first (snappy on touch scroll, rich on desktop) */
 .sr-reveal {
   opacity: 0;
-  transform: translate3d(var(--sr-x, 0), var(--sr-y, 24px), 0);
+  transform: translate3d(var(--sr-x, 0), var(--sr-y, 16px), 0);
   transition-property: opacity, transform;
-  transition-duration: 1050ms;
+  transition-duration: 680ms;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: var(--sr-delay, 0ms);
   will-change: opacity, transform;
+}
+
+@media (min-width: 768px) {
+  .sr-reveal {
+    transition-duration: 920ms;
+  }
 }
 
 .sr-reveal.sr-visible {
