@@ -47,5 +47,8 @@ next-env.d.ts
 # supabase local
 supabase/.temp/
 supabase/.bundle/
+/MyCode
 
 PsychQuest*.pdf
+
+
