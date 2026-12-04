@@ -63,12 +63,15 @@ function AppNavInner({
   return (
     <>
       {/* Mobile-First Top App Bar (56px mobile -> 64px md+, Deep Moss #0F2E12 from 4.webp) */}
-      <header className="sticky top-0 z-50 border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 md:h-16 lg:px-8">
+      <header
+        data-pq-header=""
+        className="sticky top-0 z-50 w-full max-w-full border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
+      >
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 md:h-16 lg:px-8">
           {/* Brand Crest: Brain Outline + PSYCH + College of Arts & Sciences */}
           <Link
             href={profile ? "/" : "/login"}
-            className="flex min-h-11 min-w-0 items-center gap-2 shrink-0 sm:gap-2.5"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-2.5"
           >
             <svg
               className="h-7 w-7 shrink-0 text-white sm:h-8 sm:w-8"
@@ -91,7 +94,7 @@ function AppNavInner({
               <path strokeLinecap="round" d="M11.5 11.5h3.5M10.5 16h4.5M17 13.5h3.5M17 18h4" />
             </svg>
             <span className="min-w-0 leading-none">
-              <span className="block text-base font-bold tracking-[0.12em] text-white sm:text-xl">
+              <span className="block truncate text-base font-bold tracking-[0.12em] text-white sm:text-xl">
                 PSYCH
               </span>
               <span className="mt-0.5 block truncate text-[7.5px] font-medium uppercase tracking-[0.13em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.16em]">
@@ -104,7 +107,7 @@ function AppNavInner({
           {profile && (
             <nav
               aria-label="Primary"
-              className="hidden md:flex h-full items-center gap-6 lg:gap-8"
+              className="hidden h-full items-center gap-6 md:flex lg:gap-8"
             >
               {STUDENT_NAV_TABS.map((tab) => {
                 const active = tab.activeMatch(pathname);
@@ -134,7 +137,7 @@ function AppNavInner({
 
           {/* Right Touch Controls */}
           {profile ? (
-            <div className="flex items-center gap-0.5 sm:gap-1.5">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
               <Link
                 href="/search"
                 aria-label="Search modules and key terms"
@@ -191,10 +194,10 @@ function AppNavInner({
             </div>
           ) : (
             /* Guest Auth Header Actions (/login, /signup, /forgot-password, /reset-password) */
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link
                 href="/login"
-                className={`inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
                   pathname === "/login"
                     ? "bg-[#245A1F] text-white"
                     : "text-[#DCEBCA] hover:bg-white/10 hover:text-white"
@@ -204,7 +207,7 @@ function AppNavInner({
               </Link>
               <Link
                 href="/signup"
-                className={`inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                className={`inline-flex min-h-10 items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
                   pathname === "/signup"
                     ? "bg-[#6E9A47] text-[#0F2E12]"
                     : "border border-[#87ab69] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
@@ -218,9 +221,9 @@ function AppNavInner({
 
         {/* Preview-mode 1-tap screen switcher (shown ONLY when Supabase env is unconfigured in local/sandbox preview) */}
         {isPreviewMode && (
-          <div className="border-t border-[#1D461E] bg-[#153918] px-3.5 py-1.5 text-[11px] text-[#CFE1B9]">
+          <div className="w-full max-w-full border-t border-[#1D461E] bg-[#153918] px-3.5 py-1.5 text-[11px] text-[#CFE1B9]">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-              <span className="truncate font-medium text-[#A9C78B]">
+              <span className="min-w-0 truncate font-medium text-[#A9C78B]">
                 Preview · Student View
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -240,23 +243,34 @@ function AppNavInner({
             </div>
           </div>
         )}
+
+        {/* Pattern 4 — Scroll Driven ("Progress follows scroll") */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none h-[2.5px] w-full overflow-hidden bg-[#0B230E]"
+        >
+          <div
+            data-sr-progress-bar=""
+            className="h-full w-full bg-gradient-to-r from-[#6E9A47] via-[#A9C78B] to-[#DCEBCA]"
+          />
+        </div>
       </header>
 
       {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden) */}
       {profile && (
         <nav
           aria-label="Mobile primary navigation"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-[#1F4B20] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
+          className="fixed inset-x-0 bottom-0 z-50 w-full max-w-full border-t border-[#1F4B20] bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
         >
-          <ul className="grid grid-cols-5 px-1">
+          <ul className="grid w-full grid-cols-5 px-1">
             {STUDENT_NAV_TABS.map((tab) => {
               const active = tab.activeMatch(pathname);
               return (
-                <li key={tab.href}>
+                <li key={tab.href} className="min-w-0">
                   <Link
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex min-h-[60px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors active:scale-95 ${
+                    className={`relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] transition-colors active:scale-95 ${
                       active
                         ? "font-bold text-white"
                         : "font-medium text-[#B5C99A]"
@@ -264,12 +278,12 @@ function AppNavInner({
                   >
                     <span
                       aria-hidden="true"
-                      className={`absolute top-0 left-3 right-3 h-[2.5px] rounded-b-full transition-colors ${
+                      className={`absolute left-3 right-3 top-0 h-[2.5px] rounded-b-full transition-colors ${
                         active ? "bg-[#6E9A47]" : "bg-transparent"
                       }`}
                     />
                     <span
-                      className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      className={`flex h-7 w-10 max-w-full items-center justify-center rounded-full transition-colors ${
                         active ? "bg-[#245A1F] text-[#DCEBCA]" : "text-current"
                       }`}
                     >

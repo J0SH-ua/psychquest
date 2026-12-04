@@ -24,7 +24,7 @@ export function InDevelopment({
     return (
       <div
         data-sr="up"
-        className="rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:rounded-3xl sm:p-8"
+        className="min-w-0 w-full max-w-full rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:rounded-3xl sm:p-8"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] pb-3.5">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#606F49]">
@@ -38,13 +38,13 @@ export function InDevelopment({
         {subRoutes.length > 0 && (
           <nav
             aria-label={`${sectionLabel} sub-navigation`}
-            className="no-scrollbar -mx-1 mt-3.5 flex snap-x items-center gap-2 overflow-x-auto px-1 pb-1"
+            className="pq-scroll-x pq-snap-x mt-3.5 flex w-full max-w-full min-w-0 items-center gap-2 pb-2"
           >
             {subRoutes.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`min-h-9 shrink-0 snap-start inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   item.active
                     ? "bg-[#0F2E12] text-white"
                     : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"
@@ -96,12 +96,13 @@ export function InDevelopment({
   }
 
   return (
-    <div className="sm:pb-12">
-      {/* Mobile-first compact Dark Moss header -> spacious desktop banner */}
+    <div className="w-full max-w-full overflow-x-clip sm:pb-12">
+      {/* Mobile-first compact Dark Moss header with Pattern 6 — Parallax backdrop */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#0F2E12] via-[#18441B] to-[#4b6043] px-4 pb-10 pt-4 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
+          data-sr-parallax="0.26"
+          className="pointer-events-none absolute -inset-y-8 inset-x-0 opacity-20"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, #A9C78B 0%, transparent 45%), linear-gradient(125deg, rgba(169,199,139,0.16) 0%, transparent 48%)",
@@ -118,7 +119,7 @@ export function InDevelopment({
             <span className="text-[#DCEBCA]">{pageTitle}</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-end justify-between gap-2 sm:mt-2.5">
-            <div>
+            <div className="min-w-0">
               <p className="font-serif text-xl font-bold tracking-tight text-white sm:text-3xl">
                 {pageTitle}
               </p>
@@ -136,21 +137,21 @@ export function InDevelopment({
       </section>
 
       {/* Mobile-first full-bleed rounded-t sheet -> sm+ centered elevated card */}
-      <div className="relative z-10 -mt-5 sm:mx-auto sm:-mt-11 sm:max-w-5xl sm:px-6 lg:px-8">
+      <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-11 sm:max-w-5xl sm:px-6 lg:px-8">
         <div
           data-sr="up"
-          className="rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-8 pt-5 shadow-sheet sm:rounded-3xl sm:border sm:p-10 sm:shadow-card"
+          className="min-w-0 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-8 pt-5 shadow-sheet sm:rounded-3xl sm:border sm:p-10 sm:shadow-card"
         >
           {subRoutes.length > 0 && (
             <nav
               aria-label={`${sectionLabel} routes`}
-              className="no-scrollbar -mx-4 mb-5 flex snap-x items-center gap-2 overflow-x-auto border-b border-[#EEF3E9] px-4 pb-3.5 sm:mx-0 sm:px-0"
+              className="pq-scroll-x pq-snap-x mb-5 flex w-full max-w-full min-w-0 items-center gap-2 border-b border-[#EEF3E9] pb-3"
             >
               {subRoutes.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`min-h-9 shrink-0 snap-start inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     item.active
                       ? "bg-[#0F2E12] text-white"
                       : "border border-[#c7ddb5] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]"

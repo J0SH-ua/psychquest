@@ -89,18 +89,18 @@ export function UserMenu({
             className="fixed inset-0 z-[75] bg-[#0F2E12]/55 backdrop-blur-[2px] sm:hidden"
           />
 
-          {/* Mobile-first Bottom Sheet -> Desktop (sm+) Floating Popover */}
+          {/* Mobile-first Bottom Sheet (with custom .pq-scroll-y scrollbar) -> Desktop (sm+) Floating Popover */}
           <div
             role="menu"
-            className="fixed inset-x-0 bottom-0 z-[80] rounded-t-3xl border-t border-[#c7ddb5] bg-white px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-adjusted sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 sm:rounded-2xl sm:border sm:p-2"
+            className="pq-scroll-y fixed inset-x-0 bottom-0 z-[80] max-h-[82dvh] rounded-t-3xl border-t border-[#c7ddb5] bg-white px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-adjusted sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-64 sm:rounded-2xl sm:border sm:p-2"
           >
-            {/* Mobile grab bar + close button */}
+            {/* Mobile grab bar */}
             <div className="mb-2 flex items-center justify-between sm:hidden">
               <span className="mx-auto h-1.5 w-11 rounded-full bg-[#c7ddb5]" />
             </div>
 
             {/* Profile Summary */}
-            <div className="flex items-center gap-3 rounded-2xl bg-[#F4F7F1] px-3.5 py-3 sm:rounded-xl sm:bg-transparent sm:border-b sm:border-[#EEF3E9] sm:px-3 sm:py-2.5">
+            <div className="flex items-center gap-3 rounded-2xl bg-[#F4F7F1] px-3.5 py-3 sm:rounded-xl sm:border-b sm:border-[#EEF3E9] sm:bg-transparent sm:px-3 sm:py-2.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#245A1F] text-xs font-extrabold text-[#DCEBCA] sm:hidden">
                 {initialsFrom(profile.display_name)}
               </span>
@@ -116,7 +116,7 @@ export function UserMenu({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close account menu"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-xs text-[#4b6043] border border-[#ddead1] sm:hidden cursor-pointer"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#ddead1] bg-white text-xs text-[#4b6043] sm:hidden cursor-pointer"
               >
                 ✕
               </button>
@@ -129,7 +129,7 @@ export function UserMenu({
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[#0F2E12] active:bg-[#ddead1] hover:bg-[#F4F7F1] sm:min-h-10 sm:rounded-xl sm:px-3 sm:py-2 sm:font-medium transition-colors"
+                  className="flex min-h-12 items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[#0F2E12] transition-colors active:bg-[#ddead1] hover:bg-[#F4F7F1] sm:min-h-10 sm:rounded-xl sm:px-3 sm:py-2 sm:font-medium"
                 >
                   <span>{link.name}</span>
                   <span className="text-sm text-[#658354]">›</span>
@@ -141,7 +141,7 @@ export function UserMenu({
                 <Link
                   href="/admin"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center justify-between rounded-2xl bg-[#EEF3E9] px-3.5 py-2.5 text-sm font-bold text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]/80 sm:min-h-10 sm:rounded-xl sm:bg-transparent sm:px-3 sm:py-2 transition-colors"
+                  className="flex min-h-12 items-center justify-between rounded-2xl bg-[#EEF3E9] px-3.5 py-2.5 text-sm font-bold text-[#245A1F] transition-colors active:bg-[#ddead1] hover:bg-[#ddead1]/80 sm:min-h-10 sm:rounded-xl sm:bg-transparent sm:px-3 sm:py-2"
                 >
                   <span>Admin Console</span>
                   <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10px] font-bold text-white">
@@ -152,13 +152,13 @@ export function UserMenu({
             </div>
 
             {/* Session / Auth Actions */}
-            <div className="mt-2 border-t border-[#EEF3E9] pt-2 space-y-1.5 sm:mt-1 sm:pt-1.5 sm:space-y-1">
+            <div className="mt-2 space-y-1.5 border-t border-[#EEF3E9] pt-2 sm:mt-1 sm:space-y-1 sm:pt-1.5">
               {isPreviewMode ? (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-1 sm:gap-1">
                   <Link
                     href="/login"
                     onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center justify-center sm:justify-between rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-xs font-bold text-[#245A1F] hover:bg-[#ddead1] sm:min-h-10 sm:border-0 sm:bg-transparent transition-colors"
+                    className="flex min-h-11 items-center justify-center rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-xs font-bold text-[#245A1F] transition-colors hover:bg-[#ddead1] sm:min-h-10 sm:justify-between sm:border-0 sm:bg-transparent"
                   >
                     <span>Sign In</span>
                     <span className="hidden sm:inline">→</span>
@@ -166,7 +166,7 @@ export function UserMenu({
                   <Link
                     href="/signup"
                     onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center justify-center sm:justify-between rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-bold text-white hover:bg-[#3F7A2E] sm:min-h-10 sm:bg-transparent sm:text-[#245A1F] sm:hover:bg-[#ddead1] transition-colors"
+                    className="flex min-h-11 items-center justify-center rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#3F7A2E] sm:min-h-10 sm:justify-between sm:bg-transparent sm:text-[#245A1F] sm:hover:bg-[#ddead1]"
                   >
                     <span>Register</span>
                     <span className="hidden sm:inline">→</span>
@@ -176,7 +176,7 @@ export function UserMenu({
                 <form action="/auth/signout" method="post">
                   <button
                     type="submit"
-                    className="flex min-h-12 w-full items-center justify-center sm:justify-start rounded-2xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-sm font-bold text-red-700 active:bg-red-100 hover:bg-red-50 sm:min-h-10 sm:rounded-xl sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:text-xs cursor-pointer transition-colors"
+                    className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 text-sm font-bold text-red-700 transition-colors active:bg-red-100 hover:bg-red-50 sm:min-h-10 sm:justify-start sm:rounded-xl sm:border-0 sm:bg-transparent sm:px-3 sm:py-2 sm:text-xs cursor-pointer"
                   >
                     Sign out
                   </button>

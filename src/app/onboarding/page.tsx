@@ -8,7 +8,7 @@ import { requireViewer } from "@/lib/data/dashboard";
 async function OnboardingBody() {
   const viewer = await requireViewer("/onboarding");
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
       <AppNav
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}

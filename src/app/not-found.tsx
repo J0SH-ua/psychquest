@@ -2,14 +2,14 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F3F6F0] text-[#0F2E12]">
-      <header className="border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white">
+    <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip bg-[#F3F6F0] text-[#0F2E12]">
+      <header className="w-full max-w-full border-b border-[#1D461E] bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex h-14 max-w-7xl items-center px-4 sm:h-16 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-h-11 items-center gap-2.5">
+          <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2.5">
             <span className="text-base font-bold tracking-[0.12em] text-white sm:text-lg">
               PSYCH
             </span>
-            <span className="text-[8.5px] font-medium uppercase tracking-[0.15em] text-[#B5C99A]">
+            <span className="truncate text-[8.5px] font-medium uppercase tracking-[0.15em] text-[#B5C99A]">
               College of Arts &amp; Sciences
             </span>
           </Link>
