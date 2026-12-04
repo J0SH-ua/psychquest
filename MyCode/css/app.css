@@ -1,0 +1,162 @@
+/* source(none) turns off Tailwind 4's automatic project-wide scan.
+   Without it Tailwind also reads public/build, which is committed here
+   and never emptied, so every stale bundle from an earlier build leaks
+   its class names into this file and the output changes size from build
+   to build. The two @source lines below are the only sources now. */
+@import "tailwindcss" source(none);
+
+@source "../views";
+@source "../js";
+
+/* Tailwind 4 defaults dark mode to prefers-color-scheme. The app
+   toggles a .dark class on a wrapper div instead, so keep v3 behaviour. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 0.6rem;
+  border-radius: 1rem;
+  background-color: hsl(228, 12%, 25%);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: hsl(228, 8%, 35%);
+  border-radius: 1rem;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(228, 8%, 45%);
+}
+
+body {
+  @apply font-sans;
+}
+
+.hovered {
+  cursor: pointer;
+  color: #d9392b;
+}
+
+.shadow {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+}
+
+.shadow-unchanged {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.shadow-adjusted {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5);
+}
+
+.drop_shadow-orange {
+  text-shadow: 0px 0px 50px rgba(250, 165, 119, 0.7);
+}
+
+.shadow-news {
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  transition: all 0.5s ease-in-out;
+}
+
+.shadow-news:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.shadow-freedom {
+  box-shadow: 0 0 40px 10px rgba(240, 99, 54, 1);
+  transition: all 0.5s ease-in-out;
+}
+
+.shadow:hover {
+  transform: translateY(0.5px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+}
+
+.orange_shadow {
+  box-shadow: 0 6px 0px #d9392b;
+}
+
+.bottom_shadow {
+  box-shadow: 0 8px 3px rgba(0, 0, 0, 0.3);
+}
+
+.shadow_exclusive {
+  box-shadow: 0 10px 0 0 rgba(52, 50, 53, 0.3);
+}
+
+.org_orange_shadow {
+  box-shadow: 0px -250px 500px rgba(240, 99, 54, 1);
+}
+.org_orange_shadow2 {
+  box-shadow: 0px -250px 50px rgba(240, 99, 54, 1);
+}
+
+#nprogress {
+  pointer-events: none;
+  z-index: 99999 !important;
+}
+
+#nprogress .bar {
+  background: #d9392b !important;
+  position: fixed;
+  z-index: 99999 !important;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+}
+
+#nprogress .spinner {
+  display: block;
+  position: fixed;
+  z-index: 99999 !important;
+  top: 15px;
+  right: 15px;
+}
+
+.reveal-text {
+  opacity: 0;
+  transform: translateX(-5rem);
+  transition:
+    opacity 700ms ease-out,
+    transform 700ms ease-out;
+}
+
+.reveal-image {
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 700ms ease-out,
+    transform 700ms ease-out;
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.sr-reveal {
+  opacity: 0;
+  transform: translate3d(var(--sr-x, 0), var(--sr-y, 24px), 0);
+  transition-property: opacity, transform;
+  transition-duration: 1050ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--sr-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.sr-reveal.sr-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
