@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
 import { loadAllowedSignupDomains } from "@/lib/data/dashboard";
 import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { safeNextPath } from "@/lib/security/redirect";
@@ -26,7 +27,7 @@ async function SignupContent({
     <AuthShell
       activeTab="signup"
       heading="Create Your Account"
-      subheading="Join PsychQuest to track module reading, flashcards, and challenge scores"
+      subheading="Join PSY E4 to track module reading, flashcards, and challenge scores"
       nextPath={nextPath}
     >
       <RegisterForm
@@ -46,13 +47,15 @@ export default function SignupPage({
   return (
     <Suspense
       fallback={
-        <AuthShell
-          activeTab="signup"
-          heading="Create Your Account"
-          subheading="Join PsychQuest to track module reading, flashcards, and challenge scores"
-        >
-          <CompactStatusSkeleton label="Preparing Registration" compact />
-        </AuthShell>
+        <RouteSkeletonGate>
+          <AuthShell
+            activeTab="signup"
+            heading="Create Your Account"
+            subheading="Join PSY E4 to track module reading, flashcards, and challenge scores"
+          >
+            <CompactStatusSkeleton label="Preparing Registration" compact />
+          </AuthShell>
+        </RouteSkeletonGate>
       }
     >
       <SignupContent searchParams={searchParams} />

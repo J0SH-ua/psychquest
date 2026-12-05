@@ -64,7 +64,7 @@ export function MasteryScrollytelling({
       badge: "Adaptive Focus",
       badgeTone: "sage",
       title: "Targeted Weak-Spot Drills",
-      copy: "PsychQuest tracks missed terms across past attempts and assembles focused recovery rounds until tricky concepts stick.",
+      copy: "PSY E4 tracks missed terms across past attempts and assembles focused recovery rounds until tricky concepts stick.",
       highlights: ["Missed-item queue", "Accuracy tracking", "Mastery lock-in"],
       cta: "Drill Weak Spots",
       href: "/practice/weak-spots",

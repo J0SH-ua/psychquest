@@ -1,5 +1,5 @@
 /**
- * PsychQuest Unified Mobile-First Scroll & Post-Load Choreography Engine
+ * PSY E4 Unified Mobile-First Scroll & Post-Load Choreography Engine
  *
  * Implements all 8 project-wide scroll patterns + post-load entrance reveals:
  * 1. Sticky positioning  — Headers & search pin beneath AppNav (`--pq-header-h`), then hand off

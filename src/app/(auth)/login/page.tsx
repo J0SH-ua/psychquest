@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
 import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { safeNextPath } from "@/lib/security/redirect";
 
@@ -22,7 +23,7 @@ async function LoginContent({
   return (
     <AuthShell
       activeTab="login"
-      heading="Sign In to PsychQuest"
+      heading="Sign In to PSY E4"
       subheading="Access your psychology modules, flashcards, and weekly challenges"
       nextPath={nextPath}
     >
@@ -43,13 +44,15 @@ export default function LoginPage({
   return (
     <Suspense
       fallback={
-        <AuthShell
-          activeTab="login"
-          heading="Sign In to PsychQuest"
-          subheading="Access your psychology modules, flashcards, and weekly challenges"
-        >
-          <CompactStatusSkeleton label="Preparing Sign In" compact />
-        </AuthShell>
+        <RouteSkeletonGate>
+          <AuthShell
+            activeTab="login"
+            heading="Sign In to PSY E4"
+            subheading="Access your psychology modules, flashcards, and weekly challenges"
+          >
+            <CompactStatusSkeleton label="Preparing Sign In" compact />
+          </AuthShell>
+        </RouteSkeletonGate>
       }
     >
       <LoginContent searchParams={searchParams} />

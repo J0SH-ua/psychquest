@@ -341,6 +341,25 @@ export async function loadAdminModulePreviewData(
   const mod = await getReaderModule(ctx, { id: moduleId });
   if (!mod) notFound();
 
+  const sourcePath =
+    mod.original_format_kind &&
+    mod.original_file_path === `${mod.id}/source.${mod.original_format_kind}`
+      ? mod.original_file_path
+      : null;
+  const projectionPath =
+    mod.original_format_kind !== "pdf" &&
+    mod.original_projection_path === `${mod.id}/projection.html`
+      ? mod.original_projection_path
+      : null;
+  const [sourceSigned, projectionSigned] = await Promise.all([
+    sourcePath
+      ? ctx.supabase.storage.from("module-originals").createSignedUrl(sourcePath, 3600)
+      : Promise.resolve(null),
+    projectionPath
+      ? ctx.supabase.storage.from("module-originals").createSignedUrl(projectionPath, 3600)
+      : Promise.resolve(null),
+  ]);
+
   const { data: termsData } = await ctx.supabase
     .from("key_terms")
     .select("id, section_id, term, normalized, definition, sentence")
@@ -351,6 +370,8 @@ export async function loadAdminModulePreviewData(
     isPreviewMode: false,
     module: {
       ...mod,
+      originalFileUrl: sourceSigned?.data?.signedUrl ?? null,
+      originalProjectionUrl: projectionSigned?.data?.signedUrl ?? null,
       keyTerms: ((termsData ?? []) as ReaderKeyTerm[]).sort((a, b) =>
         a.term.localeCompare(b.term),
       ),
@@ -538,7 +559,7 @@ export async function loadAdminUsersData(search?: string) {
           id: viewer.profile.id,
           username: viewer.profile.username,
           display_name: viewer.profile.display_name,
-          email: "admin@psychquest.edu.ph",
+          email: "admin@psy-e4.example",
           role: "admin" as const,
           is_active: true,
           course: "BS Psychology",
@@ -550,7 +571,7 @@ export async function loadAdminUsersData(search?: string) {
           id: "00000000-0000-4000-8000-000000009010",
           username: "kai.r",
           display_name: "Kai Reyes",
-          email: "kai.r@psychquest.edu.ph",
+          email: "kai.r@psy-e4.example",
           role: "student" as const,
           is_active: true,
           course: "BS Psychology",

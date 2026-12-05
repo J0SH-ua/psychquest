@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef } from "react";
 import { initScrollReveal } from "@/lib/scroll-reveal";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
 
 /**
- * Scope wrapper that activates PsychQuest's 8-pattern scroll-reveal & post-load
+ * Scope wrapper that activates PSY E4's 8-pattern scroll-reveal & post-load
  * entrance choreography directly inside skeleton loading states.
  */
 export function SkeletonRevealScope({
@@ -13,6 +14,22 @@ export function SkeletonRevealScope({
 }: {
   children: React.ReactNode;
   className?: string;
+}) {
+  return (
+    <RouteSkeletonGate>
+      <SkeletonRevealScopeContent className={className}>
+        {children}
+      </SkeletonRevealScopeContent>
+    </RouteSkeletonGate>
+  );
+}
+
+function SkeletonRevealScopeContent({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -492,12 +509,13 @@ export function ChallengeAnimatedSkeleton() {
 
 export function LeaderboardAnimatedSkeleton() {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      aria-label="Loading leaderboard"
-      className="w-full max-w-full overflow-x-clip pb-12"
-    >
+    <RouteSkeletonGate>
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Loading leaderboard"
+        className="w-full max-w-full overflow-x-clip pb-12"
+      >
       <div className="bg-[#0F2E12] pb-12 pt-6 text-white sm:pb-16 sm:pt-9">
         <div className="mx-auto max-w-6xl space-y-3.5 px-4 sm:px-6 lg:px-8">
           <div className="pq-skeleton-dark h-4 w-36 rounded-full" />
@@ -557,7 +575,8 @@ export function LeaderboardAnimatedSkeleton() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </RouteSkeletonGate>
   );
 }
 
@@ -725,17 +744,18 @@ export function CompactStatusSkeleton({
   fullScreen?: boolean;
 }) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={`mx-auto flex w-full max-w-xl flex-col items-center justify-center text-center ${
-        fullScreen
-          ? "min-h-[60dvh] px-4 py-14"
-          : compact
-            ? "px-4 py-6"
-            : "px-4 py-10"
-      }`}
-    >
+    <RouteSkeletonGate>
+      <div
+        role="status"
+        aria-live="polite"
+        className={`mx-auto flex w-full max-w-xl flex-col items-center justify-center text-center ${
+          fullScreen
+            ? "min-h-[60dvh] px-4 py-14"
+            : compact
+              ? "px-4 py-6"
+              : "px-4 py-10"
+        }`}
+      >
       <div className="pq-skeleton-idle-card w-full rounded-3xl border border-[#ddead1] bg-white/95 p-5 shadow-card space-y-3.5 sm:p-6">
         <div className="flex justify-center">
           <SkeletonIdleStatusPill dark={false} label={label} />
@@ -749,6 +769,7 @@ export function CompactStatusSkeleton({
           <SkeletonBlock delayMs={120} motion="drift-x" className="h-3.5 w-3/5 mx-auto rounded-lg" />
         </div>
       </div>
-    </div>
+      </div>
+    </RouteSkeletonGate>
   );
 }

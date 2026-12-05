@@ -1,4 +1,4 @@
-// Role-separated primary navigation definitions for PsychQuest.
+// Role-separated primary navigation definitions for PSY E4.
 // Only top-level primary destinations belong in the main navigation bar.
 
 export type PrimaryTab = {

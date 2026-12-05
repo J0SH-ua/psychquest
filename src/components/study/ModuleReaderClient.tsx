@@ -11,20 +11,25 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  AlertCircle,
   BookMarked,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Download,
+  FileText,
   Layers,
   LayoutGrid,
   Link2,
   List,
   Loader2,
+  Maximize2,
+  Minimize2,
   Tag,
   X,
 } from "lucide-react";
@@ -51,6 +56,11 @@ import {
   isPreviewModuleHiddenFromStudents,
   MODULES_MUTATED_EVENT,
 } from "@/lib/preview-store";
+import {
+  getUploadedOriginalFormatRecord,
+  loadUploadedOriginalFormatRecordAsync,
+  type UploadedOriginalFormat,
+} from "@/lib/content/original-format";
 
 function formatOrdinalYear(year: number) {
   if (year === 1) return "1st year";
@@ -86,6 +96,7 @@ export function ModuleReaderClient({
   requestedSlug,
   initialSectionId,
   initialViewMode = "full",
+  initialFormatMode = "web",
   isPreviewMode,
   adminPreviewBackHref,
 }: {
@@ -100,8 +111,27 @@ export function ModuleReaderClient({
 }) {
   const hydrated = useHydrated();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { dark: darkReader } = useTheme();
   const [mutationTick, setMutationTick] = useState(0);
+  const formatMode: "web" | "original" = searchParams
+    ? searchParams.get("format") === "original"
+      ? "original"
+      : "web"
+    : initialFormatMode;
+  const [loadedOriginalState, setLoadedOriginalState] = useState<{
+    key: string;
+    format: UploadedOriginalFormat | null;
+  } | null>(null);
+  const [frameState, setFrameState] = useState<{
+    mode: "web" | "original";
+    src: string | undefined;
+    srcDoc: string | undefined;
+    loaded: boolean;
+    error: boolean;
+  } | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const readerSurfaceRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const onMutated = () => setMutationTick((t) => t + 1);
@@ -129,6 +159,58 @@ export function ModuleReaderClient({
     );
   }, [customUploadedList, hydrated, requestedSlug, serverModule.id, serverModule.slug]);
 
+  const previewOriginalKey = matchedUploadedEntry
+    ? `${matchedUploadedEntry.id}::${matchedUploadedEntry.slug}`
+    : "";
+  const cachedOriginalFormat = useMemo(() => {
+    if (!matchedUploadedEntry) return null;
+    return (
+      matchedUploadedEntry.originalFormat ??
+      getUploadedOriginalFormatRecord(matchedUploadedEntry.id) ??
+      getUploadedOriginalFormatRecord(matchedUploadedEntry.slug)
+    );
+  }, [matchedUploadedEntry]);
+  const loadedOriginalFormat =
+    loadedOriginalState?.key === previewOriginalKey
+      ? loadedOriginalState.format
+      : null;
+  const originalRecordLoading = Boolean(
+    isPreviewMode &&
+      (!hydrated ||
+        (matchedUploadedEntry && loadedOriginalState?.key !== previewOriginalKey)),
+  );
+
+  useEffect(() => {
+    if (!isPreviewMode || !matchedUploadedEntry || !previewOriginalKey) return;
+
+    let cancelled = false;
+    void loadUploadedOriginalFormatRecordAsync(matchedUploadedEntry.id)
+      .then((format) => {
+        if (!cancelled) {
+          setLoadedOriginalState({
+            key: previewOriginalKey,
+            format: format ?? cachedOriginalFormat,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadedOriginalState({
+            key: previewOriginalKey,
+            format: cachedOriginalFormat,
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    cachedOriginalFormat,
+    isPreviewMode,
+    matchedUploadedEntry,
+    previewOriginalKey,
+  ]);
+
   const isDeletedOrHiddenInPreview = useMemo(() => {
     void mutationTick;
     if (!isPreviewMode || !hydrated || adminPreviewBackHref) return false;
@@ -145,6 +227,7 @@ export function ModuleReaderClient({
 
   const effectiveModule = useMemo<EnrichedReaderModule>(() => {
     void mutationTick;
+    const originalKind = matchedUploadedEntry?.originalFormat?.kind;
     const base: EnrichedReaderModule =
       !isPreviewMode || !hydrated || !matchedUploadedEntry
         ? serverModule
@@ -158,6 +241,16 @@ export function ModuleReaderClient({
             year_levels: matchedUploadedEntry.year_levels,
             exam_periods: matchedUploadedEntry.exam_periods,
             cover_path: null,
+            original_format_kind:
+              originalKind === "docx" || originalKind === "pdf" || originalKind === "pptx"
+                ? originalKind
+                : null,
+            original_file_path: null,
+            original_file_name: matchedUploadedEntry.originalFormat?.fileName ?? null,
+            original_file_mime_type: null,
+            original_file_size: null,
+            original_projection_path: null,
+            originalFormat: loadedOriginalFormat ?? matchedUploadedEntry.originalFormat ?? null,
             footer: null,
             status: matchedUploadedEntry.status,
             question_mix: "auto_and_manual",
@@ -203,6 +296,7 @@ export function ModuleReaderClient({
   }, [
     hydrated,
     isPreviewMode,
+    loadedOriginalFormat,
     matchedUploadedEntry,
     mutationTick,
     serverModule,
@@ -345,6 +439,75 @@ export function ModuleReaderClient({
   }, [effectiveModule.keyTerms]);
 
   const activeSectionId = sections[activeIndex]?.id;
+  const originalFormat = effectiveModule.originalFormat ?? null;
+  const originalKind =
+    originalFormat?.kind ?? effectiveModule.original_format_kind ?? null;
+  const originalFrameSrcDoc = originalFormat?.srcDoc ?? undefined;
+  const originalFrameSrc =
+    originalFormat?.pdfDataUrl ??
+    (originalKind === "pdf"
+      ? effectiveModule.originalFileUrl
+      : effectiveModule.originalProjectionUrl) ??
+    undefined;
+  const originalFileName =
+    originalFormat?.fileName ?? effectiveModule.original_file_name ?? "Original source document";
+  const hasOriginalFormat = Boolean(originalFrameSrcDoc || originalFrameSrc);
+  const displayFormatMode: "web" | "original" =
+    formatMode === "original" && (hasOriginalFormat || originalRecordLoading)
+      ? "original"
+      : "web";
+  const frameStateIsCurrent = Boolean(
+    frameState &&
+      frameState.mode === displayFormatMode &&
+      frameState.src === originalFrameSrc &&
+      frameState.srcDoc === originalFrameSrcDoc,
+  );
+  const frameLoaded = Boolean(frameStateIsCurrent && frameState?.loaded);
+  const frameError = Boolean(frameStateIsCurrent && frameState?.error);
+
+  useEffect(() => {
+    if (formatMode !== "original" || originalRecordLoading || hasOriginalFormat) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("format") !== "original") return;
+    url.searchParams.delete("format");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [formatMode, hasOriginalFormat, originalRecordLoading]);
+
+  useEffect(() => {
+    if (
+      displayFormatMode !== "original" ||
+      originalRecordLoading ||
+      (!originalFrameSrc && !originalFrameSrcDoc) ||
+      frameLoaded ||
+      frameError
+    ) {
+      return;
+    }
+    const frameIdentity = {
+      mode: displayFormatMode,
+      src: originalFrameSrc,
+      srcDoc: originalFrameSrcDoc,
+    };
+    const timeout = window.setTimeout(() => {
+      setFrameState({ ...frameIdentity, loaded: true, error: true });
+    }, 30_000);
+    return () => window.clearTimeout(timeout);
+  }, [
+    displayFormatMode,
+    frameError,
+    frameLoaded,
+    originalFrameSrc,
+    originalFrameSrcDoc,
+    originalRecordLoading,
+  ]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === readerSurfaceRef.current);
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
 
   const computedPercent = useMemo(() => {
     const saved = effectiveModule.progress?.percent ?? 0;
@@ -587,12 +750,78 @@ export function ModuleReaderClient({
     [],
   );
 
+  const formatTabs = useMemo(
+    () => [
+      {
+        id: "web" as const,
+        label: "Web format",
+        icon: <BookMarked className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
+      },
+      {
+        id: "original" as const,
+        label: originalKind ? `Original · ${originalKind.toUpperCase()}` : "Original format",
+        icon: <FileText className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
+      },
+    ],
+    [originalKind],
+  );
+
   const triggerMicroNotice = useCallback((msg: string) => {
     setMicroNotice(msg);
     window.setTimeout(() => {
       setMicroNotice((prev) => (prev === msg ? null : prev));
     }, 2200);
   }, []);
+
+  const handleFormatModeChange = useCallback(
+    (next: "web" | "original") => {
+      if (next === "original" && !hasOriginalFormat && !originalRecordLoading) return;
+      const url = new URL(window.location.href);
+      if (next === "original") url.searchParams.set("format", "original");
+      else url.searchParams.delete("format");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    },
+    [hasOriginalFormat, originalRecordLoading],
+  );
+
+  const toggleReaderFullscreen = useCallback(async () => {
+    const surface = readerSurfaceRef.current;
+    if (!surface) return;
+    try {
+      if (document.fullscreenElement === surface) {
+        await document.exitFullscreen();
+      } else if (surface.requestFullscreen) {
+        await surface.requestFullscreen();
+      } else {
+        triggerMicroNotice("Fullscreen is not available in this browser");
+      }
+    } catch {
+      triggerMicroNotice("Fullscreen could not be opened");
+    }
+  }, [triggerMicroNotice]);
+
+  const handleOriginalFrameLoad = useCallback(() => {
+    const frameIdentity = {
+      mode: displayFormatMode,
+      src: originalFrameSrc,
+      srcDoc: originalFrameSrcDoc,
+    };
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setFrameState({ ...frameIdentity, loaded: true, error: false });
+      });
+    });
+  }, [displayFormatMode, originalFrameSrc, originalFrameSrcDoc]);
+
+  const handleOriginalFrameError = useCallback(() => {
+    setFrameState({
+      mode: displayFormatMode,
+      src: originalFrameSrc,
+      srcDoc: originalFrameSrcDoc,
+      loaded: true,
+      error: true,
+    });
+  }, [displayFormatMode, originalFrameSrc, originalFrameSrcDoc]);
 
   const handleCopySectionLink = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -970,7 +1199,9 @@ export function ModuleReaderClient({
 
           {/* MAIN READING SURFACE CARD */}
           <div
-            className={`min-w-0 rounded-3xl border p-5 shadow-card transition-colors duration-250 sm:p-8 lg:col-span-8 ${
+            ref={readerSurfaceRef}
+            data-pq-reader-surface=""
+            className={`pq-reader-surface min-w-0 rounded-3xl border p-5 shadow-card transition-colors duration-250 sm:p-8 lg:col-span-8 ${
               darkReader
                 ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
                 : "border-[#ddead1] bg-white text-[#0F2E12]"
@@ -1012,7 +1243,7 @@ export function ModuleReaderClient({
                   />
                 </div>
 
-                {/* Quick Reader Utility Buttons: Copy Section Link */}
+                {/* Reader utility controls: fullscreen and copy section link */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   {microNotice && (
                     <span
@@ -1023,6 +1254,36 @@ export function ModuleReaderClient({
                       <span>{microNotice}</span>
                     </span>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => void toggleReaderFullscreen()}
+                    title={
+                      isFullscreen
+                        ? "Exit fullscreen"
+                        : displayFormatMode === "original"
+                          ? "Open original document fullscreen"
+                          : "Open web reader fullscreen"
+                    }
+                    aria-label={
+                      isFullscreen
+                        ? "Exit fullscreen reader"
+                        : displayFormatMode === "original"
+                          ? "Open original document fullscreen"
+                          : "Open web reader fullscreen"
+                    }
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                      darkReader
+                        ? "border-white/10 bg-[#1B311F] text-[#CFE1B9] hover:bg-[#233E28] hover:text-white"
+                        : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
+                    }`}
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    )}
+                  </button>
 
                   <button
                     type="button"
@@ -1042,16 +1303,29 @@ export function ModuleReaderClient({
 
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <GlidingTabs
-                    ariaLabel="Reading layout mode"
-                    variant={darkReader ? "dark" : "light"}
-                    items={viewTabs}
-                    value={viewMode}
-                    onChange={setViewMode}
-                  />
+                  {(hasOriginalFormat || originalRecordLoading) && (
+                    <GlidingTabs
+                      ariaLabel="Content format"
+                      size="sm"
+                      variant={darkReader ? "dark" : "light"}
+                      items={formatTabs}
+                      value={displayFormatMode}
+                      onChange={handleFormatModeChange}
+                    />
+                  )}
+                  {displayFormatMode === "web" && (
+                    <GlidingTabs
+                      ariaLabel="Reading layout mode"
+                      size="sm"
+                      variant={darkReader ? "dark" : "light"}
+                      items={viewTabs}
+                      value={viewMode}
+                      onChange={setViewMode}
+                    />
+                  )}
                 </div>
 
-                {effectiveModule.keyTerms.length > 0 && (
+                {displayFormatMode === "web" && effectiveModule.keyTerms.length > 0 && (
                   <span
                     className={`text-[11px] font-medium ${
                       darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
@@ -1064,7 +1338,7 @@ export function ModuleReaderClient({
             </div>
 
             {/* Smoothly Animated Expandable Module Glossary Drawer */}
-            {effectiveModule.keyTerms.length > 0 && (
+            {displayFormatMode === "web" && effectiveModule.keyTerms.length > 0 && (
               <div
                 data-open={showGlossary ? "true" : "false"}
                 className="pq-collapse-grid"
@@ -1131,119 +1405,185 @@ export function ModuleReaderClient({
               </div>
             )}
 
-            {/* READING BODY: Animated swap between Full Page & Section Cards */}
-            <AnimatedContentSwap
-              swapKey={`${effectiveModule.id}::${viewMode}`}
-              direction="fade"
-            >
-              {sections.length === 0 ? (
-                <div
-                  className={`py-12 text-center text-sm ${
-                    darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
-                  }`}
-                >
-                  This module does not have any published reading sections yet.
-                </div>
-              ) : viewMode === "full" ? (
-                <div
-                  className={`divide-y ${
-                    darkReader ? "divide-white/10" : "divide-[#EEF3E9]"
-                  }`}
-                >
-                  {sections.map((sec, idx) => {
-                    const num = String(idx + 1).padStart(2, "0");
-                    return (
-                      <article
-                        key={sec.id}
-                        className="scroll-mt-36 py-7 first:pt-6 last:pb-6 sm:py-8"
-                      >
-                        <p
-                          className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
-                            darkReader ? "text-[#8BD97C]" : "text-[#245A1F]"
-                          }`}
-                        >
-                          Section {num}
-                        </p>
-                        <h2
-                          id={`section-${sec.id}`}
-                          data-section-id={sec.id}
-                          className={`mt-1.5 text-xl font-bold leading-snug sm:text-2xl ${
-                            darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
-                          }`}
-                        >
-                          {sec.title ?? `Section ${idx + 1}`}
-                        </h2>
-
-                        <div className="mt-4">
-                          <RichText
-                            doc={sec.content}
-                            termSet={termSet}
-                            skipLeadingH1
-                            darkSurface={darkReader}
-                            onTermSelect={handleTermSelect}
-                          />
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                /* CARDS MODE: Directional slide + BlurText section title on Next/Back */
-                <div className="py-6">
-                  {currentCardSection && (
-                    <AnimatedContentSwap
-                      swapKey={currentCardSection.id}
-                      direction={swapDirection}
+            {displayFormatMode === "original" ? (
+              <div className="pq-reader-original-content mt-5" data-pq-reader-body>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] px-4 py-3 dark:border-white/10 dark:bg-[#1A2F1D]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <FileText className="h-5 w-5 shrink-0 text-[#245A1F] dark:text-[#9BE086]" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0F2E12] dark:text-[#F1F8EB]">Original document</p>
+                      <p className="truncate text-[11px] text-[#606F49] dark:text-[#A8C293]">{originalFileName}</p>
+                    </div>
+                  </div>
+                  {effectiveModule.originalFileUrl && (
+                    <a
+                      href={effectiveModule.originalFileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] dark:border-white/12 dark:bg-[#142517] dark:text-[#DCEBCA] dark:hover:bg-[#223D27]"
                     >
-                      <article>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p
-                            className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
-                              darkReader ? "text-[#8BD97C]" : "text-[#245A1F]"
-                            }`}
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Open source file</span>
+                    </a>
+                  )}
+                </div>
+
+                <div className="pq-reader-frame-wrapper relative mt-3 h-[68dvh] min-h-[420px] overflow-hidden rounded-2xl border border-[#ddead1] bg-white dark:border-white/10 dark:bg-[#0D1A0F]" data-pq-original-frame>
+                  {!frameLoaded && !frameError && (originalRecordLoading || originalFrameSrc || originalFrameSrcDoc) && (
+                    <div role="status" aria-live="polite" aria-busy="true" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-white/95 text-center dark:bg-[#0D1A0F]/95">
+                      <Loader2 className="h-7 w-7 animate-spin text-[#3F7A2E] dark:text-[#9BE086]" aria-hidden="true" />
+                      <span className="text-sm font-semibold text-[#245A1F] dark:text-[#DCEBCA]">{originalRecordLoading ? "Loading retained source document…" : "Opening original document…"}</span>
+                      <span className="max-w-xs text-xs text-[#606F49] dark:text-[#A8C293]">The preview will appear when the document is ready.</span>
+                    </div>
+                  )}
+
+                  {frameError ? (
+                    <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                      <AlertCircle className="h-7 w-7 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                      <p className="max-w-md text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">The original preview could not be displayed in this browser.</p>
+                      <p className="max-w-md text-xs text-[#606F49] dark:text-[#A8C293]">You can still open the retained source file or switch back to web format.</p>
+                      {effectiveModule.originalFileUrl && (
+                        <a href={effectiveModule.originalFileUrl} target="_blank" rel="noreferrer" className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Open source file</a>
+                      )}
+                    </div>
+                  ) : originalFrameSrc || originalFrameSrcDoc ? (
+                    <iframe
+                      key={`${originalKind ?? "file"}:${originalFrameSrcDoc ? "projection" : originalFrameSrc}`}
+                      title={`Original document preview: ${originalFileName}`}
+                      src={originalFrameSrcDoc ? undefined : originalFrameSrc}
+                      srcDoc={originalFrameSrcDoc}
+                      sandbox={originalFrameSrcDoc || originalKind !== "pdf" ? "" : undefined}
+                      referrerPolicy="no-referrer"
+                      loading="eager"
+                      allowFullScreen
+                      onLoad={handleOriginalFrameLoad}
+                      onError={handleOriginalFrameError}
+                      className="pq-reader-frame h-full w-full border-0 bg-white dark:bg-[#0D1A0F]"
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+                      <FileText className="h-7 w-7 text-[#728359]" aria-hidden="true" />
+                      <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">Original file is not available in this session.</p>
+                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Return to web format</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div data-pq-reader-body>
+                {/* READING BODY: Animated swap between Full Page & Section Cards */}
+                <AnimatedContentSwap
+                  swapKey={`${effectiveModule.id}::${viewMode}`}
+                  direction="fade"
+                >
+                  {sections.length === 0 ? (
+                    <div
+                      className={`py-12 text-center text-sm ${
+                        darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
+                      }`}
+                    >
+                      This module does not have any published reading sections yet.
+                    </div>
+                  ) : viewMode === "full" ? (
+                    <div
+                      className={`divide-y ${
+                        darkReader ? "divide-white/10" : "divide-[#EEF3E9]"
+                      }`}
+                    >
+                      {sections.map((sec, idx) => {
+                        const num = String(idx + 1).padStart(2, "0");
+                        return (
+                          <article
+                            key={sec.id}
+                            className="scroll-mt-36 py-7 first:pt-6 last:pb-6 sm:py-8"
                           >
-                            Section {String(activeIndex + 1).padStart(2, "0")}
-                          </p>
-                          {activeIndex === sections.length - 1 && (
-                            <span
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                darkReader
-                                  ? "bg-[#204225] text-[#DCEBCA]"
-                                  : "bg-[#EEF3E9] text-[#245A1F]"
+                            <p
+                              className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
+                                darkReader ? "text-[#8BD97C]" : "text-[#245A1F]"
                               }`}
                             >
-                              <CheckCircle2
-                                className="h-3.5 w-3.5"
-                                strokeWidth={2}
-                                aria-hidden="true"
+                              Section {num}
+                            </p>
+                            <h2
+                              id={`section-${sec.id}`}
+                              data-section-id={sec.id}
+                              className={`mt-1.5 text-xl font-bold leading-snug sm:text-2xl ${
+                                darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                              }`}
+                            >
+                              {sec.title ?? `Section ${idx + 1}`}
+                            </h2>
+
+                            <div className="mt-4">
+                              <RichText
+                                doc={sec.content}
+                                termSet={termSet}
+                                skipLeadingH1
+                                darkSurface={darkReader}
+                                onTermSelect={handleTermSelect}
                               />
-                              <span>Final card</span>
-                            </span>
-                          )}
-                        </div>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    /* CARDS MODE: Directional slide + BlurText section title on Next/Back */
+                    <div className="py-6">
+                      {currentCardSection && (
+                        <AnimatedContentSwap
+                          swapKey={currentCardSection.id}
+                          direction={swapDirection}
+                        >
+                          <article>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <p
+                                className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
+                                  darkReader ? "text-[#8BD97C]" : "text-[#245A1F]"
+                                }`}
+                              >
+                                Section {String(activeIndex + 1).padStart(2, "0")}
+                              </p>
+                              {activeIndex === sections.length - 1 && (
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                    darkReader
+                                      ? "bg-[#204225] text-[#DCEBCA]"
+                                      : "bg-[#EEF3E9] text-[#245A1F]"
+                                  }`}
+                                >
+                                  <CheckCircle2
+                                    className="h-3.5 w-3.5"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                  />
+                                  <span>Final card</span>
+                                </span>
+                              )}
+                            </div>
 
-                        <BlurText
-                          as="h2"
-                          text={
-                            currentCardSection.title ??
-                            `Section ${activeIndex + 1}`
-                          }
-                          triggerKey={currentCardSection.id}
-                          className={`mt-2 block text-xl font-bold leading-snug sm:text-2xl ${
-                            darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
-                          }`}
-                        />
+                            <BlurText
+                              as="h2"
+                              text={
+                                currentCardSection.title ??
+                                `Section ${activeIndex + 1}`
+                              }
+                              triggerKey={currentCardSection.id}
+                              className={`mt-2 block text-xl font-bold leading-snug sm:text-2xl ${
+                                darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                              }`}
+                            />
 
-                        <div className="mt-4">
-                          <RichText
-                            doc={currentCardSection.content}
-                            termSet={termSet}
-                            skipLeadingH1
-                            darkSurface={darkReader}
-                            onTermSelect={handleTermSelect}
-                          />
-                        </div>
-                      </article>
+                            <div className="mt-4">
+                              <RichText
+                                doc={currentCardSection.content}
+                                termSet={termSet}
+                                skipLeadingH1
+                                darkSurface={darkReader}
+                                onTermSelect={handleTermSelect}
+                              />
+                            </div>
+                          </article>
                     </AnimatedContentSwap>
                   )}
 
@@ -1294,58 +1634,64 @@ export function ModuleReaderClient({
                     </button>
                   </div>
                 </div>
-              )}
-            </AnimatedContentSwap>
+                  )}
+                </AnimatedContentSwap>
+              </div>
+            )}
 
-            {/* FOOTER NOTE & MODULE PRACTICE / FLASHCARDS CTAs */}
-            <div
-              className={`border-t pt-6 ${
-                darkReader ? "border-white/10" : "border-[#EEF3E9]"
-              }`}
-            >
-              {hasFooterBlocks(effectiveModule.footer) ? (
-                <RichText
-                  doc={effectiveModule.footer}
-                  variant="footer"
-                  darkSurface={darkReader}
-                />
-              ) : (
-                <p
-                  className={`text-xs leading-relaxed sm:text-sm ${
-                    darkReader ? "text-[#A8C293]" : "text-[#606F49]"
+            {displayFormatMode === "web" && (
+              <>
+                {/* FOOTER NOTE & MODULE PRACTICE / FLASHCARDS CTAs */}
+                <div
+                  className={`border-t pt-6 ${
+                    darkReader ? "border-white/10" : "border-[#EEF3E9]"
                   }`}
                 >
-                  For study and review. Consult your course materials for
-                  further reading.
-                </p>
-              )}
+                  {hasFooterBlocks(effectiveModule.footer) ? (
+                    <RichText
+                      doc={effectiveModule.footer}
+                      variant="footer"
+                      darkSurface={darkReader}
+                    />
+                  ) : (
+                    <p
+                      className={`text-xs leading-relaxed sm:text-sm ${
+                        darkReader ? "text-[#A8C293]" : "text-[#606F49]"
+                      }`}
+                    >
+                      For study and review. Consult your course materials for
+                      further reading.
+                    </p>
+                  )}
 
-              <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-                <Link
-                  href={`/practice?module=${encodeURIComponent(effectiveModule.slug)}`}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
-                >
-                  <Layers
-                    className="h-4 w-4 shrink-0"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                  <span>Practice this module</span>
-                </Link>
+                  <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                    <Link
+                      href={`/practice?module=${encodeURIComponent(effectiveModule.slug)}`}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
+                    >
+                      <Layers
+                        className="h-4 w-4 shrink-0"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>Practice this module</span>
+                    </Link>
 
-                <Link
-                  href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9]"
-                >
-                  <LayoutGrid
-                    className="h-4 w-4 shrink-0 text-[#245A1F]"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                  <span>Flashcards</span>
-                </Link>
-              </div>
-            </div>
+                    <Link
+                      href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9]"
+                    >
+                      <LayoutGrid
+                        className="h-4 w-4 shrink-0 text-[#245A1F]"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>Flashcards</span>
+                    </Link>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>

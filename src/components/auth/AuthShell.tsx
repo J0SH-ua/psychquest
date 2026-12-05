@@ -41,6 +41,24 @@ export function AuthShell({
 
         <div className="relative mx-auto flex max-w-5xl items-center justify-between gap-4">
           <div className="min-w-0 max-w-xl">
+            <div className="pq-auth-brand-lockup mb-4 flex items-center gap-3">
+              <PsychQuestLogoMark
+                size="md"
+                className="pq-auth-brand-mark"
+              />
+              <div className="min-w-0">
+                <BlurText
+                  as="h2"
+                  text="PSY E4"
+                  triggerKey={activeTab ?? "auth"}
+                  staggerMs={55}
+                  className="pq-auth-brand-name text-lg font-extrabold uppercase leading-none tracking-[0.2em] text-[#F1F8EB] sm:text-xl"
+                />
+                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#A9C78B] sm:text-[11px]">
+                  Psychology Academic Hub
+                </p>
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
               <span>College of Arts &amp; Sciences</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
@@ -48,9 +66,6 @@ export function AuthShell({
             </div>
 
             <div className="mt-2 flex items-center gap-3">
-              <div className="sm:hidden">
-                <PsychQuestLogoMark size="md" mode="reveal" priority />
-              </div>
               <BlurText
                 as="h1"
                 text={heading}
@@ -80,7 +95,7 @@ export function AuthShell({
                 <div className="flex items-center gap-3">
                   <PsychQuestLogoMark size="md" mode="reveal" />
                   <span className="inline-flex items-center rounded-full border border-white/10 bg-[#163B19] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9C78B]">
-                    PsychQuest Academic Hub
+                    PSY E4 Academic Hub
                   </span>
                 </div>
                 <h2 className="mt-4 text-2xl font-bold text-white">

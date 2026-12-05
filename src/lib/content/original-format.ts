@@ -638,6 +638,7 @@ export async function loadUploadedOriginalFormatRecordAsync(
 ): Promise<UploadedOriginalFormat | null> {
   if (!idOrSlug || typeof window === "undefined") return null;
   const sync = getUploadedOriginalFormatRecord(idOrSlug);
-  if (sync) return sync;
-  return readOriginalIdb(idOrSlug);
+  if (sync?.srcDoc || sync?.pdfDataUrl || sync?.rawText) return sync;
+  const fromIndexedDb = await readOriginalIdb(idOrSlug);
+  return fromIndexedDb ?? sync;
 }

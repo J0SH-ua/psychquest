@@ -201,7 +201,7 @@ export function RegisterForm({
             <strong className="font-semibold text-[#0F2E12]">
               {confirmationSentTo}
             </strong>
-            . Open the link to activate your PsychQuest account.
+            . Open the link to activate your PSY E4 account.
           </p>
         </div>
 

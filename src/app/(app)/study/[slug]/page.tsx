@@ -26,6 +26,7 @@ async function StudyReaderContent({
       requestedSlug={requestedSlug}
       initialSectionId={query.s}
       initialViewMode={query.view === "cards" ? "cards" : "full"}
+      initialFormatMode={query.format === "original" ? "original" : "web"}
       isPreviewMode={isPreviewMode}
     />
   );

@@ -16,6 +16,7 @@ import {
 } from "@/lib/data/modules";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import type { DifficultyLevel, ExamPeriod } from "@/types/db";
+import type { UploadedOriginalFormat } from "@/lib/content/original-format";
 
 export type StudyLibraryItem = LibraryModule & {
   sectionCount: number;
@@ -32,6 +33,11 @@ export type ReaderKeyTerm = {
 
 export type EnrichedReaderModule = ReaderModule & {
   keyTerms: ReaderKeyTerm[];
+  /** Short-lived signed URLs are provided only for an authenticated viewer allowed by module RLS. */
+  originalFileUrl?: string | null;
+  originalProjectionUrl?: string | null;
+  /** Local-only preview import; production originals are served from private Storage. */
+  originalFormat?: UploadedOriginalFormat | null;
 };
 
 export type SearchModuleGroup = {
@@ -141,7 +147,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
       { id: "tag-freud", name: "Freud", slug: "freud" },
       { id: "tag-unconscious", name: "Unconscious", slug: "unconscious" },
     ],
-    authors: ["PsychQuest Curriculum Team"],
+    authors: ["PSY E4 Curriculum Team"],
     percent: 50,
     last_section_id: "00000000-0000-4000-8000-000000001041",
     sections: [
@@ -279,7 +285,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
         slug: "conditioning",
       },
     ],
-    authors: ["PsychQuest Team"],
+    authors: ["PSY E4 Team"],
     percent: 65,
     last_section_id: "00000000-0000-4000-8000-000000001002",
     sections: [
@@ -542,7 +548,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
       { id: "tag-brain", name: "Brain", slug: "brain" },
       { id: "tag-neurons", name: "Neurons", slug: "neurons" },
     ],
-    authors: ["PsychQuest Neuroscience Unit"],
+    authors: ["PSY E4 Neuroscience Unit"],
     percent: 0,
     last_section_id: null,
     sections: [
@@ -641,7 +647,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
       { id: "tag-memory", name: "Memory", slug: "memory" },
       { id: "tag-cognition", name: "Cognition", slug: "cognition" },
     ],
-    authors: ["PsychQuest Cognitive Lab"],
+    authors: ["PSY E4 Cognitive Lab"],
     percent: 25,
     last_section_id: null,
     sections: [
@@ -730,7 +736,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
       { id: "tag-lifespan", name: "Lifespan", slug: "lifespan" },
       { id: "tag-attachment", name: "Attachment", slug: "attachment" },
     ],
-    authors: ["PsychQuest Developmental Faculty"],
+    authors: ["PSY E4 Developmental Faculty"],
     percent: 100,
     last_section_id: null,
     sections: [
@@ -818,7 +824,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
       { id: "tag-mental-health", name: "Mental Health", slug: "mental-health" },
       { id: "tag-dsm", name: "Clinical", slug: "clinical" },
     ],
-    authors: ["PsychQuest Clinical Faculty"],
+    authors: ["PSY E4 Clinical Faculty"],
     percent: 0,
     last_section_id: null,
     sections: [
@@ -896,7 +902,7 @@ const PREVIEW_CATALOG: PreviewModuleSeed[] = [
       { id: "tag-research", name: "Research", slug: "research" },
       { id: "tag-ethics", name: "Ethics", slug: "ethics" },
     ],
-    authors: ["PsychQuest Research Methods Team"],
+    authors: ["PSY E4 Research Methods Team"],
     percent: 0,
     last_section_id: null,
     sections: [
@@ -1257,6 +1263,25 @@ export async function loadReaderModuleData(
   ]);
   if (!mod) notFound();
 
+  const originalSourcePath =
+    mod.original_format_kind &&
+    mod.original_file_path === `${mod.id}/source.${mod.original_format_kind}`
+      ? mod.original_file_path
+      : null;
+  const projectionPath =
+    mod.original_format_kind !== "pdf" &&
+    mod.original_projection_path === `${mod.id}/projection.html`
+      ? mod.original_projection_path
+      : null;
+  const [sourceSigned, projectionSigned] = await Promise.all([
+    originalSourcePath
+      ? ctx.supabase.storage.from("module-originals").createSignedUrl(originalSourcePath, 3600)
+      : Promise.resolve(null),
+    projectionPath
+      ? ctx.supabase.storage.from("module-originals").createSignedUrl(projectionPath, 3600)
+      : Promise.resolve(null),
+  ]);
+
   const { data: termsData } = await ctx.supabase
     .from("key_terms")
     .select("id, section_id, term, normalized, definition, sentence")
@@ -1276,6 +1301,8 @@ export async function loadReaderModuleData(
     peerModules,
     module: {
       ...mod,
+      originalFileUrl: sourceSigned?.data?.signedUrl ?? null,
+      originalProjectionUrl: projectionSigned?.data?.signedUrl ?? null,
       keyTerms: ((termsData ?? []) as ReaderKeyTerm[]).sort((a, b) =>
         a.term.localeCompare(b.term),
       ),

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Deck } from "@/components/flashcards/Deck";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
 import { loadFlashcardsPageData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -45,12 +46,14 @@ export default function FlashcardsPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
-          <CompactStatusSkeleton
-            label="Shuffling Flashcard Deck"
-            sublabel="Loading Leitner spaced-repetition boxes"
-          />
-        </div>
+        <RouteSkeletonGate>
+          <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
+            <CompactStatusSkeleton
+              label="Shuffling Flashcard Deck"
+              sublabel="Loading Leitner spaced-repetition boxes"
+            />
+          </div>
+        </RouteSkeletonGate>
       }
     >
       <FlashcardsContent searchParams={searchParams} />
