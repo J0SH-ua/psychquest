@@ -45,6 +45,10 @@ import {
   setRole,
 } from "@/actions/users";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
+import {
+  ModuleDeleteProgress,
+  waitForModuleDeleteAnimation,
+} from "@/components/admin/ModuleDeleteProgress";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import {
   purgePreviewCatalogModule,
@@ -919,6 +923,7 @@ export function AdminTrashClient({
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+  const [deletingModuleId, setDeletingModuleId] = useState<string | null>(null);
 
   if (prevModulesProp !== modules) {
     setPrevModulesProp(modules);
@@ -927,6 +932,45 @@ export function AdminTrashClient({
   if (prevSectionsProp !== sections) {
     setPrevSectionsProp(sections);
     setLocalSections(sections);
+  }
+
+  function handlePurgeModule(module: { id: string; title: string }) {
+    setStatusMsg(null);
+    setDeletingModuleId(module.id);
+
+    startTransition(async () => {
+      try {
+        if (isPreviewMode) {
+          await waitForModuleDeleteAnimation();
+          purgePreviewCatalogModule(module.id);
+          setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
+          invalidateRenderedRoutes();
+          setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
+          return;
+        }
+
+        const [res] = await Promise.all([
+          purgeModule(module.id),
+          waitForModuleDeleteAnimation(),
+        ]);
+        if (!res.ok) {
+          setStatusMsg({ kind: "error", text: res.message });
+          return;
+        }
+
+        setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
+        invalidateRenderedRoutes();
+        setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
+        router.refresh();
+      } catch {
+        setStatusMsg({
+          kind: "error",
+          text: "Could not permanently delete this module. Please try again.",
+        });
+      } finally {
+        setDeletingModuleId(null);
+      }
+    });
   }
 
   return (
@@ -980,22 +1024,43 @@ export function AdminTrashClient({
                   Modules ({localModules.length})
                 </h3>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
-                  {localModules.map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
-                    >
-                      <span className="text-sm font-semibold text-[#0F2E12]">
-                        {m.title}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() =>
-                            startTransition(async () => {
-                              if (isPreviewMode) {
-                                restorePreviewCatalogModule(m.id);
+                  {localModules.map((m) => {
+                    const isDeleting = deletingModuleId === m.id;
+                    return (
+                      <li
+                        key={m.id}
+                        aria-busy={isDeleting}
+                        className={`flex flex-wrap items-center justify-between gap-3 py-3 ${isDeleting ? "pq-module-delete-pending" : ""}`}
+                      >
+                        <span className="text-sm font-semibold text-[#0F2E12]">
+                          {m.title}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={pending}
+                            onClick={() =>
+                              startTransition(async () => {
+                                if (isPreviewMode) {
+                                  restorePreviewCatalogModule(m.id);
+                                  setLocalModules((prev) =>
+                                    prev.filter((x) => x.id !== m.id),
+                                  );
+                                  invalidateRenderedRoutes();
+                                  setStatusMsg({
+                                    kind: "ok",
+                                    text: "Module restored.",
+                                  });
+                                  return;
+                                }
+                                const res = await restoreModule(m.id);
+                                if (!res.ok) {
+                                  setStatusMsg({
+                                    kind: "error",
+                                    text: res.message,
+                                  });
+                                  return;
+                                }
                                 setLocalModules((prev) =>
                                   prev.filter((x) => x.id !== m.id),
                                 );
@@ -1004,75 +1069,29 @@ export function AdminTrashClient({
                                   kind: "ok",
                                   text: "Module restored.",
                                 });
-                                return;
-                              }
-                              const res = await restoreModule(m.id);
-                              if (!res.ok) {
-                                setStatusMsg({
-                                  kind: "error",
-                                  text: res.message,
-                                });
-                                return;
-                              }
-                              setLocalModules((prev) =>
-                                prev.filter((x) => x.id !== m.id),
-                              );
-                              invalidateRenderedRoutes();
-                              setStatusMsg({
-                                kind: "ok",
-                                text: "Module restored.",
-                              });
-                              router.refresh();
-                            })
-                          }
-                          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                          <span>Restore</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={pending}
-                          onClick={() =>
-                            startTransition(async () => {
-                              if (isPreviewMode) {
-                                purgePreviewCatalogModule(m.id);
-                                setLocalModules((prev) =>
-                                  prev.filter((x) => x.id !== m.id),
-                                );
-                                invalidateRenderedRoutes();
-                                setStatusMsg({
-                                  kind: "ok",
-                                  text: "Module permanently deleted.",
-                                });
-                                return;
-                              }
-                              const res = await purgeModule(m.id);
-                              if (!res.ok) {
-                                setStatusMsg({
-                                  kind: "error",
-                                  text: res.message,
-                                });
-                                return;
-                              }
-                              setLocalModules((prev) =>
-                                prev.filter((x) => x.id !== m.id),
-                              );
-                              invalidateRenderedRoutes();
-                              setStatusMsg({
-                                kind: "ok",
-                                text: "Module permanently deleted.",
-                              });
-                              router.refresh();
-                            })
-                          }
-                          className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
-                        >
-                          Delete forever
-                        </button>
-                      </div>
-                    </li>
-                  ))}
+                                router.refresh();
+                              })
+                            }
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#245A1F] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                            <span>Restore</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={pending || isDeleting}
+                            onClick={() => handlePurgeModule(m)}
+                            className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                          >
+                            Delete forever
+                          </button>
+                        </div>
+                        {isDeleting && (
+                          <ModuleDeleteProgress label="Deleting module forever…" />
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}

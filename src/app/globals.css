@@ -2232,3 +2232,81 @@ html.dark .pq-user-menu-admin-badge {
   background-color: #245a1f !important;
   color: #ffffff !important;
 }
+
+@keyframes pqModuleDeleteStrike {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.pq-module-delete-pending {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.pq-module-delete-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgba(243, 246, 240, 0.78);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+}
+
+.pq-module-delete-overlay::before {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 1rem;
+  left: 1rem;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #b91c1c, #ef4444 48%, #b91c1c);
+  box-shadow: 0 0 8px rgba(185, 28, 28, 0.42);
+  content: "";
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: pqModuleDeleteStrike 900ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.pq-module-delete-status {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid rgba(185, 28, 28, 0.22);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 0.55rem 0.95rem;
+  color: #991b1b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(127, 29, 29, 0.12);
+}
+
+html.dark .pq-module-delete-overlay {
+  background: rgba(11, 23, 13, 0.82);
+}
+
+html.dark .pq-module-delete-status {
+  border-color: rgba(248, 113, 113, 0.32);
+  background: rgba(35, 20, 19, 0.97);
+  color: #fecaca;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-module-delete-overlay::before {
+    animation-duration: 1ms;
+  }
+}
