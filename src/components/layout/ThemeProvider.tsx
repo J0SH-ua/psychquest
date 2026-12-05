@@ -10,11 +10,13 @@ import React, {
 
 type ThemeContextValue = {
   dark: boolean;
+  setDark: (dark: boolean) => void;
   toggleDark: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
   dark: false,
+  setDark: () => {},
   toggleDark: () => {},
 });
 
@@ -62,12 +64,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.style.colorScheme = dark ? "dark" : "light";
   }, [dark]);
 
-  const toggleDark = useCallback(() => {
-    const next = !getThemeSnapshot();
+  const setDark = useCallback((next: boolean) => {
     const root = document.documentElement;
-    const reduceMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (
+      root.classList.contains("dark") === next &&
+      getThemeSnapshot() === next
+    ) {
+      return;
+    }
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     const commitTheme = () => {
       try {
@@ -95,8 +103,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     commitTheme();
   }, []);
 
+  const toggleDark = useCallback(() => {
+    setDark(!document.documentElement.classList.contains("dark"));
+  }, [setDark]);
+
   return (
-    <ThemeContext.Provider value={{ dark, toggleDark }}>
+    <ThemeContext.Provider value={{ dark, setDark, toggleDark }}>
       {children}
     </ThemeContext.Provider>
   );

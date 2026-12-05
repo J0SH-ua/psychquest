@@ -84,7 +84,7 @@ export function LeaderboardTable({
                       : row.rank === 2
                         ? "bg-[#3F7A2E] text-white"
                         : row.rank === 3
-                          ? "bg-[#6E9A47] text-white"
+                          ? "bg-[#6E9A47] text-[#0B220E] dark:text-[#ECF6E5]"
                           : "bg-[#EEF3E9] text-[#4b6043]"
                   }`}
                 >

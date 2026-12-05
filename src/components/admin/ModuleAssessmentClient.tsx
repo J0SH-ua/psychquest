@@ -180,7 +180,7 @@ export function ModuleAssessmentClient({
       <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <Link
           href="/admin/modules"
-          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#87ab69] transition-colors hover:text-[#DCEBCA] sm:text-sm"
+          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Back to admin workspace</span>
@@ -640,7 +640,7 @@ export function ModuleReportClient({
       <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <Link
           href="/admin/modules"
-          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#87ab69] hover:text-[#DCEBCA] sm:text-sm"
+          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#CFE1B9] hover:text-[#DCEBCA] sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Back to admin workspace</span>

@@ -224,7 +224,7 @@ export function ChallengeCenterClient({
             <div className="mb-3">
               <Link
                 href="/challenge"
-                className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+                className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-white sm:text-sm"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 <span>Back to Challenge Center</span>
@@ -232,7 +232,7 @@ export function ChallengeCenterClient({
             </div>
           )}
 
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A9C78B] sm:text-xs">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Challenge Center
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-white sm:text-4xl lg:text-[2.5rem]">

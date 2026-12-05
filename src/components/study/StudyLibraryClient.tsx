@@ -311,7 +311,7 @@ export function StudyLibraryClient({
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search titles, topics, or module text..."
-            className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#728359] focus:outline-none sm:text-sm"
+            className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#606F49] focus:outline-none sm:text-sm"
           />
           {isPending && (
             <Loader2

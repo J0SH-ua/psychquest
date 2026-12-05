@@ -372,7 +372,7 @@ export function AccountClient({
           }}
         />
         <div className="relative mx-auto max-w-7xl" data-sr="up">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#87ab69] sm:text-xs">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Account Management
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-white sm:text-4xl">

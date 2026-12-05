@@ -504,7 +504,7 @@ function SectionBodyEditor({
           placeholder="Optional"
           value={section.subheading}
           onChange={(e) => onChange({ ...section, subheading: e.target.value })}
-          className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] placeholder:text-[#849669] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
+          className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
         />
       </div>
 
@@ -1247,7 +1247,7 @@ export function ModuleEditor({
       <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <Link
           href="/admin/modules"
-          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#87ab69] transition-colors hover:text-[#DCEBCA] sm:text-sm"
+          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Back to admin workspace</span>

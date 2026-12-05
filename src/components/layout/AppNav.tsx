@@ -287,7 +287,7 @@ function AppNavInner({
                     className={`pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none shadow-2xs ${
                       isFlashcardsActive
                         ? "bg-[#0F2E12] text-[#DCEBCA]"
-                        : "bg-[#DCEBCA] text-[#0F2E12]"
+                        : "pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                     }`}
                   >
                     {dueFlashcardsCount > 99 ? "99+" : dueFlashcardsCount}
@@ -358,7 +358,7 @@ function AppNavInner({
                 </Link>
                 <Link
                   href="/signup"
-                  className="inline-flex items-center justify-center rounded-lg bg-[#DCEBCA] px-2.5 py-0.5 text-center font-bold text-[#0F2E12] transition-colors outline-none focus:outline-none hover:bg-white"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#DCEBCA] px-2.5 py-0.5 text-center font-bold text-[#0F2E12] pq-nav-active-text transition-colors outline-none focus:outline-none hover:bg-[#D0E5BA]"
                 >
                   Register
                 </Link>

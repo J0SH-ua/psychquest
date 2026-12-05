@@ -336,12 +336,12 @@ export function PracticeCenterClient({
           <div className="relative mx-auto max-w-5xl space-y-3">
             <Link
               href="/practice"
-              className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#87ab69] transition-colors hover:text-[#DCEBCA] sm:text-sm"
+              className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               <span>Back to practice</span>
             </Link>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#87ab69]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9]">
               Practice Center
             </p>
             <h1 className="text-2xl font-bold leading-tight text-white sm:text-4xl">
@@ -458,7 +458,7 @@ export function PracticeCenterClient({
           }}
         />
         <div className="relative mx-auto max-w-7xl" data-sr="up">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#87ab69] sm:text-xs">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Practice Center
           </p>
           <h1 className="mt-2 text-2xl font-bold leading-tight text-white sm:text-4xl lg:text-[2.5rem]">

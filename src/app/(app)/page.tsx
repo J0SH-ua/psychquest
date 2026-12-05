@@ -131,7 +131,7 @@ async function DashboardContent() {
 
         <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
+            <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
               <span>{data.profile.course || "BS Psychology"}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
               <span className="text-[#DCEBCA]">Dashboard</span>
@@ -364,7 +364,7 @@ async function DashboardContent() {
                     type="search"
                     enterKeyHint="search"
                     placeholder="Search modules, sections, or key terms..."
-                    className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#728359] focus:outline-none md:text-sm"
+                    className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#606F49] focus:outline-none md:text-sm"
                   />
                   <button
                     type="submit"

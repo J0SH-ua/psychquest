@@ -302,7 +302,7 @@ export function AdminModulesClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search modules by title or subject..."
-            className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] py-2 pl-10 pr-3.5 text-xs text-[#0F2E12] placeholder:text-[#728359] focus:border-[#245A1F] focus:bg-white focus:outline-none sm:text-sm"
+            className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] py-2 pl-10 pr-3.5 text-xs text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:bg-white focus:outline-none sm:text-sm"
           />
         </div>
 
@@ -352,7 +352,7 @@ export function AdminModulesClient({
               Create a new module from scratch to add sections and key terms.
             </p>
             <Link
-              href="/admin/modules/new?mode=upload"
+              href="/admin/modules/new?mode=blank"
               className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]"
             >
               <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
