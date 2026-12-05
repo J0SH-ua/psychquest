@@ -36,7 +36,7 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
         </h4>
 
         {module.subtitle && (
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#606F49]">
+          <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
             {module.subtitle}
           </p>
         )}

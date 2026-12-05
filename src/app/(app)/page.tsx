@@ -154,7 +154,7 @@ async function DashboardContent() {
         <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
-              <span className="truncate">{data.profile.course || "BS Psychology"}</span>
+              <span>{data.profile.course || "BS Psychology"}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
               <span className="text-[#DCEBCA]">Dashboard</span>
             </div>
@@ -162,7 +162,7 @@ async function DashboardContent() {
             <h1 className="mt-1.5 text-xl font-bold text-white sm:mt-2 sm:text-2xl lg:text-[1.75rem]">
               Welcome back, {data.profile.display_name}
             </h1>
-            <p className="mt-1 truncate text-xs text-[#CFE1B9]/85 sm:text-sm">
+            <p className="mt-1 break-words text-xs leading-relaxed text-[#CFE1B9]/85 sm:text-sm">
               {profileSubline}
             </p>
           </div>
@@ -234,13 +234,13 @@ async function DashboardContent() {
                 </p>
               </div>
 
-              {/* Primary + Secondary CTAs with clear affordance hierarchy */}
-              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+              {/* Primary + Secondary CTAs with clear affordance hierarchy (full text on mobile, zero ellipsis) */}
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href={primaryHref}
-                  className="group inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:px-5 sm:text-sm"
+                  className="group inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2.5 text-center text-xs font-semibold leading-tight text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:px-5 sm:text-sm"
                 >
-                  <span className="truncate">
+                  <span>
                     {primaryReading ? "Resume Module" : "Study Library"}
                   </span>
                   <ArrowRight
@@ -251,10 +251,10 @@ async function DashboardContent() {
                 </Link>
                 <Link
                   href="/practice/flashcards"
-                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-4 py-2.5 text-xs font-semibold text-[#245A1F] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:px-5 sm:text-sm"
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2.5 text-center text-xs font-semibold leading-tight text-[#245A1F] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:px-5 sm:text-sm"
                 >
                   <Layers className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="truncate">
+                  <span>
                     Flashcards ({data.dueFlashcards})
                   </span>
                 </Link>
@@ -270,9 +270,9 @@ async function DashboardContent() {
                 <Link
                   href="/study"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2.5 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
                 >
-                  <p className="truncate text-[10px] font-medium text-[#606F49] sm:text-xs">
+                  <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Reading
                   </p>
                   <p className="mt-0.5 text-lg font-bold text-[#0F2E12] sm:text-xl">
@@ -286,9 +286,9 @@ async function DashboardContent() {
                 <Link
                   href="/practice/flashcards"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2.5 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
                 >
-                  <p className="truncate text-[10px] font-medium text-[#606F49] sm:text-xs">
+                  <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Due
                   </p>
                   <p className="mt-0.5 text-lg font-bold text-[#245A1F] sm:text-xl">
@@ -302,9 +302,9 @@ async function DashboardContent() {
                 <Link
                   href="/challenge/leaderboard"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2.5 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
                 >
-                  <p className="truncate text-[10px] font-medium text-[#606F49] sm:text-xs">
+                  <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Rank
                   </p>
                   <p className="mt-0.5 text-lg font-bold text-[#0F2E12] sm:text-xl">
@@ -318,9 +318,9 @@ async function DashboardContent() {
                 <Link
                   href="/challenge"
                   data-sr-item=""
-                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2.5 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
+                  className="min-w-0 rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] px-2 py-2.5 text-center transition-colors active:bg-[#EEF3E9] hover:border-[#c7ddb5] sm:p-3 sm:text-left"
                 >
-                  <p className="truncate text-[10px] font-medium text-[#606F49] sm:text-xs">
+                  <p className="text-[10px] font-medium text-[#606F49] sm:text-xs">
                     Live
                   </p>
                   <p className="mt-0.5 text-lg font-bold text-[#0F2E12] sm:text-xl">
@@ -473,7 +473,7 @@ async function DashboardContent() {
                     <span className="text-base font-bold text-[#3F7A2E] sm:text-lg">
                       01
                     </span>
-                    <h3 className="truncate text-lg font-bold text-[#0F2E12] sm:text-xl">
+                    <h3 className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl">
                       Continue Reading
                     </h3>
                   </div>
@@ -524,7 +524,7 @@ async function DashboardContent() {
                           <div className="flex min-w-0 flex-1 items-center gap-3.5">
                             <ProgressRing percent={mod.percent} size={42} />
                             <div className="min-w-0 flex-1">
-                              <h4 className="truncate text-sm font-bold text-[#0F2E12] transition-colors group-hover:text-[#245A1F] sm:text-base">
+                              <h4 className="break-words text-sm font-bold leading-snug text-[#0F2E12] transition-colors group-hover:text-[#245A1F] sm:text-base">
                                 {mod.title}
                               </h4>
                               <div className="mt-1.5 flex items-center gap-2.5">
@@ -563,7 +563,7 @@ async function DashboardContent() {
                     <span className="text-base font-bold text-[#3F7A2E] sm:text-lg">
                       02
                     </span>
-                    <h3 className="truncate text-lg font-bold text-[#0F2E12] sm:text-xl">
+                    <h3 className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl">
                       Flashcards &amp; Practice
                     </h3>
                   </div>
@@ -594,7 +594,7 @@ async function DashboardContent() {
                     <span className="text-base font-bold text-[#3F7A2E] sm:text-lg">
                       03
                     </span>
-                    <h3 className="truncate text-lg font-bold text-[#0F2E12] sm:text-xl">
+                    <h3 className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl">
                       Timed Challenges
                     </h3>
                   </div>
@@ -656,7 +656,7 @@ async function DashboardContent() {
                               {challenge.title}
                             </h4>
                             {challenge.description && (
-                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#606F49]">
+                              <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
                                 {challenge.description}
                               </p>
                             )}
@@ -709,7 +709,7 @@ async function DashboardContent() {
                     <span className="text-base font-bold text-[#3F7A2E] sm:text-lg">
                       04
                     </span>
-                    <h3 className="truncate text-lg font-bold text-[#0F2E12] sm:text-xl">
+                    <h3 className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl">
                       Weekly Standing
                     </h3>
                   </div>
@@ -737,7 +737,7 @@ async function DashboardContent() {
                     <span className="text-base font-bold text-[#3F7A2E] sm:text-lg">
                       05
                     </span>
-                    <h3 className="truncate text-lg font-bold text-[#0F2E12] sm:text-xl">
+                    <h3 className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl">
                       Module Library
                     </h3>
                   </div>

@@ -103,7 +103,7 @@ export function UserMenu({
           {initialsFrom(profile.display_name)}
         </span>
         <span className="hidden leading-tight sm:block">
-          <span className="block max-w-28 truncate text-xs font-semibold text-white">
+          <span className="block text-xs font-semibold text-white">
             {profile.display_name}
           </span>
           <span className="block text-[11px] text-[#B5C99A]">{roleLabel}</span>
@@ -148,10 +148,10 @@ export function UserMenu({
                 {initialsFrom(profile.display_name)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-[#0F2E12]">
+                <p className="break-words text-sm font-semibold leading-snug text-[#0F2E12]">
                   {profile.display_name}
                 </p>
-                <p className="truncate text-xs text-[#606F49]">
+                <p className="break-words text-xs leading-snug text-[#606F49]">
                   @{profile.username} / {roleLabel}
                 </p>
               </div>

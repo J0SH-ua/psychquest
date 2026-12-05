@@ -273,7 +273,7 @@ export function MasteryScrollytelling({
                   className="pq-stage-scene [grid-area:1/1] flex min-w-0 items-center gap-2"
                 >
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#A9C78B]" />
-                  <span className="truncate text-xs font-semibold text-[#DCEBCA] sm:text-sm">
+                  <span className="text-xs font-semibold leading-snug text-[#DCEBCA] sm:text-sm">
                     {s.title}
                   </span>
                 </div>
@@ -450,8 +450,8 @@ export function MasteryScrollytelling({
                     }
                     className="pq-stage-el rounded-lg border border-white/10 bg-[#1C4520] px-2.5 py-1.5"
                   >
-                    <div className="flex justify-between gap-2 text-[10px] text-[#CFE1B9]">
-                      <span className="truncate font-medium text-white">
+                    <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[10px] text-[#CFE1B9]">
+                      <span className="font-medium text-white">
                         {item.term}
                       </span>
                       <span className="shrink-0 font-semibold text-[#A9C78B]">
@@ -633,12 +633,12 @@ export function ModuleHorizontalTrack({
                     <ProgressRing percent={percent} size={38} />
                   </div>
 
-                  <h4 className="mt-3 line-clamp-2 text-base font-bold text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
+                  <h4 className="mt-3 text-base font-bold leading-snug text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
                     {module.title}
                   </h4>
 
                   {module.subtitle && (
-                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#606F49]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
                       {module.subtitle}
                     </p>
                   )}
