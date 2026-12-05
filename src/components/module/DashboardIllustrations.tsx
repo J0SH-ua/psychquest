@@ -85,7 +85,7 @@ export function StudyHeroIllustration() {
         {/* Top preview header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#EEF3E9] pb-3">
           <div className="flex items-center gap-2.5">
-            <PsychQuestLogoMark size="sm" />
+            <PsychQuestLogoMark size="sm" tone="on-light" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#0F2E12]">
                 Cognitive &amp; Behavioral Core

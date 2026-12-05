@@ -6,7 +6,10 @@ import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { signIn } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { markPostLoginLogoPending } from "@/components/ui/PsychQuestLogo";
+import {
+  clearPostLoginLogoPending,
+  markPostLoginLogoPending,
+} from "@/components/ui/PsychQuestLogo";
 import { toast } from "@/components/ui/Toaster";
 import { signInSchema } from "@/lib/validation/schemas";
 
@@ -66,8 +69,10 @@ export function LoginForm({
     }
 
     startTransition(async () => {
+      markPostLoginLogoPending();
       const res = await signIn(parsed.data);
       if (!res.ok) {
+        clearPostLoginLogoPending();
         if (res.fieldErrors) setFieldErrors(res.fieldErrors);
         setFormError(res.message);
         toast.error(res.message);
