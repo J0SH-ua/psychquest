@@ -1,17 +1,21 @@
 "use client";
 
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type LogoBuildStage,
+  OFFICIAL_LOGO_PATHS,
+  OFFICIAL_LOGO_VIEWBOX,
+} from "./psychquest-logo-paths";
 
 type LogoSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl";
 
-const SIZE_MAP: Record<LogoSize, { box: string; px: number }> = {
-  xs: { box: "h-6 w-6", px: 24 },
-  sm: { box: "h-8.5 w-8.5 sm:h-9.5 sm:w-9.5", px: 38 },
-  md: { box: "h-11 w-11", px: 44 },
-  lg: { box: "h-16 w-16", px: 64 },
-  xl: { box: "h-22 w-22", px: 88 },
-  "2xl": { box: "h-28 w-28 sm:h-32 sm:w-32", px: 128 },
+const SIZE_MAP: Record<LogoSize, string> = {
+  xs: "h-6 w-6",
+  sm: "h-8.5 w-8.5 sm:h-9.5 sm:w-9.5",
+  md: "h-11 w-11",
+  lg: "h-16 w-16",
+  xl: "h-22 w-22",
+  "2xl": "h-28 w-28 sm:h-32 sm:w-32",
 };
 
 const POST_LOGIN_SESSION_KEY = "pq_post_login_logo";
@@ -75,14 +79,13 @@ export function markSignedOutForRelogin() {
 }
 
 /**
- * Official Background-Free (`without bg`) Original PsychQuest Logo Mark:
- * Renders the authentic original PsychQuest emblem (`/psychquest-logo-nobg.png`,
- * unmatted directly from `public/psychquest-logo.png` with zero white box).
+ * Official Infinite-Resolution Vector PsychQuest Logo Mark (`without bg`):
+ * Renders all 49 exact Bezier `<path>` elements from `public/PscyeQuest Logo.svg`
+ * with the white background rects omitted.
  */
 export function PsychQuestLogoMark({
   size = "sm",
   tone = "auto",
-  priority = false,
   className = "",
 }: {
   size?: LogoSize;
@@ -91,288 +94,190 @@ export function PsychQuestLogoMark({
   priority?: boolean;
   className?: string;
 }) {
-  const { box, px } = SIZE_MAP[size];
   const isOnLight = tone === "on-light";
 
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center bg-transparent select-none transition-transform duration-300 ease-[var(--pq-ease-out)] group-hover:scale-[1.04] ${box} ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center bg-transparent select-none transition-transform duration-300 ease-[var(--pq-ease-out)] group-hover:scale-[1.04] ${SIZE_MAP[size]} ${className}`}
     >
-      <Image
-        src="/psychquest-logo-nobg.png"
-        alt="PsychQuest logo"
-        width={px}
-        height={px}
-        priority={priority}
-        unoptimized
-        className={`h-full w-full object-contain ${
+      <svg
+        viewBox={OFFICIAL_LOGO_VIEWBOX}
+        fill="none"
+        role="img"
+        aria-label="PsychQuest logo"
+        className={`h-full w-full overflow-visible ${
           isOnLight
             ? ""
-            : "brightness-[1.52] saturate-[1.15] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
+            : "brightness-[1.52] saturate-[1.14] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
         }`}
-      />
+      >
+        {OFFICIAL_LOGO_PATHS.map((p) => (
+          <path
+            key={p.index}
+            d={p.d}
+            fill={p.fill}
+            stroke={p.stroke}
+            strokeWidth={p.strokeWidth}
+            strokeLinecap={p.strokeLinecap}
+            strokeLinejoin={p.strokeLinejoin}
+          />
+        ))}
+      </svg>
     </span>
   );
 }
 
+const STAGE_LAYERS: readonly {
+  stage: LogoBuildStage;
+  animClass: "pq-svg-wipe-out" | "pq-svg-wipe-up";
+  delayMs: number;
+  durMs: number;
+}[] = [
+  { stage: "book", animClass: "pq-svg-wipe-out", delayMs: 130, durMs: 640 },
+  { stage: "psi", animClass: "pq-svg-wipe-up", delayMs: 640, durMs: 720 },
+  {
+    stage: "lower-arrows",
+    animClass: "pq-svg-wipe-out",
+    delayMs: 1240,
+    durMs: 620,
+  },
+  {
+    stage: "upper-arrows",
+    animClass: "pq-svg-wipe-out",
+    delayMs: 1640,
+    durMs: 580,
+  },
+  { stage: "flame", animClass: "pq-svg-wipe-up", delayMs: 1980, durMs: 540 },
+];
+
+const TRACE_OUTLINES: readonly {
+  index: number;
+  stroke: string;
+  strokeWidth: number;
+  delayMs: number;
+  durMs: number;
+}[] = [
+  // Stage 1: Open Book Right & Left Covers + Mid Pages
+  { index: 3, stroke: "#143D17", strokeWidth: 0.24, delayMs: 20, durMs: 840 },
+  { index: 6, stroke: "#163418", strokeWidth: 0.24, delayMs: 20, durMs: 840 },
+  { index: 4, stroke: "#407737", strokeWidth: 0.2, delayMs: 120, durMs: 760 },
+  { index: 7, stroke: "#437939", strokeWidth: 0.2, delayMs: 120, durMs: 760 },
+  // Stage 2: Sculpted Two-Tone Serif Greek Psi (Ψ)
+  { index: 0, stroke: "#1C471E", strokeWidth: 0.26, delayMs: 500, durMs: 920 },
+  { index: 1, stroke: "#58883C", strokeWidth: 0.22, delayMs: 620, durMs: 840 },
+  // Stage 3: Lower-Outer Wide Diagonal Growth Arrows
+  { index: 8, stroke: "#407737", strokeWidth: 0.22, delayMs: 1120, durMs: 780 },
+  { index: 9, stroke: "#407737", strokeWidth: 0.22, delayMs: 1120, durMs: 780 },
+  // Stage 4: Upper-Inner Two-Tone Diagonal Growth Arrows
+  { index: 13, stroke: "#5E9545", strokeWidth: 0.22, delayMs: 1520, durMs: 740 },
+  { index: 15, stroke: "#5E9545", strokeWidth: 0.22, delayMs: 1520, durMs: 740 },
+  // Stage 5: Top Botanical Flame Crown
+  { index: 10, stroke: "#7FAA4D", strokeWidth: 0.22, delayMs: 1880, durMs: 680 },
+];
+
 /**
- * Custom Background-Free (`without bg`) Structural Build of the ORIGINAL PsychQuest Logo:
- * Progressively constructs the actual original PsychQuest emblem (`/psychquest-logo-nobg.png`)
- * piece-by-piece in 5 deliberate stages until the full original logo locks into place:
- *   1. Pedestal Foot & Open Book Foundation
- *   2. Central Greek Psi (Ψ) Pillar & Top Serif
- *   3. Left & Right Flared Serif Psi Arms
- *   4. Four Diagonal Growth Arrows
- *   5. Top Botanical Flame Crown -> Full Seamless Original Logo
+ * Custom Background-Free (`without bg`) Structural Build of `public/PscyeQuest Logo.svg`:
+ * Draws the exact official vector Bezier outlines (`pathLength={1}`) and progressively
+ * constructs all 49 official vector `<path>` elements across 5 stages:
+ *   1. Open Book Covers & Layered Pages
+ *   2. Sculpted Two-Tone Serif Greek Psi (Ψ)
+ *   3. Lower-Outer Diagonal Growth Arrows & Leaf Accents
+ *   4. Upper-Inner Two-Tone Diagonal Growth Arrows
+ *   5. Top Botanical Flame Crown -> Complete Official Vector Logo
  */
 export function PsychQuestStructuralBuild({
   className = "h-32 w-32 sm:h-36 sm:w-36",
 }: {
   className?: string;
 }) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const clipBookId = `pq-orig-book-${uid}`;
-  const clipStemId = `pq-orig-stem-${uid}`;
-  const clipArmsId = `pq-orig-arms-${uid}`;
-  const clipArrowsId = `pq-orig-arrows-${uid}`;
-  const clipFlameId = `pq-orig-flame-${uid}`;
-
   return (
     <div
       className={`relative inline-flex items-center justify-center bg-transparent select-none ${className}`}
     >
+      {/* 5 progressive structural vector fill layers */}
+      {STAGE_LAYERS.map((layer) => {
+        const paths = OFFICIAL_LOGO_PATHS.filter(
+          (p) => p.stage === layer.stage,
+        );
+        return (
+          <svg
+            key={layer.stage}
+            viewBox={OFFICIAL_LOGO_VIEWBOX}
+            fill="none"
+            aria-hidden="true"
+            className={`absolute inset-0 h-full w-full ${layer.animClass}`}
+            style={
+              {
+                "--part-dur": `${layer.durMs}ms`,
+                "--part-delay": `${layer.delayMs}ms`,
+              } as React.CSSProperties
+            }
+          >
+            {paths.map((p) => (
+              <path
+                key={p.index}
+                d={p.d}
+                fill={p.fill}
+                stroke={p.stroke}
+                strokeWidth={p.strokeWidth}
+                strokeLinecap={p.strokeLinecap}
+                strokeLinejoin={p.strokeLinejoin}
+              />
+            ))}
+          </svg>
+        );
+      })}
+
+      {/* Final exact `[00]..[48]` SVG painter's order lock-in */}
       <svg
-        viewBox="0 0 160 160"
+        viewBox={OFFICIAL_LOGO_VIEWBOX}
         fill="none"
         aria-hidden="true"
-        className="h-full w-full overflow-visible"
+        className="pq-svg-lock-in absolute inset-0 h-full w-full"
       >
-        <defs>
-          {/* Stage 1 region: Pedestal foot + Open book left & right pages */}
-          <clipPath id={clipBookId}>
-            <polygon points="34,102 68,102 68,118 60,137 98,137 90,118 90,102 125,102 125,127 97,127 98,137 60,137 61,127 34,127" />
-          </clipPath>
+        {OFFICIAL_LOGO_PATHS.map((p) => (
+          <path
+            key={p.index}
+            d={p.d}
+            fill={p.fill}
+            stroke={p.stroke}
+            strokeWidth={p.strokeWidth}
+            strokeLinecap={p.strokeLinecap}
+            strokeLinejoin={p.strokeLinejoin}
+          />
+        ))}
+      </svg>
 
-          {/* Stage 2 region: Central Psi (Ψ) vertical pillar + top serif bar */}
-          <clipPath id={clipStemId}>
-            <rect x="67" y="49" width="24" height="88" />
-          </clipPath>
-
-          {/* Stage 3 region: Left & Right flared S-curved serif Psi (Ψ) arms */}
-          <clipPath id={clipArmsId}>
-            <polygon points="68,105 53,101 46,84 39,49 62,49 68,78" />
-            <polygon points="90,105 105,101 112,84 119,49 96,49 90,78" />
-          </clipPath>
-
-          {/* Stage 4 region: Four diagonal radiating growth arrows */}
-          <clipPath id={clipArrowsId}>
-            <polygon points="16,56 45,56 54,84 67,102 34,102 16,84" />
-            <polygon points="142,56 113,56 104,84 91,102 125,102 142,84" />
-          </clipPath>
-
-          {/* Stage 5 region: Top floating botanical flame crown */}
-          <clipPath id={clipFlameId}>
-            <rect x="66" y="24" width="28" height="25" />
-          </clipPath>
-        </defs>
-
-        {/* ================================================================
-            SUBTLE ARCHITECTURAL BLUEPRINT TRACES (aligned to original logo)
-           ================================================================ */}
-        {/* Stage 1 trace: Pedestal & Open Book */}
-        <path
-          pathLength={1}
-          d="M79 122L38 121V104M79 122L120 121V104M65 133H93"
-          stroke="#2E6B27"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="pq-struct-trace"
-          style={
-            {
-              "--trace-dur": "860ms",
-              "--trace-delay": "20ms",
-            } as React.CSSProperties
-          }
-        />
-
-        {/* Stage 2 trace: Central Psi Stem & Top Serif */}
-        <path
-          pathLength={1}
-          d="M79 132V52M69 53H89"
-          stroke="#245A1F"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          className="pq-struct-trace"
-          style={
-            {
-              "--trace-dur": "860ms",
-              "--trace-delay": "480ms",
-            } as React.CSSProperties
-          }
-        />
-
-        {/* Stage 3 trace: Flared Serif Psi Arms */}
-        <path
-          pathLength={1}
-          d="M69 98C55 95 51 74 44 53M89 98C103 95 107 74 114 53"
-          stroke="#357A2C"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          className="pq-struct-trace"
-          style={
-            {
-              "--trace-dur": "880ms",
-              "--trace-delay": "960ms",
-            } as React.CSSProperties
-          }
-        />
-
-        {/* Stage 4 trace: Four Diagonal Growth Arrows */}
-        <path
-          pathLength={1}
-          d="M56 89L34 65M59 98L23 80M102 89L124 65M99 98L135 80"
-          stroke="#4E943C"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          className="pq-struct-trace"
-          style={
-            {
-              "--trace-dur": "860ms",
-              "--trace-delay": "1440ms",
-            } as React.CSSProperties
-          }
-        />
-
-        {/* ================================================================
-            PROGRESSIVE PIECE-BY-PIECE BUILD OF THE ACTUAL ORIGINAL LOGO
-           ================================================================ */}
-        {/* Piece 1 (40ms - 660ms): Original Pedestal & Open Book */}
-        <g clipPath={`url(#${clipBookId})`}>
-          <g
-            className="pq-orig-expand-out"
-            style={
-              {
-                "--part-dur": "620ms",
-                "--part-delay": "40ms",
-              } as React.CSSProperties
-            }
-          >
-            <image
-              href="/psychquest-logo-nobg.png"
-              x="0"
-              y="0"
-              width="160"
-              height="160"
-              preserveAspectRatio="xMidYMid meet"
+      {/* Progressive Bezier pen-stroke outlines tracing each structural stage ahead of fill */}
+      <svg
+        viewBox={OFFICIAL_LOGO_VIEWBOX}
+        fill="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      >
+        {TRACE_OUTLINES.map((trace) => {
+          const pathDef = OFFICIAL_LOGO_PATHS[trace.index];
+          if (!pathDef) return null;
+          return (
+            <path
+              key={`trace-${trace.index}`}
+              pathLength={1}
+              d={pathDef.d}
+              fill="none"
+              stroke={trace.stroke}
+              strokeWidth={trace.strokeWidth}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pq-struct-trace"
+              style={
+                {
+                  "--trace-dur": `${trace.durMs}ms`,
+                  "--trace-delay": `${trace.delayMs}ms`,
+                } as React.CSSProperties
+              }
             />
-          </g>
-        </g>
-
-        {/* Piece 2 (500ms - 1140ms): Original Central Psi Pillar & Top Serif */}
-        <g clipPath={`url(#${clipStemId})`}>
-          <g
-            className="pq-orig-grow-up"
-            style={
-              {
-                "--part-dur": "640ms",
-                "--part-delay": "500ms",
-              } as React.CSSProperties
-            }
-          >
-            <image
-              href="/psychquest-logo-nobg.png"
-              x="0"
-              y="0"
-              width="160"
-              height="160"
-              preserveAspectRatio="xMidYMid meet"
-            />
-          </g>
-        </g>
-
-        {/* Piece 3 (980ms - 1620ms): Original Flared Serif Psi Arms */}
-        <g clipPath={`url(#${clipArmsId})`}>
-          <g
-            className="pq-orig-grow-up"
-            style={
-              {
-                "--part-dur": "640ms",
-                "--part-delay": "980ms",
-              } as React.CSSProperties
-            }
-          >
-            <image
-              href="/psychquest-logo-nobg.png"
-              x="0"
-              y="0"
-              width="160"
-              height="160"
-              preserveAspectRatio="xMidYMid meet"
-            />
-          </g>
-        </g>
-
-        {/* Piece 4 (1460ms - 2080ms): Original Four Diagonal Growth Arrows */}
-        <g clipPath={`url(#${clipArrowsId})`}>
-          <g
-            className="pq-orig-expand-out"
-            style={
-              {
-                "--part-dur": "620ms",
-                "--part-delay": "1460ms",
-              } as React.CSSProperties
-            }
-          >
-            <image
-              href="/psychquest-logo-nobg.png"
-              x="0"
-              y="0"
-              width="160"
-              height="160"
-              preserveAspectRatio="xMidYMid meet"
-            />
-          </g>
-        </g>
-
-        {/* Piece 5 (1880ms - 2380ms): Original Top Botanical Flame Crown */}
-        <g clipPath={`url(#${clipFlameId})`}>
-          <g
-            className="pq-orig-grow-up"
-            style={
-              {
-                "--part-dur": "500ms",
-                "--part-delay": "1880ms",
-              } as React.CSSProperties
-            }
-          >
-            <image
-              href="/psychquest-logo-nobg.png"
-              x="0"
-              y="0"
-              width="160"
-              height="160"
-              preserveAspectRatio="xMidYMid meet"
-            />
-          </g>
-        </g>
-
-        {/* Final Lock-In (2060ms - 2620ms): Complete Unclipped Original Logo */}
-        <image
-          href="/psychquest-logo-nobg.png"
-          x="0"
-          y="0"
-          width="160"
-          height="160"
-          preserveAspectRatio="xMidYMid meet"
-          className="pq-struct-fill"
-          style={
-            {
-              "--fill-dur": "560ms",
-              "--fill-delay": "2060ms",
-            } as React.CSSProperties
-          }
-        />
+          );
+        })}
       </svg>
     </div>
   );
@@ -448,14 +353,14 @@ export function PostLoginLogoGate() {
     }, 0);
     const completeTimer = window.setTimeout(() => {
       setPhase("complete");
-    }, 2480);
+    }, 2560);
     const exitTimer = window.setTimeout(() => {
       pendingLatchRef.current = false;
       setPhase("exiting");
-    }, 2980);
+    }, 3040);
     const hideTimer = window.setTimeout(() => {
       setPhase("hidden");
-    }, 3340);
+    }, 3400);
 
     return () => {
       window.clearTimeout(startTimer);
@@ -480,7 +385,7 @@ export function PostLoginLogoGate() {
         phase === "exiting" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* Background-free structural construction of the authentic original PsychQuest logo */}
+      {/* Background-free vector structural construction of `public/PscyeQuest Logo.svg` */}
       <PsychQuestStructuralBuild />
 
       <div className="mt-5 space-y-1">
@@ -500,7 +405,7 @@ export function PostLoginLogoGate() {
         className="mt-4 h-1 w-40 overflow-hidden rounded-full bg-[#ddead1]"
       >
         <div
-          className="h-full rounded-full bg-[#245A1F] transition-all duration-[2500ms] ease-[var(--pq-ease-out)]"
+          className="h-full rounded-full bg-[#245A1F] transition-all duration-[2560ms] ease-[var(--pq-ease-out)]"
           style={{
             width:
               phase === "complete" || phase === "exiting" ? "100%" : "88%",
