@@ -5,7 +5,6 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useSyncExternalStore,
 } from "react";
 
@@ -56,21 +55,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     getThemeSnapshot,
     getServerThemeSnapshot,
   );
-  const transitionTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", dark);
     root.style.colorScheme = dark ? "dark" : "light";
   }, [dark]);
-
-  useEffect(() => {
-    return () => {
-      if (transitionTimerRef.current !== null) {
-        window.clearTimeout(transitionTimerRef.current);
-      }
-    };
-  }, []);
 
   const toggleDark = useCallback(() => {
     const next = !getThemeSnapshot();
@@ -90,39 +80,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       window.dispatchEvent(new Event(THEME_EVENT));
     };
 
-    if (reduceMotion) {
-      commitTheme();
-      return;
-    }
-
-    if (transitionTimerRef.current !== null) {
-      window.clearTimeout(transitionTimerRef.current);
-    }
-    root.classList.add("pq-theme-transitioning");
-
     const docWithVt = document as DocumentWithViewTransition;
-    if (typeof docWithVt.startViewTransition === "function") {
+    if (!reduceMotion && typeof docWithVt.startViewTransition === "function") {
       try {
-        const vt = docWithVt.startViewTransition(() => {
-          commitTheme();
-        });
-        void vt.finished.finally(() => {
-          transitionTimerRef.current = window.setTimeout(() => {
-            root.classList.remove("pq-theme-transitioning");
-            transitionTimerRef.current = null;
-          }, 80);
-        });
+        const transition = docWithVt.startViewTransition(commitTheme);
+        void transition.finished.catch(() => {});
         return;
       } catch {
-        // Fall through to CSS transition below
+        // If view-transition capture is unavailable, apply the theme immediately.
       }
     }
 
+    // Avoid per-element CSS color transitions on large pages and unsupported browsers.
     commitTheme();
-    transitionTimerRef.current = window.setTimeout(() => {
-      root.classList.remove("pq-theme-transitioning");
-      transitionTimerRef.current = null;
-    }, 420);
   }, []);
 
   return (

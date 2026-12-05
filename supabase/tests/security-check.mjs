@@ -77,6 +77,17 @@ await expectError(`insert into auth.users (email, raw_user_meta_data) values ('z
 ok((await one(`select onboarded from profiles where id=$1`, [student])).onboarded === true, "new accounts are onboarded");
 await db.exec(`update app_settings set value='[]' where key='allowed_email_domains'`);
 
+const draftSearchModuleId = "00000000-0000-4000-8000-00000000f105";
+await db.query(
+  `insert into modules (id, slug, title, status) values ($1, 'draft-search-marker', 'Draft Search Marker', 'draft')`,
+  [draftSearchModuleId],
+);
+await db.query(
+  `insert into sections (id, module_id, position, title, content_text)
+   values ('00000000-0000-4000-8000-00000000f106', $1, 0, 'Draft content', 'draftvisibilitymarker')`,
+  [draftSearchModuleId],
+);
+
 // ---- anon
 await as("anon");
 await expectError(`select * from modules`, [], /permission denied/, "anon cannot read modules");
@@ -102,6 +113,7 @@ await expectError(`select public.create_attempt('{}'::jsonb, '[]'::jsonb)`, [], 
 await expectError(`truncate quiz_attempts`, [], /permission denied/, "student cannot truncate");
 await expectError(`select * from public.get_most_missed_terms('00000000-0000-4000-8000-000000001000')`, [], /FORBIDDEN/, "student cannot run admin report");
 ok((await db.query(`select * from public.search_content('conditioning')`)).rows.length >= 1, "search_content works for students");
+ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "students cannot search draft modules");
 await expectError(`insert into storage.objects (bucket_id, name) values ('avatars', '${admin}/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload into another user's avatar folder");
 await db.query(`insert into storage.objects (bucket_id, name) values ('avatars', '${student}/11111111-1111-4111-8111-111111111111.webp')`);
 ok(true, "student can upload own avatar");
@@ -215,6 +227,8 @@ ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
 
 // ---- admin: save_module_content, locks, last admin
 await as("authenticated", admin);
+ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 1, "admin RLS can inspect draft modules");
+ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "student-facing search excludes drafts even for admins");
 const mod = await one(`select id, updated_at::text as ts from modules where slug='intro-to-conditioning'`);
 await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [admin, mod.id]);
 const afterLock = await one(`select updated_at::text as ts from modules where id=$1`, [mod.id]);

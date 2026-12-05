@@ -166,15 +166,11 @@ export async function loadPracticeCenterData(): Promise<PracticeCenterPayload> {
   }
 
   const ctx = await requireUserPage("/practice");
-  const [library, weakRaw] = await Promise.all([
-    listLibraryModules(ctx, { sort: "az" }),
-    getWeakSummary(ctx),
-  ]);
-
+  const library = await listLibraryModules(ctx, { sort: "az" });
   const moduleIds = library.map((m) => m.id);
-  const [sectionsRes, termsRes, manualQRes, manualFCRes, fcProgRes] =
+  const moduleRowsPromise =
     moduleIds.length > 0
-      ? await Promise.all([
+      ? Promise.all([
           ctx.supabase
             .from("sections")
             .select("module_id")
@@ -199,13 +195,18 @@ export async function loadPracticeCenterData(): Promise<PracticeCenterPayload> {
             .select("key_term_id, manual_flashcard_id, box")
             .eq("user_id", ctx.user.id),
         ])
-      : [
+      : Promise.resolve([
           { data: [] },
           { data: [] },
           { data: [] },
           { data: [] },
           { data: [] },
-        ];
+        ]);
+  const [weakRaw, moduleRows] = await Promise.all([
+    getWeakSummary(ctx, moduleIds),
+    moduleRowsPromise,
+  ]);
+  const [sectionsRes, termsRes, manualQRes, manualFCRes, fcProgRes] = moduleRows;
 
   const secCounts = new Map<string, number>();
   for (const r of (sectionsRes.data ?? []) as { module_id: string }[]) {
@@ -663,8 +664,10 @@ export async function loadAccountPageData(
     listMyAttempts(ctx, 50),
     ctx.supabase
       .from("reading_progress")
-      .select("module_id", { count: "exact", head: true })
+      .select("module:modules!inner(id, status, deleted_at)", { count: "exact", head: true })
       .eq("user_id", ctx.user.id)
+      .eq("module.status", "published")
+      .is("module.deleted_at", null)
       .eq("percent", 100),
   ]);
 

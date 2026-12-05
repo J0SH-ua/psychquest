@@ -74,7 +74,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   const activePillRef = useRef<HTMLSpanElement | null>(null);
   const hoverPillRef = useRef<HTMLSpanElement | null>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
   const hoverEnterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -100,7 +100,8 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     };
   }, []);
 
-  // Gliding solid active page highlight pill
+  // Measure each positioned <li> against the <ul>; an anchor's offsetParent is its <li>.
+  // Using the anchor offsetTop therefore pins the pill to the first row on every page.
   useLayoutEffect(() => {
     const pill = activePillRef.current;
     if (!pill) return;
@@ -242,11 +243,14 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   pendingPath.startsWith(`${item.href}/`));
 
             return (
-              <li key={item.href} className="relative z-10">
+              <li
+                key={item.href}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
+                className="relative z-10"
+              >
                 <Link
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   onMouseEnter={() => handleItemEnter(idx)}

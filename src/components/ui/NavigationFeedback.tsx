@@ -68,8 +68,9 @@ function hasRouteSkeleton(routeKey: string) {
 }
 
 /**
- * Call whenever content (modules, assessments, settings) is created, updated, or deleted
- * so subsequent navigations fetch freshly updated server data.
+ * Clear the client-side rendered-route set after content mutations so returning to a
+ * route can show its loading feedback again. Server data freshness is handled by the
+ * mutation flow's `revalidatePath()` and/or `router.refresh()` calls.
  */
 export function invalidateRenderedRoutes() {
   if (renderedRoutes.size === 0) return;
