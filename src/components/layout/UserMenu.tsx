@@ -74,13 +74,13 @@ function AppearanceOptions() {
       <div
         role="group"
         aria-label="Appearance"
-        className="grid grid-cols-2 gap-1 rounded-xl bg-[#F4F7F1] p-1"
+        className="pq-user-menu-appearance-surface grid grid-cols-2 gap-1 rounded-xl bg-[#F4F7F1] p-1"
       >
         <button
           type="button"
           aria-pressed={!dark}
           onClick={() => setDark(false)}
-          className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`pq-user-menu-appearance-option inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             !dark
               ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
               : "text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
@@ -99,7 +99,7 @@ function AppearanceOptions() {
           type="button"
           aria-pressed={dark}
           onClick={() => setDark(true)}
-          className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`pq-user-menu-appearance-option inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
             dark
               ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
               : "text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
@@ -294,7 +294,7 @@ export function UserMenu({
               ref={sheetRef}
               role="menu"
               aria-label="Account menu"
-              className={`pq-scroll-y fixed inset-x-0 bottom-0 z-[95] max-h-[85dvh] rounded-t-3xl border-t border-[#ddead1] bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-overlay transition-all duration-260 ease-[var(--pq-ease-out)] ${
+              className={`pq-user-menu-surface pq-scroll-y fixed inset-x-0 bottom-0 z-[95] max-h-[85dvh] rounded-t-3xl border-t border-[#ddead1] bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-overlay transition-all duration-260 ease-[var(--pq-ease-out)] ${
                 visible
                   ? "translate-y-0 opacity-100"
                   : "translate-y-full opacity-0"
@@ -305,7 +305,7 @@ export function UserMenu({
               </div>
 
               {/* Profile Summary */}
-              <div className="flex items-center gap-3 rounded-xl bg-[#F4F7F1] px-3.5 py-3">
+              <div className="pq-user-menu-summary flex items-center gap-3 rounded-xl bg-[#F4F7F1] px-3.5 py-3">
                 {showAvatarImg && resolvedAvatarUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -335,7 +335,7 @@ export function UserMenu({
                   type="button"
                   onClick={closeMenu}
                   aria-label="Close account menu"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ddead1] bg-white text-[#4b6043] transition-colors hover:bg-[#F4F7F1] cursor-pointer"
+                  className="pq-user-menu-close flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ddead1] bg-white text-[#4b6043] transition-colors hover:bg-[#F4F7F1] cursor-pointer"
                 >
                   <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -354,7 +354,7 @@ export function UserMenu({
                       style={{
                         transitionDelay: visible ? `${35 + idx * 30}ms` : "0ms",
                       }}
-                      className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
+                      className={`pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                         visible
                           ? "translate-y-0 opacity-100"
                           : "translate-y-2 opacity-0"
@@ -384,13 +384,14 @@ export function UserMenu({
                 {isAdmin && (
                   <Link
                     href="/admin"
+                    aria-current={effectivePathname.startsWith("/admin") ? "page" : undefined}
                     onClick={closeMenu}
                     style={{
                       transitionDelay: visible
                         ? `${35 + STUDENT_ACCOUNT_LINKS.length * 30}ms`
                         : "0ms",
                     }}
-                    className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
+                    className={`pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                       visible
                         ? "translate-y-0 opacity-100"
                         : "translate-y-2 opacity-0"
@@ -402,13 +403,17 @@ export function UserMenu({
                   >
                     <span className="inline-flex items-center gap-2.5">
                       <ShieldCheck
-                        className="h-4 w-4 shrink-0 text-[#163F18]"
+                        className={`h-4 w-4 shrink-0 ${
+                          effectivePathname.startsWith("/admin")
+                            ? "pq-nav-active-icon text-[#163F18]"
+                            : "text-[#3F7A2E]"
+                        }`}
                         strokeWidth={2}
                         aria-hidden="true"
                       />
                       <span>Admin Console</span>
                     </span>
-                    <span className="rounded-full bg-[#163F18] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="pq-user-menu-admin-badge rounded-full bg-[#163F18] px-2 py-0.5 text-[10px] font-semibold text-white">
                       Admin
                     </span>
                   </Link>
@@ -529,13 +534,13 @@ export function UserMenu({
           role="menu"
           aria-label="Account menu"
           onMouseLeave={() => setHoverIdx(null)}
-          className={`hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-[80] sm:mt-2 sm:w-64 sm:origin-top-right sm:rounded-2xl sm:border sm:border-[#c7ddb5] sm:bg-white sm:p-2 sm:text-[#0F2E12] sm:shadow-overlay sm:transition-all sm:duration-220 sm:ease-[var(--pq-ease-out)] ${
+          className={`pq-user-menu-surface hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-[80] sm:mt-2 sm:w-64 sm:origin-top-right sm:rounded-2xl sm:border sm:border-[#c7ddb5] sm:bg-white sm:p-2 sm:text-[#0F2E12] sm:shadow-overlay sm:transition-all sm:duration-220 sm:ease-[var(--pq-ease-out)] ${
             visible
               ? "sm:translate-y-0 sm:scale-100 sm:opacity-100"
               : "sm:-translate-y-1.5 sm:scale-[0.96] sm:opacity-0"
           }`}
         >
-          <div className="flex items-center gap-2.5 border-b border-[#EEF3E9] px-3 py-2.5">
+          <div className="pq-user-menu-summary flex items-center gap-2.5 border-b border-[#EEF3E9] px-3 py-2.5">
             {showAvatarImg && resolvedAvatarUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -587,7 +592,7 @@ export function UserMenu({
                   style={{
                     transitionDelay: visible ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
+                  className={`pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
                     visible
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1 opacity-0"
@@ -620,6 +625,7 @@ export function UserMenu({
                   itemRefs.current[STUDENT_ACCOUNT_LINKS.length] = el;
                 }}
                 href="/admin"
+                aria-current={effectivePathname.startsWith("/admin") ? "page" : undefined}
                 onMouseEnter={() => setHoverIdx(STUDENT_ACCOUNT_LINKS.length)}
                 onClick={closeMenu}
                 style={{
@@ -627,7 +633,7 @@ export function UserMenu({
                     ? `${20 + STUDENT_ACCOUNT_LINKS.length * 24}ms`
                     : "0ms",
                 }}
-                className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
+                className={`pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
                   visible
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1 opacity-0"
@@ -639,13 +645,17 @@ export function UserMenu({
               >
                 <span className="inline-flex items-center gap-2.5">
                   <ShieldCheck
-                    className="h-4 w-4 shrink-0 text-[#163F18]"
+                    className={`h-4 w-4 shrink-0 ${
+                      effectivePathname.startsWith("/admin")
+                        ? "pq-nav-active-icon text-[#163F18]"
+                        : "text-[#3F7A2E]"
+                    }`}
                     strokeWidth={2}
                     aria-hidden="true"
                   />
                   <span>Admin Console</span>
                 </span>
-                <span className="rounded-full bg-[#163F18] px-2 py-0.5 text-[10px] font-semibold text-white">
+                <span className="pq-user-menu-admin-badge rounded-full bg-[#163F18] px-2 py-0.5 text-[10px] font-semibold text-white">
                   Admin
                 </span>
               </Link>

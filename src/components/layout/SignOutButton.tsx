@@ -57,7 +57,7 @@ export function SignOutButton({
       onClick={handleSignOut}
       disabled={isPending}
       aria-busy={isPending}
-      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700 transition-colors active:bg-red-100 hover:bg-red-100/80 disabled:opacity-60 sm:min-h-10 sm:justify-start sm:border-transparent sm:bg-transparent sm:px-3 sm:py-2 sm:text-xs sm:hover:border-red-100 sm:hover:bg-red-50 cursor-pointer"
+      className="pq-user-menu-signout flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700 transition-colors active:bg-red-100 hover:bg-red-100/80 disabled:opacity-60 sm:min-h-10 sm:justify-start sm:border-transparent sm:bg-transparent sm:px-3 sm:py-2 sm:text-xs sm:hover:border-red-100 sm:hover:bg-red-50 cursor-pointer"
     >
       {isPending ? (
         <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />

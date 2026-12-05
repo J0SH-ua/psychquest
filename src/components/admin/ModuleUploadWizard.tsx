@@ -4,16 +4,16 @@ import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  CheckCircle2,
   FileUp,
+  Info,
   Loader2,
-  Upload,
   X,
 } from "lucide-react";
 import { createModule } from "@/actions/modules";
 import { invalidateRenderedRoutes, notifyWorking, clearWorking } from "@/components/ui/NavigationFeedback";
 import { createClient } from "@/lib/supabase/client";
 import { importDocument, originalMimeType, type SupportedDocumentKind } from "@/lib/content/document-import";
+import { formatOriginalStorageError } from "@/lib/content/storage-upload-error";
 import { extractBoldTerms } from "@/lib/content/extract-terms";
 import { saveUploadedOriginalFormatRecord } from "@/lib/content/original-format";
 import { splitSections } from "@/lib/content/split-sections";
@@ -159,7 +159,7 @@ export function ModuleUploadWizard({
           upsert: false,
           contentType: originalMimeType(imported.kind as SupportedDocumentKind),
         });
-      if (sourceError) throw new Error("Could not store the original document securely. Please try again.");
+      if (sourceError) throw new Error(formatOriginalStorageError(sourceError, "original document"));
       uploadedOriginalPaths.push(sourcePath);
 
       if (imported.projectionHtml) {
@@ -174,7 +174,7 @@ export function ModuleUploadWizard({
             upsert: false,
             contentType: "text/html",
           });
-        if (projectionError) throw new Error("Could not store the original-format preview. Please try again.");
+        if (projectionError) throw new Error(formatOriginalStorageError(projectionError, "original-format preview"));
         uploadedOriginalPaths.push(projectionPath);
       }
 
@@ -217,19 +217,9 @@ export function ModuleUploadWizard({
       className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#EEF3E9] text-[#245A1F]">
-            <Upload className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-[#0F2E12] sm:text-lg">
-              Import a document
-            </h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-[#606F49] sm:text-sm">
-              Choose a Word, PDF, or PowerPoint file. PSY E4 converts readable text automatically and keeps the original for viewing.
-            </p>
-          </div>
-        </div>
+        <h2 className="text-base font-bold text-[#0F2E12] sm:text-lg">
+          Import a document
+        </h2>
         {onClose && (
           <button
             type="button"
@@ -277,10 +267,10 @@ export function ModuleUploadWizard({
           <FileUp className="h-7 w-7 text-[#245A1F]" strokeWidth={1.9} aria-hidden="true" />
         )}
         <span className="mt-2 text-sm font-bold text-[#0F2E12]">
-          {busy ? STEP_LABELS[step] : "Drop a document here or choose a file"}
+          {busy ? STEP_LABELS[step] : "Drop a document here or browse"}
         </span>
         <span className="mt-1 text-xs text-[#606F49]">
-          DOCX, PDF, or PPTX · up to 30 MB · conversion starts automatically
+          DOCX · PDF · PPTX · 30 MB maximum
         </span>
       </button>
 
@@ -291,10 +281,22 @@ export function ModuleUploadWizard({
       )}
 
       {warnings.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-          <p className="font-semibold">Import notes</p>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            {warnings.map((warning, index) => <li key={`${index}-${warning}`}>{warning}</li>)}
+        <div role="status" aria-live="polite" className="mt-4 rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-3.5 text-xs text-[#4b6043]">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF3E9] text-[#245A1F]">
+              <Info className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </span>
+            <p className="font-bold text-[#0F2E12]">
+              Review the converted study view before publishing
+            </p>
+          </div>
+          <ul className="mt-3 space-y-2 border-t border-[#ddead1] pt-3 leading-relaxed">
+            {warnings.map((warning, index) => (
+              <li key={`${index}-${warning}`} className="flex items-start gap-2.5">
+                <span className="mt-[0.4rem] h-1.5 w-1.5 shrink-0 rounded-full bg-[#6E9A47]" aria-hidden="true" />
+                <span>{warning}</span>
+              </li>
+            ))}
           </ul>
         </div>
       )}
@@ -302,16 +304,10 @@ export function ModuleUploadWizard({
       {error && (
         <div role="alert" className="mt-4 flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-3 text-xs font-medium text-red-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>{error}</span>
+          <span className="min-w-0 break-words leading-relaxed">{error}</span>
         </div>
       )}
 
-      {!busy && !error && (
-        <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-[#606F49]">
-          <CheckCircle2 className="h-4 w-4 text-[#3F7A2E]" aria-hidden="true" />
-          Original and web-format views will both be available after import.
-        </p>
-      )}
     </section>
   );
 }

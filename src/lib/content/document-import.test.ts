@@ -114,6 +114,9 @@ describe("browser document importer", () => {
     ]);
     expect(imported.originalFormat.srcDoc).toContain("Retrieval practice");
     expect(imported.projectionHtml).toContain("Learning and memory");
+    expect(imported.warnings).toContain(
+      "The study view keeps slide text only; check layouts, charts, images, and animations in the retained PowerPoint.",
+    );
   });
 
   it("converts DOCX content and preserves an original-format projection", async () => {
