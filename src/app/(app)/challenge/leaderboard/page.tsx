@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ChallengeCenterClient } from "@/components/challenge/ChallengeCenterClient";
-import { ChallengeAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { LeaderboardAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadChallengeCenterData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -33,7 +33,7 @@ export default function LeaderboardPage({
   searchParams: Promise<{ challenge?: string }>;
 }) {
   return (
-    <Suspense fallback={<ChallengeAnimatedSkeleton />}>
+    <Suspense fallback={<LeaderboardAnimatedSkeleton />}>
       <LeaderboardPageContent searchParams={searchParams} />
     </Suspense>
   );

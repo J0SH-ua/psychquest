@@ -378,13 +378,13 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                   data-sr-stagger="60"
                   className="space-y-4"
                 >
-                  {data.searchGroups.map((group) => (
+                  {data.searchGroups.map((group, gIdx) => (
                     <article
                       key={group.slug}
                       id={`search-group-${group.slug}`}
                       data-sr-spy-section=""
                       data-sr-item=""
-                      className="pq-search-snap-target overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#95bb72]"
+                      className={`${gIdx > 0 ? "pq-search-snap-target " : ""}overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#95bb72]`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3 sm:px-5">
                         <div className="flex items-center gap-2">
@@ -447,7 +447,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
               <section
                 id="search-matching-modules"
                 data-sr-spy-section=""
-                className="pq-search-snap-target space-y-4"
+                className={`${data.searchGroups.length > 0 ? "pq-search-snap-target " : ""}space-y-4`}
               >
                 <div className="flex items-baseline justify-between gap-2 border-b border-[#EEF3E9] pb-2.5">
                   <div>

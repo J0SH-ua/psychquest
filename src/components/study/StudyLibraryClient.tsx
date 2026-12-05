@@ -246,7 +246,7 @@ export function StudyLibraryClient({
   };
 
   return (
-    <div className="space-y-5 sm:space-y-7">
+    <div className="space-y-8 sm:space-y-10">
       {/* STICKY STUDY SEARCH + CATEGORIES, SUBJECTS, TAGS, LEVELS & EXAM BAR */}
       <div
         data-sr="up"
@@ -444,12 +444,12 @@ export function StudyLibraryClient({
         </div>
       </div>
 
-      {/* DEEP SECTION & KEY-TERM MATCHES (Snap-aligned beneath sticky search) */}
+      {/* DEEP SECTION & KEY-TERM MATCHES (No snap on first content so Hero & Header stay freely scrollable) */}
       {initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
           data-sr="up"
           aria-label="Matching module sections"
-          className="pq-search-snap-target rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-4 sm:rounded-3xl sm:p-5"
+          className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-4 sm:rounded-3xl sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -512,7 +512,7 @@ export function StudyLibraryClient({
       )}
 
       {/* MODULE LIBRARY RESULTS SECTION */}
-      <section aria-label="Module library results" className="space-y-4">
+      <section aria-label="Module library results" className="space-y-5 pt-1 sm:space-y-6 sm:pt-2">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#EEF3E9] pb-2.5 pt-1">
           <div>
             <BlurText
@@ -584,7 +584,7 @@ export function StudyLibraryClient({
               data-sr-group=""
               data-sr="up"
               data-sr-stagger="50"
-              className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3"
+              className="pq-module-snap-grid grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"
             >
               {combinedModules.map((mod) => (
                 <StudyModuleCard key={mod.id} module={mod} />

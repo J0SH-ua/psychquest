@@ -23,6 +23,11 @@ import {
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
+import {
+  getPreviewProfileOverrides,
+  PROFILE_UPDATED_EVENT,
+  type PreviewProfileOverrides,
+} from "@/lib/preview-store";
 import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
 
@@ -53,6 +58,47 @@ export function UserMenu({
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
+
+  // Sync live avatar_url / display_name / username changes onto the Profile button immediately
+  useEffect(() => {
+    const syncInitial = () => {
+      if (isPreviewMode) {
+        setLivePatch(getPreviewProfileOverrides());
+      }
+    };
+    syncInitial();
+
+    const onProfileUpdated = (event: Event) => {
+      const custom = event as CustomEvent<PreviewProfileOverrides>;
+      if (custom.detail) {
+        setLivePatch((prev) => ({ ...prev, ...custom.detail }));
+      } else if (isPreviewMode) {
+        setLivePatch(getPreviewProfileOverrides());
+      }
+    };
+
+    const onStorage = () => {
+      if (isPreviewMode) {
+        setLivePatch(getPreviewProfileOverrides());
+      }
+    };
+
+    window.addEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(PROFILE_UPDATED_EVENT, onProfileUpdated);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [isPreviewMode]);
+
+  const effectiveDisplayName =
+    livePatch.display_name ?? profile.display_name;
+  const effectiveUsername = livePatch.username ?? profile.username;
+  const effectiveAvatarUrl =
+    livePatch.avatar_url !== undefined
+      ? livePatch.avatar_url
+      : profile.avatar_url;
 
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -174,19 +220,28 @@ export function UserMenu({
 
               {/* Profile Summary */}
               <div className="flex items-center gap-3 rounded-xl bg-[#F4F7F1] px-3.5 py-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#245A1F] text-[#DCEBCA]">
-                  <CircleUser
-                    className="h-5 w-5"
-                    strokeWidth={1.9}
-                    aria-hidden="true"
+                {effectiveAvatarUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={effectiveAvatarUrl}
+                    alt={effectiveDisplayName}
+                    className="h-10 w-10 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
                   />
-                </span>
+                ) : (
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#245A1F] text-[#DCEBCA]">
+                    <CircleUser
+                      className="h-5 w-5"
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-sm font-semibold leading-snug text-[#0F2E12]">
-                    {profile.display_name}
+                    {effectiveDisplayName}
                   </p>
                   <p className="break-words text-xs leading-snug text-[#606F49]">
-                    @{profile.username} / {roleLabel}
+                    @{effectiveUsername} / {roleLabel}
                   </p>
                 </div>
                 <button
@@ -308,21 +363,30 @@ export function UserMenu({
         onClick={toggleMenu}
         aria-expanded={visible}
         aria-haspopup="menu"
-        aria-label={`Account menu for ${profile.display_name}`}
+        aria-label={`Account menu for ${effectiveDisplayName}`}
         className={`flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-left text-white transition-all duration-200 ease-[var(--pq-ease-out)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:min-h-10 sm:gap-2 sm:px-2.5 cursor-pointer ${
           isInsideAccountOrAdmin
             ? "border-[#A9C78B]/60 bg-[#245A1F] shadow-2xs"
             : "border-white/12 bg-[#163B19] hover:bg-[#1B461B]"
         }`}
       >
-        <CircleUser
-          className="h-[18px] w-[18px] shrink-0 text-[#DCEBCA]"
-          strokeWidth={1.9}
-          aria-hidden="true"
-        />
+        {effectiveAvatarUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={effectiveAvatarUrl}
+            alt=""
+            className="h-6 w-6 shrink-0 rounded-full border border-white/25 object-cover"
+          />
+        ) : (
+          <CircleUser
+            className="h-[18px] w-[18px] shrink-0 text-[#DCEBCA]"
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
+        )}
         <span className="hidden leading-tight sm:block">
-          <span className="block text-xs font-semibold text-white">
-            {profile.display_name}
+          <span className="block max-w-[132px] truncate text-xs font-semibold text-white">
+            {effectiveDisplayName}
           </span>
           <span className="block text-[11px] text-[#B5C99A]">{roleLabel}</span>
         </span>
@@ -352,19 +416,28 @@ export function UserMenu({
           }`}
         >
           <div className="flex items-center gap-2.5 border-b border-[#EEF3E9] px-3 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF3E9] text-[#245A1F]">
-              <CircleUser
-                className="h-4 w-4"
-                strokeWidth={1.9}
-                aria-hidden="true"
+            {effectiveAvatarUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={effectiveAvatarUrl}
+                alt={effectiveDisplayName}
+                className="h-8 w-8 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
               />
-            </span>
+            ) : (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF3E9] text-[#245A1F]">
+                <CircleUser
+                  className="h-4 w-4"
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
+              </span>
+            )}
             <div className="min-w-0 flex-1">
               <p className="break-words text-sm font-semibold leading-snug text-[#0F2E12]">
-                {profile.display_name}
+                {effectiveDisplayName}
               </p>
               <p className="break-words text-xs leading-snug text-[#606F49]">
-                @{profile.username} / {roleLabel}
+                @{effectiveUsername} / {roleLabel}
               </p>
             </div>
           </div>

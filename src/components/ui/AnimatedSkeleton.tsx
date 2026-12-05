@@ -490,6 +490,77 @@ export function ChallengeAnimatedSkeleton() {
   );
 }
 
+export function LeaderboardAnimatedSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading leaderboard"
+      className="w-full max-w-full overflow-x-clip pb-12"
+    >
+      <div className="bg-[#0F2E12] pb-12 pt-6 text-white sm:pb-16 sm:pt-9">
+        <div className="mx-auto max-w-6xl space-y-3.5 px-4 sm:px-6 lg:px-8">
+          <div className="pq-skeleton-dark h-4 w-36 rounded-full" />
+          <div className="pq-skeleton-dark h-7 w-32 rounded-full" />
+          <div className="pq-skeleton-dark h-10 w-56 max-w-full rounded-2xl" />
+          <div className="pq-skeleton-dark h-4 w-96 max-w-full rounded-lg" />
+        </div>
+      </div>
+
+      <div className="relative z-10 mx-auto -mt-5 max-w-3xl px-4 sm:-mt-7 sm:px-6 lg:px-8">
+        <div className="space-y-6 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
+          {/* Header + Period Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-2">
+              <div className="pq-skeleton h-6 w-40 rounded-xl" />
+              <div className="pq-skeleton h-3.5 w-52 rounded-lg" />
+            </div>
+            <div className="pq-skeleton h-10 w-44 rounded-xl" />
+          </div>
+
+          {/* Top 3 Podium Skeleton */}
+          <div className="grid grid-cols-3 items-end gap-2.5 rounded-2xl border border-[#EEF3E9] bg-[#F8FAF6] p-4 pt-6 sm:gap-4 sm:p-5">
+            <div className="flex flex-col items-center gap-2">
+              <div className="pq-skeleton h-10 w-10 rounded-full" />
+              <div className="pq-skeleton h-3 w-16 rounded-md" />
+              <div className="pq-skeleton h-16 w-full rounded-t-2xl" />
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <div className="pq-skeleton h-12 w-12 rounded-full" />
+              <div className="pq-skeleton h-3.5 w-20 rounded-md" />
+              <div className="pq-skeleton h-24 w-full rounded-t-2xl" />
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <div className="pq-skeleton h-10 w-10 rounded-full" />
+              <div className="pq-skeleton h-3 w-16 rounded-md" />
+              <div className="pq-skeleton h-14 w-full rounded-t-2xl" />
+            </div>
+          </div>
+
+          {/* Ranked Rows Skeleton */}
+          <div className="space-y-2.5">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#EEF3E9] px-4 py-3"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="pq-skeleton h-8 w-8 rounded-full" />
+                  <div className="space-y-1.5">
+                    <div className="pq-skeleton h-4 w-32 rounded-md" />
+                    <div className="pq-skeleton h-3 w-20 rounded-md" />
+                  </div>
+                </div>
+                <div className="pq-skeleton h-5 w-16 rounded-lg" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AccountAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>

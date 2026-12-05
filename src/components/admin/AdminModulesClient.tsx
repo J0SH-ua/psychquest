@@ -416,15 +416,15 @@ export function AdminModulesClient({
             </button>
           </div>
         ) : (
-          <div data-sr-group data-sr-stagger="60" className="space-y-3.5">
-            {filteredModules.map((mod) => {
+          <div data-sr-group data-sr-stagger="60" className="space-y-3.5 pt-2">
+            {filteredModules.map((mod, idx) => {
               const isBusy = pending && busyId === mod.id;
               const isPublished = mod.status === "published";
               return (
                 <article
                   key={mod.id}
                   data-sr-item
-                  className="pq-search-snap-target rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6"
+                  className={`${idx > 0 ? "pq-search-snap-target " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">

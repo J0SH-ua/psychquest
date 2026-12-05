@@ -9,6 +9,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -301,6 +302,9 @@ export function ModuleReaderClient({
   );
   const [maxReachedIndex, setMaxReachedIndex] = useState<number>(initialIndex);
   const [selectedTerm, setSelectedTerm] = useState<ReaderKeyTerm | null>(null);
+  const [termModalMounted, setTermModalMounted] = useState(false);
+  const [termModalVisible, setTermModalVisible] = useState(false);
+  const termModalCloseTimerRef = useRef<number | null>(null);
   const [showGlossary, setShowGlossary] = useState(false);
 
   const activeFormatMode = isUploadedModule ? formatMode : "web";
@@ -527,19 +531,102 @@ export function ModuleReaderClient({
     return () => window.removeEventListener("keydown", onKey);
   }, [activeIndex, jumpToSection, sections.length, viewMode]);
 
+  const closeTermModal = useCallback(() => {
+    setTermModalVisible(false);
+    if (termModalCloseTimerRef.current) {
+      window.clearTimeout(termModalCloseTimerRef.current);
+    }
+    termModalCloseTimerRef.current = window.setTimeout(() => {
+      setTermModalMounted(false);
+      setSelectedTerm(null);
+    }, 220);
+  }, []);
+
+  const openTermModal = useCallback((termObj: ReaderKeyTerm) => {
+    if (termModalCloseTimerRef.current) {
+      window.clearTimeout(termModalCloseTimerRef.current);
+      termModalCloseTimerRef.current = null;
+    }
+    setSelectedTerm(termObj);
+    setTermModalMounted(true);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        setTermModalVisible(true);
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (termModalCloseTimerRef.current) {
+        window.clearTimeout(termModalCloseTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!termModalMounted) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeTermModal();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [closeTermModal, termModalMounted]);
+
   const handleTermSelect = useCallback(
     (normalized: string, rawText: string) => {
-      const match = termsByNormalized.get(normalized) ?? {
-        id: normalized,
-        section_id: activeSectionId ?? "",
-        term: rawText,
-        normalized,
-        definition: null,
-        sentence: null,
-      };
-      setSelectedTerm(match);
+      const existing = termsByNormalized.get(normalized);
+
+      // Extract surrounding sentence context from module sections if `sentence` isn't stored
+      let fallbackSentence: string | null = existing?.sentence ?? null;
+      let fallbackSectionId = existing?.section_id ?? activeSectionId ?? "";
+
+      if (!fallbackSentence) {
+        const collectPlain = (node: unknown): string => {
+          if (!node || typeof node !== "object") return "";
+          const rec = node as { text?: string; content?: unknown[] };
+          if (typeof rec.text === "string") return rec.text;
+          if (Array.isArray(rec.content)) {
+            return rec.content.map(collectPlain).join(" ");
+          }
+          return "";
+        };
+
+        const needle = (existing?.term ?? rawText).trim().toLowerCase();
+        for (const sec of sections) {
+          const text = collectPlain(sec.content).replace(/\s+/g, " ").trim();
+          if (!text) continue;
+          const sentences = text.split(/(?<=[.!?])\s+/);
+          const hit = sentences.find((s) => s.toLowerCase().includes(needle));
+          if (hit) {
+            fallbackSentence = hit.trim();
+            if (!existing?.section_id) fallbackSectionId = sec.id;
+            break;
+          }
+        }
+      }
+
+      const match: ReaderKeyTerm = existing
+        ? {
+            ...existing,
+            section_id: fallbackSectionId,
+            sentence: fallbackSentence,
+          }
+        : {
+            id: normalized,
+            section_id: fallbackSectionId,
+            term: rawText,
+            normalized,
+            definition: null,
+            sentence: fallbackSentence,
+          };
+
+      openTermModal(match);
     },
-    [activeSectionId, termsByNormalized],
+    [activeSectionId, openTermModal, sections, termsByNormalized],
   );
 
   const subjectBadge =
@@ -548,6 +635,25 @@ export function ModuleReaderClient({
     "Psychology Module";
 
   const currentCardSection = sections[activeIndex] ?? null;
+
+  const termModalMeta = useMemo(() => {
+    if (!selectedTerm) return null;
+    const termSectionIdx = sections.findIndex(
+      (s) => s.id === selectedTerm.section_id,
+    );
+    const termSection =
+      termSectionIdx >= 0 ? sections[termSectionIdx] : null;
+    const termListIdx = effectiveModule.keyTerms.findIndex(
+      (k) => k.normalized === selectedTerm.normalized,
+    );
+    const prevTerm =
+      termListIdx > 0 ? effectiveModule.keyTerms[termListIdx - 1] : null;
+    const nextTerm =
+      termListIdx >= 0 && termListIdx < effectiveModule.keyTerms.length - 1
+        ? effectiveModule.keyTerms[termListIdx + 1]
+        : null;
+    return { termSectionIdx, termSection, prevTerm, nextTerm };
+  }, [effectiveModule.keyTerms, sections, selectedTerm]);
 
   const viewTabs = useMemo(
     () => [
@@ -1239,70 +1345,11 @@ export function ModuleReaderClient({
                       darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
                     }`}
                   >
-                    Tap any highlighted term for its study note
+                    Tap any highlighted term for definition &amp; context
                   </span>
                 )}
               </div>
             </div>
-
-            {/* Interactive Selected Key-Term Study Popover */}
-            {selectedTerm && (
-              <AnimatedContentSwap
-                swapKey={selectedTerm.normalized}
-                direction="fade"
-                className={`mt-5 rounded-2xl border p-4 ${
-                  darkReader
-                    ? "border-white/12 bg-[#1D3521] text-[#E6F5DE]"
-                    : "border-[#b3cf99] bg-[#EEF3E9] text-[#0F2E12]"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
-                        darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
-                      }`}
-                    >
-                      <BookMarked
-                        className="h-3.5 w-3.5"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      <span>Key Term</span>
-                    </span>
-                    <BlurText
-                      as="h3"
-                      text={selectedTerm.term}
-                      triggerKey={selectedTerm.normalized}
-                      className={`mt-1 block text-base font-bold ${
-                        darkReader ? "text-white" : "text-[#0F2E12]"
-                      }`}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTerm(null)}
-                    aria-label="Close key term note"
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                      darkReader
-                        ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#234027]"
-                        : "border-[#c7ddb5] bg-white text-[#4b6043] hover:bg-[#F4F7F1]"
-                    }`}
-                  >
-                    <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </div>
-                <p
-                  className={`mt-2 text-xs leading-relaxed sm:text-sm ${
-                    darkReader ? "text-[#D2E4C2]" : "text-[#2F3E2B]"
-                  }`}
-                >
-                  {selectedTerm.definition ??
-                    selectedTerm.sentence ??
-                    "Included in your module Leitner flashcard deck and practice pool."}
-                </p>
-              </AnimatedContentSwap>
-            )}
 
             {/* Smoothly Animated Expandable Module Glossary Drawer */}
             {effectiveModule.keyTerms.length > 0 && (
@@ -1338,12 +1385,14 @@ export function ModuleReaderClient({
                     </div>
                     <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                       {effectiveModule.keyTerms.map((kt) => (
-                        <div
+                        <button
                           key={kt.id}
-                          className={`rounded-xl border p-3 ${
+                          type="button"
+                          onClick={() => handleTermSelect(kt.normalized, kt.term)}
+                          className={`rounded-xl border p-3 text-left transition-all duration-150 active:scale-[0.99] cursor-pointer ${
                             darkReader
-                              ? "border-white/10 bg-[#142517]"
-                              : "border-[#ddead1] bg-white"
+                              ? "border-white/10 bg-[#142517] hover:border-[#6CC25E]/40 hover:bg-[#1B331F]"
+                              : "border-[#ddead1] bg-white hover:border-[#87ab69] hover:bg-[#FAFDF8]"
                           }`}
                         >
                           <p
@@ -1355,14 +1404,14 @@ export function ModuleReaderClient({
                           </p>
                           {(kt.definition || kt.sentence) && (
                             <p
-                              className={`mt-1 text-xs leading-relaxed ${
+                              className={`mt-1 line-clamp-2 text-xs leading-relaxed ${
                                 darkReader ? "text-[#A8C293]" : "text-[#606F49]"
                               }`}
                             >
                               {kt.definition ?? kt.sentence}
                             </p>
                           )}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -1730,6 +1779,273 @@ export function ModuleReaderClient({
           </div>
         </div>
       </div>
+
+      {/* PORTALED ANIMATED KEY-TERM DEFINITION & CONTEXT MODAL */}
+      {hydrated &&
+        termModalMounted &&
+        selectedTerm &&
+        termModalMeta &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pq-term-modal-title"
+            className="fixed inset-0 z-[120] flex items-end justify-center p-3 sm:items-center sm:p-6"
+          >
+            {/* Animated Scrim */}
+            <button
+              type="button"
+              aria-label="Close key term modal"
+              onClick={closeTermModal}
+              className={`pq-overlay-scrim fixed inset-0 bg-[#071808]/65 transition-opacity duration-220 ease-[var(--pq-ease-out)] cursor-default ${
+                termModalVisible ? "opacity-100" : "opacity-0"
+              }`}
+            />
+
+            {/* Animated Modal Card */}
+            <div
+              className={`pq-term-modal-panel relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border shadow-overlay transition-all duration-260 ease-[var(--pq-ease-spring)] ${
+                termModalVisible
+                  ? "translate-y-0 scale-100 opacity-100"
+                  : "translate-y-4 scale-[0.95] opacity-0"
+              } ${
+                darkReader
+                  ? "border-[#8BD97C]/30 bg-[#132616] text-[#ECF6E5]"
+                  : "border-[#b3cf99] bg-white text-[#0F2E12]"
+              }`}
+            >
+              {/* Top Decorative Botanical Accent Bar */}
+              <div className="h-1.5 w-full bg-gradient-to-r from-[#245A1F] via-[#59B04E] to-[#A9C78B]" />
+
+              <div className="p-5 sm:p-6">
+                {/* Header Row */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${
+                          darkReader
+                            ? "bg-[#204225] text-[#9BE086]"
+                            : "bg-[#EEF3E9] text-[#245A1F]"
+                        }`}
+                      >
+                        <BookMarked
+                          className="h-3.5 w-3.5"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                        <span>Key Term</span>
+                      </span>
+
+                      {termModalMeta.termSection && (
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                            darkReader
+                              ? "border-white/12 bg-[#1A331E] text-[#CFE1B9]"
+                              : "border-[#ddead1] bg-[#F8FAF6] text-[#4b6043]"
+                          }`}
+                        >
+                          Section {String(termModalMeta.termSectionIdx + 1).padStart(2, "0")}
+                          {termModalMeta.termSection.title
+                            ? ` · ${termModalMeta.termSection.title}`
+                            : ""}
+                        </span>
+                      )}
+                    </div>
+
+                    <AnimatedContentSwap
+                      swapKey={selectedTerm.normalized}
+                      direction="fade"
+                    >
+                      <h3
+                        id="pq-term-modal-title"
+                        className={`mt-3 break-words text-xl font-bold leading-snug sm:text-2xl ${
+                          darkReader ? "text-white" : "text-[#0F2E12]"
+                        }`}
+                      >
+                        {selectedTerm.term}
+                      </h3>
+                    </AnimatedContentSwap>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={closeTermModal}
+                    aria-label="Close definition modal"
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 cursor-pointer ${
+                      darkReader
+                        ? "border-white/12 bg-[#1B331F] text-[#CFE1B9] hover:bg-[#25452A] hover:text-white"
+                        : "border-[#c7ddb5] bg-[#F8FAF6] text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
+                    }`}
+                  >
+                    <X className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Body: Definition + Module Context */}
+                <AnimatedContentSwap
+                  swapKey={`${selectedTerm.normalized}-body`}
+                  direction="fade"
+                  className="mt-4 space-y-3.5"
+                >
+                  {/* Definition Box */}
+                  <div
+                    className={`rounded-2xl border p-4 ${
+                      darkReader
+                        ? "border-white/10 bg-[#1A311E]"
+                        : "border-[#ddead1] bg-[#F8FAF6]"
+                    }`}
+                  >
+                    <p
+                      className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
+                        darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
+                      }`}
+                    >
+                      Definition
+                    </p>
+                    <p
+                      className={`mt-1.5 text-sm leading-relaxed sm:text-[15px] ${
+                        darkReader ? "text-[#ECF6E5]" : "text-[#132A13]"
+                      }`}
+                    >
+                      {selectedTerm.definition ??
+                        selectedTerm.sentence ??
+                        "Key psychological concept highlighted in this module and included in your practice & flashcard pool."}
+                    </p>
+                  </div>
+
+                  {/* Module Context Box */}
+                  {(selectedTerm.sentence || termModalMeta.termSection) && (
+                    <div
+                      className={`rounded-2xl border p-4 ${
+                        darkReader
+                          ? "border-[#8BD97C]/20 bg-[#162B19]"
+                          : "border-[#c7ddb5] bg-[#EEF3E9]/70"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p
+                          className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
+                            darkReader ? "text-[#A9C78B]" : "text-[#3F7A2E]"
+                          }`}
+                        >
+                          In Module Context
+                        </p>
+                        {termModalMeta.termSectionIdx >= 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              closeTermModal();
+                              jumpToSection(termModalMeta.termSectionIdx);
+                            }}
+                            className={`inline-flex items-center gap-1 text-xs font-semibold hover:underline cursor-pointer ${
+                              darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
+                            }`}
+                          >
+                            <span>Jump to section</span>
+                            <ArrowRight
+                              className="h-3 w-3"
+                              strokeWidth={2.2}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedTerm.sentence ? (
+                        <p
+                          className={`mt-1.5 text-xs italic leading-relaxed sm:text-sm ${
+                            darkReader ? "text-[#CFE1B9]" : "text-[#2F3E2B]"
+                          }`}
+                        >
+                          &ldquo;{selectedTerm.sentence}&rdquo;
+                        </p>
+                      ) : (
+                        <p
+                          className={`mt-1.5 text-xs leading-relaxed sm:text-sm ${
+                            darkReader ? "text-[#CFE1B9]" : "text-[#2F3E2B]"
+                          }`}
+                        >
+                          Appears in{" "}
+                          <span className="font-semibold">
+                            {termModalMeta.termSection?.title ??
+                              `Section ${termModalMeta.termSectionIdx + 1}`}
+                          </span>{" "}
+                          of{" "}
+                          <span className="font-semibold">
+                            {effectiveModule.title}
+                          </span>
+                          .
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </AnimatedContentSwap>
+
+                {/* Modal Footer: Prev/Next Term + Review in Flashcards */}
+                <div
+                  className={`mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4 ${
+                    darkReader ? "border-white/10" : "border-[#EEF3E9]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {termModalMeta.prevTerm && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          termModalMeta.prevTerm &&
+                          handleTermSelect(
+                            termModalMeta.prevTerm.normalized,
+                            termModalMeta.prevTerm.term,
+                          )
+                        }
+                        className={`inline-flex h-9 items-center gap-1 rounded-xl border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                          darkReader
+                            ? "border-white/12 bg-[#1A311E] text-[#DCEBCA] hover:bg-[#244229]"
+                            : "border-[#ddead1] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
+                        }`}
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        <span>Prev term</span>
+                      </button>
+                    )}
+                    {termModalMeta.nextTerm && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          termModalMeta.nextTerm &&
+                          handleTermSelect(
+                            termModalMeta.nextTerm.normalized,
+                            termModalMeta.nextTerm.term,
+                          )
+                        }
+                        className={`inline-flex h-9 items-center gap-1 rounded-xl border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                          darkReader
+                            ? "border-white/12 bg-[#1A311E] text-[#DCEBCA] hover:bg-[#244229]"
+                            : "border-[#ddead1] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
+                        }`}
+                      >
+                        <span>Next term</span>
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+
+                  <Link
+                    href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
+                    onClick={closeTermModal}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E]"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>Study Flashcard</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

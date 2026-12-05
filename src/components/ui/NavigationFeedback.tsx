@@ -12,6 +12,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
 
 type FeedbackState = {
+  /** Optimistic pathname for immediate active-tab highlight (even on cached routes). */
+  optimisticPath: string | null;
+  /** Non-null ONLY when navigating to an unrendered route that actually needs to render. */
   pendingPath: string | null;
   workingLabel: string | null;
   doneLabel: string | null;
@@ -19,15 +22,34 @@ type FeedbackState = {
 };
 
 let currentState: FeedbackState = {
+  optimisticPath: null,
   pendingPath: null,
   workingLabel: null,
   doneLabel: null,
   active: false,
 };
 
+/**
+ * Tracks every route (`pathname + search`) that has already been rendered in this session.
+ * Navigating back to an already-rendered route skips all loading bars/spinners and uses
+ * ONLY the page reveal animation.
+ */
+const renderedRoutes = new Set<string>();
+
+function normalizeRouteKey(pathname: string, search = ""): string {
+  const cleanSearch = search.startsWith("?") ? search.slice(1) : search;
+  return cleanSearch ? `${pathname}?${cleanSearch}` : pathname;
+}
+
+export function isRouteAlreadyRendered(pathname: string, search = ""): boolean {
+  return renderedRoutes.has(normalizeRouteKey(pathname, search));
+}
+
 const listeners = new Set<() => void>();
+let workingDelayTimer: ReturnType<typeof setTimeout> | null = null;
 let workingClearTimer: ReturnType<typeof setTimeout> | null = null;
 let doneClearTimer: ReturnType<typeof setTimeout> | null = null;
+let navLoadingDelayTimer: ReturnType<typeof setTimeout> | null = null;
 let safetyNavTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit() {
@@ -46,6 +68,7 @@ function getFeedbackSnapshot(): FeedbackState {
 }
 
 const SERVER_SNAPSHOT: FeedbackState = {
+  optimisticPath: null,
   pendingPath: null,
   workingLabel: null,
   doneLabel: null,
@@ -66,45 +89,46 @@ function clearDomLoadingMarks() {
 }
 
 /**
- * Trigger an explicit working/loading status indicator for any client-side action,
- * filter update, section switch, format switch, or background conversion.
+ * Trigger a working/loading indicator ONLY for genuine async operations (uploads,
+ * conversions, server actions). Short/instant operations (< 150ms) auto-cancel
+ * before showing a spinner.
  */
-export function notifyWorking(label = "Working...", durationMs = 420) {
+export function notifyWorking(label = "Working...", durationMs = 0) {
   if (typeof window === "undefined") return;
+  if (workingDelayTimer) clearTimeout(workingDelayTimer);
   if (workingClearTimer) clearTimeout(workingClearTimer);
   if (doneClearTimer) clearTimeout(doneClearTimer);
 
-  currentState = {
-    ...currentState,
-    workingLabel: label,
-    doneLabel: null,
-    active: true,
-  };
-  emit();
+  // If durationMs > 0 and very brief, only show if still active after 140ms
+  workingDelayTimer = setTimeout(() => {
+    currentState = {
+      ...currentState,
+      workingLabel: label,
+      doneLabel: null,
+      active: true,
+    };
+    emit();
 
-  if (durationMs > 0) {
-    workingClearTimer = setTimeout(() => {
-      currentState = {
-        ...currentState,
-        workingLabel: null,
-        doneLabel: "Updated",
-        active: Boolean(currentState.pendingPath),
-      };
-      emit();
-
-      doneClearTimer = setTimeout(() => {
+    if (durationMs > 0) {
+      workingClearTimer = setTimeout(() => {
         currentState = {
           ...currentState,
+          workingLabel: null,
           doneLabel: null,
+          active: Boolean(currentState.pendingPath),
         };
         emit();
-      }, 650);
-    }, durationMs);
-  }
+      }, durationMs);
+    }
+  }, 130);
 }
 
 export function clearWorking(doneMessage?: string) {
   if (typeof window === "undefined") return;
+  if (workingDelayTimer) {
+    clearTimeout(workingDelayTimer);
+    workingDelayTimer = null;
+  }
   if (workingClearTimer) clearTimeout(workingClearTimer);
   if (doneClearTimer) clearTimeout(doneClearTimer);
 
@@ -127,14 +151,22 @@ export function clearWorking(doneMessage?: string) {
   }
 }
 
-export function setPendingNavigation(targetPath: string | null) {
+export function setPendingNavigation(
+  targetPath: string | null,
+  options?: { alreadyRendered?: boolean; anchor?: HTMLElement | null },
+) {
   if (typeof window === "undefined") return;
   if (safetyNavTimer) clearTimeout(safetyNavTimer);
+  if (navLoadingDelayTimer) {
+    clearTimeout(navLoadingDelayTimer);
+    navLoadingDelayTimer = null;
+  }
 
   if (!targetPath) {
     clearDomLoadingMarks();
     currentState = {
       ...currentState,
+      optimisticPath: null,
       pendingPath: null,
       active: Boolean(currentState.workingLabel),
     };
@@ -142,20 +174,55 @@ export function setPendingNavigation(targetPath: string | null) {
     return;
   }
 
+  const alreadyRendered =
+    options?.alreadyRendered ?? isRouteAlreadyRendered(targetPath);
+
+  // Always update optimisticPath immediately so active nav highlights glide right away
   currentState = {
     ...currentState,
-    pendingPath: targetPath,
-    workingLabel: currentState.workingLabel ?? "Opening page...",
+    optimisticPath: targetPath,
+    pendingPath: null,
     doneLabel: null,
-    active: true,
   };
   emit();
 
-  // Safety auto-reset so a cancelled or no-op navigation never gets stuck
+  // If the page has already been rendered in this session, DO NOT show any loading bar/spinner!
+  // Let the route switch cleanly using ONLY its reveal animation.
+  if (alreadyRendered) {
+    safetyNavTimer = setTimeout(() => {
+      currentState = {
+        ...currentState,
+        optimisticPath: null,
+      };
+      emit();
+    }, 1500);
+    return;
+  }
+
+  // Unrendered page: wait 140ms before showing loading UI so prefetched/cached pages
+  // that resolve immediately also skip loading animations and just play reveal!
+  const anchorEl = options?.anchor ?? null;
+  navLoadingDelayTimer = setTimeout(() => {
+    if (anchorEl && anchorEl.isConnected) {
+      clearDomLoadingMarks();
+      anchorEl.dataset.pqLoading = "true";
+    }
+    currentState = {
+      ...currentState,
+      optimisticPath: targetPath,
+      pendingPath: targetPath,
+      workingLabel: currentState.workingLabel ?? "Loading page...",
+      doneLabel: null,
+      active: true,
+    };
+    emit();
+  }, 140);
+
   safetyNavTimer = setTimeout(() => {
     clearDomLoadingMarks();
     currentState = {
       ...currentState,
+      optimisticPath: null,
       pendingPath: null,
       workingLabel: null,
       active: false,
@@ -165,9 +232,9 @@ export function setPendingNavigation(targetPath: string | null) {
 }
 
 /**
- * Hook returning the optimistic target pathname when a navigation link was just clicked,
- * falling back to the committed `pathname`. Lets navbars & left panels move their
- * active highlight immediately upon click!
+ * Hook returning:
+ * - `effectivePathname`: updates immediately on click so active nav highlights move right away.
+ * - `pendingPath`: non-null ONLY when an unrendered target page is actively loading/rendering.
  */
 export function useOptimisticPathname(committedPathname: string): {
   effectivePathname: string;
@@ -179,7 +246,7 @@ export function useOptimisticPathname(committedPathname: string): {
     getServerFeedbackSnapshot,
   );
   return {
-    effectivePathname: snap.pendingPath ?? committedPathname,
+    effectivePathname: snap.optimisticPath ?? committedPathname,
     pendingPath: snap.pendingPath,
   };
 }
@@ -187,16 +254,30 @@ export function useOptimisticPathname(committedPathname: string): {
 function RouteChangeListener() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const routeKey = `${pathname}?${searchParams?.toString() ?? ""}`;
+  const searchStr = searchParams?.toString() ?? "";
+  const routeKey = normalizeRouteKey(pathname, searchStr);
   const prevKeyRef = useRef<string>(routeKey);
 
   useEffect(() => {
+    // Record both exact route + base pathname as rendered in this session
+    renderedRoutes.add(routeKey);
+    renderedRoutes.add(pathname);
+
     if (prevKeyRef.current !== routeKey) {
       prevKeyRef.current = routeKey;
       clearDomLoadingMarks();
+      if (navLoadingDelayTimer) {
+        clearTimeout(navLoadingDelayTimer);
+        navLoadingDelayTimer = null;
+      }
       if (safetyNavTimer) clearTimeout(safetyNavTimer);
+      if (workingDelayTimer) {
+        clearTimeout(workingDelayTimer);
+        workingDelayTimer = null;
+      }
       if (workingClearTimer) clearTimeout(workingClearTimer);
       currentState = {
+        optimisticPath: null,
         pendingPath: null,
         workingLabel: null,
         doneLabel: null,
@@ -204,7 +285,7 @@ function RouteChangeListener() {
       };
       emit();
     }
-  }, [routeKey]);
+  }, [pathname, routeKey]);
 
   return null;
 }
@@ -225,7 +306,7 @@ export function GlobalNavigationFeedback() {
     const target = event.target as HTMLElement | null;
     if (!target) return;
 
-    // 1. Tactile click feedback on interactive buttons, tabs, options, menu items, summary
+    // 1. Subtle tactile click ring on interactive buttons/tabs/options (no loading spinner!)
     const interactiveEl = target.closest<HTMLElement>(
       'button:not(:disabled), [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], summary',
     );
@@ -235,21 +316,10 @@ export function GlobalNavigationFeedback() {
         if (interactiveEl.isConnected) {
           delete interactiveEl.dataset.pqClicked;
         }
-      }, 360);
-
-      // For option/tab/filter selections, surface subtle visual working feedback
-      const role = interactiveEl.getAttribute("role");
-      if (
-        role === "tab" ||
-        role === "option" ||
-        role === "menuitem" ||
-        interactiveEl.dataset.pqOption === "true"
-      ) {
-        notifyWorking("Applying...", 320);
-      }
+      }, 320);
     }
 
-    // 2. Internal `<a href="...">` / Next.js `<Link>` click -> immediate loading indicator
+    // 2. Internal `<a href="...">` / Next.js `<Link>` click
     const anchor = target.closest<HTMLAnchorElement>("a[href]");
     if (!anchor) return;
     if (anchor.target && anchor.target !== "_self") return;
@@ -260,18 +330,9 @@ export function GlobalNavigationFeedback() {
       !rawHref ||
       rawHref.startsWith("mailto:") ||
       rawHref.startsWith("tel:") ||
-      rawHref.startsWith("javascript:")
+      rawHref.startsWith("javascript:") ||
+      rawHref.startsWith("#")
     ) {
-      return;
-    }
-
-    // Same-page hash jump (`#section-...`) -> immediate tactile feedback + section highlight pulse
-    if (rawHref.startsWith("#")) {
-      anchor.dataset.pqClicked = "true";
-      window.setTimeout(() => {
-        if (anchor.isConnected) delete anchor.dataset.pqClicked;
-      }, 380);
-      notifyWorking("Jumping to section...", 340);
       return;
     }
 
@@ -279,24 +340,21 @@ export function GlobalNavigationFeedback() {
       const nextUrl = new URL(rawHref, window.location.href);
       if (nextUrl.origin !== window.location.origin) return;
 
-      const currentFull = `${window.location.pathname}${window.location.search}`;
-      const nextFull = `${nextUrl.pathname}${nextUrl.search}`;
+      const currentKey = normalizeRouteKey(
+        window.location.pathname,
+        window.location.search,
+      );
+      const nextKey = normalizeRouteKey(nextUrl.pathname, nextUrl.search);
 
-      if (nextFull === currentFull) {
-        if (nextUrl.hash && nextUrl.hash !== window.location.hash) {
-          notifyWorking("Jumping to section...", 320);
-        } else {
-          anchor.dataset.pqClicked = "true";
-          window.setTimeout(() => {
-            if (anchor.isConnected) delete anchor.dataset.pqClicked;
-          }, 320);
-        }
+      if (nextKey === currentKey) {
         return;
       }
 
-      clearDomLoadingMarks();
-      anchor.dataset.pqLoading = "true";
-      setPendingNavigation(nextUrl.pathname);
+      const alreadyRendered = renderedRoutes.has(nextKey);
+      setPendingNavigation(nextUrl.pathname, {
+        alreadyRendered,
+        anchor,
+      });
     } catch {
       // ignore malformed href
     }
@@ -307,15 +365,15 @@ export function GlobalNavigationFeedback() {
     return () => document.removeEventListener("click", handleGlobalClick, true);
   }, [handleGlobalClick]);
 
-  // Top progress bar lifecycle
+  // Top progress bar lifecycle — only runs when `snap.active` is true (genuine render/async work)
   useEffect(() => {
     if (snap.active) {
       const t0 = window.setTimeout(() => {
         setBarVisible(true);
-        setBarProgress(26);
+        setBarProgress(28);
       }, 0);
-      const t1 = window.setTimeout(() => setBarProgress(64), 140);
-      const t2 = window.setTimeout(() => setBarProgress(84), 420);
+      const t1 = window.setTimeout(() => setBarProgress(66), 140);
+      const t2 = window.setTimeout(() => setBarProgress(85), 420);
       return () => {
         window.clearTimeout(t0);
         window.clearTimeout(t1);
@@ -328,7 +386,7 @@ export function GlobalNavigationFeedback() {
       const tHide = window.setTimeout(() => {
         setBarVisible(false);
         setBarProgress(0);
-      }, 240);
+      }, 220);
       return () => {
         window.clearTimeout(tDone);
         window.clearTimeout(tHide);
@@ -344,7 +402,7 @@ export function GlobalNavigationFeedback() {
         <RouteChangeListener />
       </Suspense>
 
-      {/* Global Top Navigation & Action Progress Bar */}
+      {/* Global Top Progress Bar — ONLY shown when an unrendered page or async action is genuinely loading */}
       {barVisible && (
         <div
           aria-hidden="true"
@@ -357,7 +415,7 @@ export function GlobalNavigationFeedback() {
         </div>
       )}
 
-      {/* Compact Non-Blocking Working / Clicked Status Pill */}
+      {/* Compact Non-Blocking Working Status Pill — ONLY shown during real loading/conversion */}
       {pillText && (
         <div
           role="status"

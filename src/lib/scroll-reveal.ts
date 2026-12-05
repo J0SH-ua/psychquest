@@ -212,6 +212,17 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   let spySections: HTMLElement[] = [];
   let spyLinks: HTMLElement[] = [];
 
+  // Reset any preserved/cached DOM reveal nodes on fresh route entry so already-rendered
+  // pages smoothly play their staggered reveal animation without needing a loading state.
+  if (!reducedMotion) {
+    mainContent
+      .querySelectorAll<HTMLElement>('[data-sr-ready="true"]')
+      .forEach((el) => {
+        el.classList.remove("sr-visible");
+        delete el.dataset.srReady;
+      });
+  }
+
   const scanTargets = () => {
     syncHeaderHeight();
 

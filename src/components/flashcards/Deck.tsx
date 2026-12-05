@@ -11,10 +11,11 @@ import {
   LayoutGrid,
   Loader2,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { reviewFlashcard } from "@/actions/progress";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
-import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
+import { AnimatedContentSwap } from "@/components/ui/MotionPrimitives";
 import type { DeckCard } from "@/lib/flashcards/leitner";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
@@ -55,10 +56,17 @@ export function Deck({
   });
   const [reviewedCount, setReviewedCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [flipAnimating, setFlipAnimating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const card = queue[0] ?? null;
+
+  const triggerPhysicalFlip = useCallback(() => {
+    setFlipAnimating(true);
+    setFlipped((f) => !f);
+    window.setTimeout(() => setFlipAnimating(false), 620);
+  }, []);
 
   const handleReview = useCallback(
     (result: "know" | "learning") => {
@@ -112,7 +120,7 @@ export function Deck({
     [card, isPreviewMode, pending],
   );
 
-  // Keyboard shortcuts: Space flips, 1 = Still learning, 2 = I know this
+  // Keyboard shortcuts: Space flips physically, 1 = Still learning, 2 = I know this
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -125,7 +133,7 @@ export function Deck({
       if (!card) return;
       if (e.code === "Space") {
         e.preventDefault();
-        setFlipped((f) => !f);
+        triggerPhysicalFlip();
       } else if (e.key === "1") {
         handleReview("learning");
       } else if (e.key === "2") {
@@ -134,15 +142,15 @@ export function Deck({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [card, handleReview]);
+  }, [card, handleReview, triggerPhysicalFlip]);
 
   const frontImg = card ? moduleImageUrl(card.front_image_path) : null;
   const backImg = card ? moduleImageUrl(card.back_image_path) : null;
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip bg-[#0B220E] px-4 py-5 sm:px-6 sm:py-9 lg:px-8">
+    <div className="min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip bg-[#0B220E] px-4 pb-10 pt-5 sm:px-6 sm:py-9 lg:px-8">
       <div className="mx-auto max-w-xl space-y-4">
-        {/* TOP NAV STRIP (FlashCards.png) */}
+        {/* TOP NAV STRIP (Never snapped so user can always scroll freely to top header) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/practice"
@@ -162,7 +170,7 @@ export function Deck({
           </span>
         </div>
 
-        {/* DECK HEADER CARD (FlashCards.png white header card) */}
+        {/* DECK HEADER CARD */}
         <div className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -176,7 +184,7 @@ export function Deck({
               )}
             </div>
 
-            <p className="shrink-0 text-xs font-medium text-[#606F49] sm:text-sm">
+            <p className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49] sm:text-sm">
               {reviewedCount} reviewed · {queue.length} in queue
             </p>
           </div>
@@ -216,7 +224,7 @@ export function Deck({
           </div>
         )}
 
-        {/* MAIN FLIP CARD OR COMPLETION STATE */}
+        {/* MAIN 3D PHYSICAL FLIP CARD OR COMPLETION STATE */}
         {!card ? (
           <div className="rounded-3xl border border-[#ddead1] bg-white p-8 text-center shadow-card">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEF3E9] text-[#245A1F]">
@@ -253,39 +261,44 @@ export function Deck({
             </div>
           </div>
         ) : (
-          <>
-            <AnimatedContentSwap
-              swapKey={card.key}
-              direction="forward"
-            >
-              <button
-                type="button"
-                onClick={() => setFlipped((f) => !f)}
-                aria-label={flipped ? "Flip card to front" : "Flip card to back"}
-                className="flex min-h-[320px] w-full flex-col items-center justify-center rounded-3xl border border-[#95bb72]/60 p-6 text-center shadow-card transition-all duration-260 ease-[var(--pq-ease-out)] active:scale-[0.99] sm:min-h-[370px] sm:p-10 cursor-pointer"
-                style={{
-                  background: flipped
-                    ? "linear-gradient(155deg, #F6FAF2 0%, #DCEBCA 100%)"
-                    : "linear-gradient(155deg, #DCEBCA 0%, #A9C78B 100%)",
-                }}
-              >
-                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
-                  {flipped ? "BACK OF CARD" : "FRONT OF CARD"}
-                </span>
-
-                <AnimatedContentSwap
-                  swapKey={flipped ? "back" : "front"}
-                  direction="fade"
-                  className="mt-4 max-w-md"
+          <div className="pq-section-snap space-y-4">
+            <AnimatedContentSwap swapKey={card.key} direction="forward">
+              <div className="pq-flip-stage">
+                <button
+                  type="button"
+                  onClick={triggerPhysicalFlip}
+                  aria-pressed={flipped}
+                  aria-label={
+                    flipped ? "Flip card back to front" : "Flip card to reveal answer"
+                  }
+                  data-flipped={flipped ? "true" : "false"}
+                  data-flipping={flipAnimating ? "true" : "false"}
+                  className="pq-flip-card-inner w-full cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] rounded-3xl"
                 >
-                  {!flipped ? (
-                    <>
-                      <BlurText
-                        as="p"
-                        text={card.front}
-                        triggerKey={`${card.key}:front`}
-                        className="text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl"
-                      />
+                  {/* FRONT PHYSICAL FACE */}
+                  <div
+                    aria-hidden={flipped}
+                    className="pq-flip-card-face pq-flip-card-front flex min-h-[320px] w-full flex-col items-center justify-between rounded-3xl border border-[#95bb72]/75 p-6 shadow-card sm:min-h-[370px] sm:p-10"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
+                      <span>FRONT OF CARD</span>
+                      {card.box ? (
+                        <span className="rounded-full bg-[#0F2E12]/12 px-2.5 py-0.5 text-[10.5px] font-semibold tracking-normal text-[#0F2E12]">
+                          Box {card.box}
+                        </span>
+                      ) : (
+                        <Sparkles
+                          className="h-3.5 w-3.5 text-[#245A1F]"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    <div className="my-auto max-w-md py-4">
+                      <p className="break-words text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl">
+                        {card.front}
+                      </p>
                       {frontImg && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -295,18 +308,31 @@ export function Deck({
                           className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
                         />
                       )}
-                    </>
-                  ) : (
-                    <>
-                      <BlurText
-                        as="p"
-                        text={
-                          card.back || "Review this term in its module context."
-                        }
-                        triggerKey={`${card.key}:back`}
-                        staggerMs={18}
-                        className="text-base font-semibold leading-relaxed text-[#0F2E12] sm:text-xl"
-                      />
+                    </div>
+
+                    <span className="text-xs font-medium text-[#2F4B28] sm:text-sm">
+                      Tap to flip card
+                    </span>
+                  </div>
+
+                  {/* BACK PHYSICAL FACE */}
+                  <div
+                    aria-hidden={!flipped}
+                    className="pq-flip-card-face pq-flip-card-back flex min-h-[320px] w-full flex-col items-center justify-between rounded-3xl border border-[#b3cf99] p-6 shadow-card sm:min-h-[370px] sm:p-10"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245A1F] sm:text-xs">
+                      <span>BACK OF CARD · DEFINITION</span>
+                      {card.box ? (
+                        <span className="rounded-full bg-[#245A1F]/12 px-2.5 py-0.5 text-[10.5px] font-semibold tracking-normal text-[#245A1F]">
+                          Box {card.box}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="my-auto max-w-md py-4">
+                      <p className="break-words text-base font-semibold leading-relaxed text-[#0F2E12] sm:text-xl">
+                        {card.back || "Review this term in its module context."}
+                      </p>
                       {backImg && (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -316,18 +342,17 @@ export function Deck({
                           className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
                         />
                       )}
-                    </>
-                  )}
-                </AnimatedContentSwap>
+                    </div>
 
-                <span className="mt-6 text-xs font-medium text-[#3B5233] sm:text-sm">
-                  {flipped ? "Tap to flip back" : "Tap to flip"}
-                  {card.box ? ` · Box ${card.box}` : ""}
-                </span>
-              </button>
+                    <span className="text-xs font-medium text-[#3B5233] sm:text-sm">
+                      Tap to flip back
+                    </span>
+                  </div>
+                </button>
+              </div>
             </AnimatedContentSwap>
 
-            {/* DUAL ACTION ROW: "Still learning" | "I know this" (FlashCards.png) */}
+            {/* DUAL ACTION ROW: "Still learning" | "I know this" */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
@@ -357,7 +382,7 @@ export function Deck({
                 <span>I know this</span>
               </button>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

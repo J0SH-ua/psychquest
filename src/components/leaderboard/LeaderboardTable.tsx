@@ -53,15 +53,24 @@ export function LeaderboardTable({
       </div>
 
       {rows.length === 0 ? (
-        <div className="px-4 py-8 text-center text-xs text-[#606F49] sm:text-sm">
-          No timed challenge scores posted yet this week. Be the first on the board.
+        <div className="px-5 py-8 text-center">
+          <span className="pq-lb-idle-trophy mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] text-[#245A1F]">
+            <Trophy className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+          </span>
+          <p className="mt-3 text-sm font-bold text-[#0F2E12]">
+            The weekly podium is open
+          </p>
+          <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-[#606F49]">
+            No timed challenge scores posted yet this week. Complete a run to claim #1.
+          </p>
         </div>
       ) : (
         <ul className="divide-y divide-[#EEF3E9]">
-          {rows.map((row) => (
+          {rows.map((row, idx) => (
             <li
               key={`${row.rank}-${row.user_id}`}
-              className={`flex items-center justify-between gap-2.5 px-4 py-3 text-sm transition-colors sm:gap-4 sm:px-5 ${
+              style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
+              className={`pq-lb-row flex items-center justify-between gap-2.5 px-4 py-3 text-sm transition-colors sm:gap-4 sm:px-5 ${
                 row.is_me
                   ? "bg-[#EEF3E9]/80 font-semibold text-[#0F2E12]"
                   : "hover:bg-[#F8FAF6]"
