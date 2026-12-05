@@ -47,7 +47,7 @@ import {
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
 import {
   ModuleDeleteProgress,
-  waitForModuleDeleteAnimation,
+  waitForModuleDeleteCompletion,
 } from "@/components/admin/ModuleDeleteProgress";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import {
@@ -924,6 +924,8 @@ export function AdminTrashClient({
     text: string;
   } | null>(null);
   const [deletingModuleId, setDeletingModuleId] = useState<string | null>(null);
+  const [completedDeleteModuleId, setCompletedDeleteModuleId] =
+    useState<string | null>(null);
 
   if (prevModulesProp !== modules) {
     setPrevModulesProp(modules);
@@ -937,11 +939,13 @@ export function AdminTrashClient({
   function handlePurgeModule(module: { id: string; title: string }) {
     setStatusMsg(null);
     setDeletingModuleId(module.id);
+    setCompletedDeleteModuleId(null);
 
     startTransition(async () => {
       try {
         if (isPreviewMode) {
-          await waitForModuleDeleteAnimation();
+          setCompletedDeleteModuleId(module.id);
+          await waitForModuleDeleteCompletion();
           purgePreviewCatalogModule(module.id);
           setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
           invalidateRenderedRoutes();
@@ -949,15 +953,14 @@ export function AdminTrashClient({
           return;
         }
 
-        const [res] = await Promise.all([
-          purgeModule(module.id),
-          waitForModuleDeleteAnimation(),
-        ]);
+        const res = await purgeModule(module.id);
         if (!res.ok) {
           setStatusMsg({ kind: "error", text: res.message });
           return;
         }
 
+        setCompletedDeleteModuleId(module.id);
+        await waitForModuleDeleteCompletion();
         setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
         invalidateRenderedRoutes();
         setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
@@ -969,6 +972,7 @@ export function AdminTrashClient({
         });
       } finally {
         setDeletingModuleId(null);
+        setCompletedDeleteModuleId(null);
       }
     });
   }
@@ -1026,6 +1030,7 @@ export function AdminTrashClient({
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
                   {localModules.map((m) => {
                     const isDeleting = deletingModuleId === m.id;
+                    const isDeleteComplete = completedDeleteModuleId === m.id;
                     return (
                       <li
                         key={m.id}
@@ -1087,7 +1092,10 @@ export function AdminTrashClient({
                           </button>
                         </div>
                         {isDeleting && (
-                          <ModuleDeleteProgress label="Deleting module forever…" />
+                          <ModuleDeleteProgress
+                            label="Deleting module forever…"
+                            complete={isDeleteComplete}
+                          />
                         )}
                       </li>
                     );
