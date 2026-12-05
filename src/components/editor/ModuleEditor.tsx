@@ -26,6 +26,8 @@ import {
   ListOrdered,
   Loader2,
   Lock,
+  Maximize2,
+  Minimize2,
   Plus,
   Quote,
   Trash2,
@@ -889,6 +891,8 @@ export function ModuleEditor({
 }: Props) {
   const router = useRouter();
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const editorRootRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [moduleStatus, setModuleStatus] = useState<"draft" | "published">(
@@ -953,6 +957,14 @@ export function ModuleEditor({
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
     parseInitialSections(initialDoc),
   );
+
+  useEffect(() => {
+    const updateFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === editorRootRef.current);
+    };
+    document.addEventListener("fullscreenchange", updateFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreenState);
+  }, []);
 
   // Claim concurrency edit lock on open, heartbeat every 30s, release on unload
   useEffect(() => {
@@ -1216,10 +1228,21 @@ export function ModuleEditor({
     ]);
   }
 
+  async function toggleEditorFullscreen() {
+    const root = editorRootRef.current;
+    if (!root) return;
+    try {
+      if (document.fullscreenElement === root) await document.exitFullscreen();
+      else await root.requestFullscreen();
+    } catch {
+      setFeedback({ kind: "error", text: "Fullscreen is not available in this browser." });
+    }
+  }
+
   const coverUrl = moduleImageUrl(coverPath);
 
   return (
-    <div className="space-y-5">
+    <div ref={editorRootRef} className="pq-editor-fullscreen-root space-y-5">
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
       <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <Link
@@ -1237,8 +1260,23 @@ export function ModuleEditor({
           Write once. Use the same content in Study, Practice and Challenge.
         </p>
 
-        {/* Action Buttons: Preview | Save as draft | Publish changes */}
+        {/* Action Buttons: Fullscreen | Preview | Save as draft | Publish changes */}
         <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => void toggleEditorFullscreen()}
+            aria-label={isFullscreen ? "Exit fullscreen editor" : "Open module editor fullscreen"}
+            title={isFullscreen ? "Exit fullscreen" : "Fullscreen editor"}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            )}
+            <span>{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</span>
+          </button>
+
           <Link
             href={`/admin/modules/${moduleId}/preview`}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-4 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm"
@@ -1733,7 +1771,7 @@ export function ModuleEditor({
             <input
               type="text"
               disabled={!lock.held}
-              placeholder="PsychQuest Team"
+              placeholder="PSY E4 Team"
               value={authorsInput}
               onChange={(e) => {
                 setAuthorsInput(e.target.value);

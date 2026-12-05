@@ -44,7 +44,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
               <div className="mt-1.5 flex items-center gap-2.5 sm:mt-2">
                 <PsychQuestLogoMark size="sm" />
                 <p className="pq-heading text-xl font-bold text-white sm:text-2xl">
-                  PsychQuest Administration
+                  PSY E4 Administration
                 </p>
               </div>
               <p className="mt-1 text-xs text-[#CFE1B9]/85 sm:text-sm">

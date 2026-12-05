@@ -106,7 +106,7 @@ async function StudyLibraryBody({
         </div>
       </section>
 
-      {/* ELEVATED ROUNDED SHEET - Matches PsychQuest Dashboard & Auth Shell */}
+      {/* ELEVATED ROUNDED SHEET - Matches PSY E4 Dashboard & Auth Shell */}
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:px-6 lg:px-8">
         <div className="min-w-0 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-white px-4 pb-10 pt-5 shadow-sheet sm:rounded-3xl sm:border sm:p-8 sm:shadow-card">
           <StudyLibraryClient data={data} initialFilters={initialFilters} />

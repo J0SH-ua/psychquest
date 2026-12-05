@@ -691,7 +691,7 @@ textarea,
 }
 
 /* ==========================================================================
-   PsychQuest Cohesive Motion System
+   PSY E4 Cohesive Motion System
    (Inspired by logosystem.co, reactbits.dev, and purposeful UI motion principles)
    ========================================================================== */
 :root {
@@ -830,6 +830,32 @@ textarea,
 
 .pq-logo-reveal {
   animation: pqLogoReveal 640ms var(--pq-ease-spring) both;
+}
+
+@keyframes pqAuthBrandMarkIn {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(-8px, 10px, 0) scale(0.72) rotate(-8deg);
+  }
+  68% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(1px, -1px, 0) scale(1.07) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0);
+  }
+}
+
+.pq-auth-brand-mark {
+  animation: pqAuthBrandMarkIn 720ms var(--pq-ease-spring) 40ms both;
+}
+
+.pq-auth-brand-name .pq-blur-word {
+  animation-duration: 520ms;
 }
 
 .pq-logo-loop {
@@ -1233,7 +1259,7 @@ textarea,
     forwards;
 }
 
-/* Always preserve the crisp white rounded-square background of the PsychQuest logo */
+/* Always preserve the crisp white rounded-square background of the PSY E4 logo */
 [data-pq-logo-bg="true"] {
   fill: #ffffff !important;
 }
@@ -1289,7 +1315,7 @@ button[data-pq-loading="true"]:not(:has(.animate-spin))::after {
 }
 
 /* ==========================================================================
-   Post-Login Logo Gate Pre-Paint Stage & Main-Nav Click-Ring Suppression
+   Post-Login Logo Gate Pre-Paint Stage
    ========================================================================== */
 html[data-pq-logo-gate="1"] {
   overflow: hidden;
@@ -1317,23 +1343,6 @@ html.dark .pq-login-gate-backdrop {
     #0b170d 64%,
     #060e07 100%
   );
-}
-
-/* Remove border-box click/focus indicator inside main top & bottom navigation */
-[data-pq-header] a,
-[data-pq-header] button,
-.pq-mobile-bottom-nav a,
-.pq-mobile-bottom-nav button {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-[data-pq-header] [data-pq-clicked="true"],
-[data-pq-header] [data-pq-loading="true"],
-.pq-mobile-bottom-nav [data-pq-clicked="true"],
-.pq-mobile-bottom-nav [data-pq-loading="true"] {
-  animation: none !important;
-  box-shadow: none !important;
 }
 
 /* Light active nav highlight + high-contrast dark text & icon colors (both themes) */
@@ -1874,3 +1883,53 @@ html.dark .pq-flip-card-face span {
   }
 }
 
+
+/* Fullscreen reader and authoring workspaces */
+.pq-reader-surface:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  flex-direction: column;
+  overflow: auto;
+  margin: 0;
+  border-radius: 0;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  background: #ffffff;
+}
+
+.pq-reader-surface:fullscreen [data-pq-reader-body] {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.pq-reader-surface:fullscreen .pq-reader-frame-wrapper {
+  height: min(72dvh, 1000px);
+  min-height: 55dvh;
+}
+
+html.dark .pq-reader-surface:fullscreen {
+  background: #142517;
+  color: #e6f2dc;
+}
+
+.pq-editor-fullscreen-root:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  background: #f3f6f0;
+}
+
+html.dark .pq-editor-fullscreen-root:fullscreen {
+  background: #0d1a0f;
+}

@@ -340,7 +340,7 @@ export function AccountClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `psychquest-${effectiveProfile.username}-backup.json`;
+    a.download = `psy-e4-${effectiveProfile.username}-backup.json`;
     a.click();
     URL.revokeObjectURL(url);
     setDataNotice("Backup JSON downloaded.");

@@ -35,6 +35,13 @@ let currentState: FeedbackState = {
  * ONLY the page reveal animation.
  */
 const renderedRoutes = new Set<string>();
+const renderedRouteListeners = new Set<() => void>();
+let renderedRouteRevision = 0;
+
+function notifyRenderedRoutesChanged() {
+  renderedRouteRevision += 1;
+  renderedRouteListeners.forEach((listener) => listener());
+}
 
 function normalizeRouteKey(pathname: string, search = ""): string {
   const cleanSearch = search.startsWith("?") ? search.slice(1) : search;
@@ -45,13 +52,41 @@ export function isRouteAlreadyRendered(pathname: string, search = ""): boolean {
   return renderedRoutes.has(normalizeRouteKey(pathname, search));
 }
 
+function markRouteRendered(pathname: string, search = "") {
+  const sizeBefore = renderedRoutes.size;
+  const routeKey = normalizeRouteKey(pathname, search);
+  renderedRoutes.add(routeKey);
+  if (!search) renderedRoutes.add(pathname);
+  if (renderedRoutes.size !== sizeBefore) notifyRenderedRoutesChanged();
+}
+
+function hasRouteSkeleton(routeKey: string) {
+  if (typeof document === "undefined") return false;
+  return Array.from(document.querySelectorAll<HTMLElement>("[data-pq-route-skeleton]")).some(
+    (element) => element.dataset.pqRouteSkeleton === routeKey,
+  );
+}
+
 /**
  * Call whenever content (modules, assessments, settings) is created, updated, or deleted
  * so subsequent navigations fetch freshly updated server data.
  */
 export function invalidateRenderedRoutes() {
+  if (renderedRoutes.size === 0) return;
   renderedRoutes.clear();
+  notifyRenderedRoutesChanged();
 }
+
+function subscribeRenderedRoutes(listener: () => void) {
+  renderedRouteListeners.add(listener);
+  return () => renderedRouteListeners.delete(listener);
+}
+
+function getRenderedRouteRevision() {
+  return renderedRouteRevision;
+}
+
+const SERVER_RENDERED_ROUTE_REVISION = 0;
 
 const listeners = new Set<() => void>();
 let workingDelayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -270,9 +305,8 @@ function RouteChangeListener() {
   const prevKeyRef = useRef<string>(routeKey);
 
   useEffect(() => {
-    // Record both exact route + base pathname as rendered in this session
-    renderedRoutes.add(routeKey);
-    renderedRoutes.add(pathname);
+    // A route is not considered rendered while its route-level skeleton is visible.
+    if (!hasRouteSkeleton(routeKey)) markRouteRendered(pathname, searchStr);
 
     if (prevKeyRef.current !== routeKey) {
       prevKeyRef.current = routeKey;
@@ -296,9 +330,61 @@ function RouteChangeListener() {
       };
       emit();
     }
-  }, [pathname, routeKey]);
+  }, [pathname, routeKey, searchStr]);
 
   return null;
+}
+
+function RouteSkeletonGateContent({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
+  const search = searchParams?.toString() ?? "";
+
+  useSyncExternalStore(
+    subscribeRenderedRoutes,
+    getRenderedRouteRevision,
+    () => SERVER_RENDERED_ROUTE_REVISION,
+  );
+
+  const routeKey = normalizeRouteKey(pathname, search);
+  useEffect(() => {
+    return () => {
+      queueMicrotask(() => {
+        if (typeof window === "undefined") return;
+        const currentKey = normalizeRouteKey(window.location.pathname, window.location.search);
+        if (currentKey === routeKey && !hasRouteSkeleton(routeKey)) {
+          markRouteRendered(pathname, search);
+        }
+      });
+    };
+  }, [pathname, routeKey, search]);
+
+  if (isRouteAlreadyRendered(pathname, search)) return null;
+  return (
+    <div data-pq-route-skeleton={routeKey} style={{ display: "contents" }}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Suppresses loading UI for route views the client has already displayed. Query-string
+ * variants are tracked independently so changed filters still get a genuine load state.
+ */
+export function RouteSkeletonGate({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={children}>
+      <RouteSkeletonGateContent>{children}</RouteSkeletonGateContent>
+    </Suspense>
+  );
 }
 
 export function GlobalNavigationFeedback() {
@@ -319,12 +405,9 @@ export function GlobalNavigationFeedback() {
 
     // 1. Subtle tactile click ring on interactive buttons/tabs/options — NEVER inside main nav
     const interactiveEl = target.closest<HTMLElement>(
-      'button:not(:disabled), [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], summary',
+      'a[href], button:not(:disabled), [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], summary',
     );
-    if (
-      interactiveEl &&
-      !interactiveEl.closest("[data-pq-header], .pq-mobile-bottom-nav")
-    ) {
+    if (interactiveEl) {
       interactiveEl.dataset.pqClicked = "true";
       window.setTimeout(() => {
         if (interactiveEl.isConnected) {

@@ -1,4 +1,4 @@
-# PsychQuest — Setup (Supabase, Netlify, GitHub)
+# PSY E4 — Setup (Supabase, Netlify, GitHub)
 
 Do these once, in order. Everything is on free plans. Sign-in is **email + password only** (no Google or other OAuth). Steps marked **(dashboard)** happen in your browser.
 

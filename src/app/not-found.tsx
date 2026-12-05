@@ -12,7 +12,7 @@ export default function NotFound() {
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block text-[13.5px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
-                PSYCHQUEST
+                PSY E4
               </span>
               <span className="mt-0.5 block text-[8px] font-medium uppercase leading-tight tracking-[0.02em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
                 College of Arts &amp; Sciences

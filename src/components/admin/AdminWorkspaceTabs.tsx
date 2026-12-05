@@ -59,7 +59,7 @@ export function AdminWorkspaceTabs({
             </button>
 
             <Link
-              href="/admin/modules/new?mode=blank"
+              href="/admin/modules/new?mode=upload"
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />

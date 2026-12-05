@@ -638,7 +638,7 @@ export async function loadAccountPageData(
     return {
       isPreviewMode: true,
       profile: viewer.profile,
-      email: "asantos@psychquest.edu.ph",
+      email: "asantos@psy-e4.example",
       finishedModulesCount: 1,
       quizzesCount: 1,
       bestChallengePoints: 485,

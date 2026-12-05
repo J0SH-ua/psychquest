@@ -246,7 +246,7 @@ export function LoginForm({
       </form>
 
       <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs text-[#606F49] sm:text-sm">
-        New to PsychQuest?{" "}
+        New to PSY E4?{" "}
         <Link
           href={signupHref}
           className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"

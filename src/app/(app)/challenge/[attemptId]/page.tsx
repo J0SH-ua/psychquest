@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { QuizPlayHost } from "@/components/quiz/QuizPlayer";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { RouteSkeletonGate } from "@/components/ui/NavigationFeedback";
 import { loadQuizPlayData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -40,12 +41,14 @@ export default function ChallengeAttemptPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
-          <CompactStatusSkeleton
-            label="Starting Timed Challenge"
-            sublabel="Synchronizing timer and topic questions"
-          />
-        </div>
+        <RouteSkeletonGate>
+          <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
+            <CompactStatusSkeleton
+              label="Starting Timed Challenge"
+              sublabel="Synchronizing timer and topic questions"
+            />
+          </div>
+        </RouteSkeletonGate>
       }
     >
       <ChallengeAttemptContent params={params} />

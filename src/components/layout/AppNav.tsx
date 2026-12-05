@@ -158,7 +158,7 @@ function AppNavInner({
         className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
         <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3.5 py-1.5 sm:gap-4 sm:px-6 md:h-16 md:py-0 lg:px-8">
-          {/* Brand Identity: Official PsychQuest Logo + PSYCHQUEST (safe mobile truncation so text never collides with icons) */}
+          {/* Brand Identity: Official logo + PSY E4 name (safe mobile truncation prevents collisions) */}
           <Link
             href={profile ? "/" : "/login"}
             className="group flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl outline-none focus:outline-none focus-visible:outline-none sm:gap-2.5"
@@ -166,7 +166,7 @@ function AppNavInner({
             <PsychQuestLogoMark size="sm" priority />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[14px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
-                PSYCHQUEST
+                PSY E4
               </span>
               <span className="mt-0.5 hidden min-[400px]:block truncate text-[8.5px] font-medium uppercase leading-tight tracking-[0.05em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
                 College of Arts &amp; Sciences

@@ -8,7 +8,7 @@ import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 
 /**
  * Flat, modern UI preview compositions powered strictly by `lucide-react` icons
- * + official PsychQuest logo mark (zero embossed seals, zero custom icon SVGs)
+ * + official PSY E4 logo mark (zero embossed seals, zero custom icon SVGs)
  * and wired with Pattern 5 - Zoom on Scroll (`data-sr-zoom`) inside clipped frames.
  */
 
@@ -23,7 +23,7 @@ export function HeroCrestMedallion() {
       >
         <PsychQuestLogoMark size="md" mode="reveal" />
         <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#CFE1B9]">
-          PSYCHQUEST
+          PSY E4
         </span>
       </div>
     </div>

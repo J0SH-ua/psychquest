@@ -352,7 +352,7 @@ export function AdminModulesClient({
               Create a new module from scratch to add sections and key terms.
             </p>
             <Link
-              href="/admin/modules/new?mode=blank"
+              href="/admin/modules/new?mode=upload"
               className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]"
             >
               <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />

@@ -11,7 +11,7 @@ export type SubRouteLink = {
 };
 
 export function InDevelopment({
-  sectionLabel = "PsychQuest Portal",
+  sectionLabel = "PSY E4 Portal",
   pageTitle,
   routeBadge,
   subRoutes = [],
@@ -122,7 +122,7 @@ export function InDevelopment({
                 {pageTitle}
               </p>
               <p className="mt-1 text-xs text-[#CFE1B9]/85 sm:text-sm">
-                PsychQuest Academic Study Environment
+                PSY E4 Academic Study Environment
               </p>
             </div>
             {routeBadge && (

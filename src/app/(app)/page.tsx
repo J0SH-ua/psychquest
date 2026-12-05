@@ -188,7 +188,7 @@ async function DashboardContent() {
 
               <div className="space-y-2">
                 <h2 className="text-xl font-bold text-[#0F2E12] sm:text-2xl">
-                  {primaryReading ? primaryReading.title : "PsychQuest Study Hub"}
+                  {primaryReading ? primaryReading.title : "PSY E4 Study Hub"}
                 </h2>
 
                 <p className="max-w-xl text-xs leading-relaxed text-[#606F49] sm:text-sm">

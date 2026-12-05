@@ -14,15 +14,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "PsychQuest · College of Arts & Sciences",
-    template: "%s · PsychQuest",
+    default: "PSY E4 · College of Arts & Sciences",
+    template: "%s · PSY E4",
   },
   description:
     "Mobile-first academic psychology study portal with interactive modules, Leitner spaced-repetition flashcards, weak-spot practice, and weekly timed challenges.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "PsychQuest",
+    title: "PSY E4",
   },
   icons: {
     icon: [

@@ -3,6 +3,7 @@ import mammoth from "mammoth";
 import { generateJSON } from "@tiptap/html";
 import { moduleExtensions } from "@/components/editor/extensions";
 import { compressAndUpload } from "@/lib/images/compress";
+import { createClient } from "@/lib/supabase/client";
 import { extractBoldTerms } from "./extract-terms";
 import { sanitizeDoc, type BlockNode, type DocNode } from "./schema";
 import { splitSections } from "./split-sections";
@@ -53,64 +54,78 @@ function stripUnsupported(json: unknown): unknown {
  */
 export async function importDocx(file: File): Promise<DocxImportResult> {
   if (!/\.docx$/i.test(file.name)) throw new Error("Please choose a .docx file.");
-  if (file.size > MAX_DOCX_BYTES) throw new Error("Word files must be 20 MB or smaller.");
+  if (file.size > MAX_DOCX_BYTES) throw new Error("Word files must be 30 MB or smaller.");
 
   const moduleId = crypto.randomUUID();
   const warnings: string[] = [];
   let images = 0;
   let missingAlt = 0;
+  const uploadedImagePaths: string[] = [];
 
-  const arrayBuffer = await file.arrayBuffer();
-  const result = await mammoth.convertToHtml(
-    { arrayBuffer },
-    {
-      convertImage: mammoth.images.imgElement(async (image) => {
-        const base64 = await image.read("base64");
-        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        const blob = new Blob([bytes], { type: image.contentType });
-        try {
-          const uploaded = await compressAndUpload(blob, "module", moduleId);
-          images++;
-          const alt = (image as unknown as { altText?: string }).altText?.trim();
-          if (!alt) missingAlt++;
-          return {
-            src: uploaded.publicUrl,
-            "data-path": uploaded.path,
-            alt: alt || "Imported image (add a description)",
-            width: String(uploaded.width),
-            height: String(uploaded.height),
-          } as unknown as { src: string };
-        } catch {
-          // Preserve inline data URL for Original Format preview & local preview mode
-          const alt = (image as unknown as { altText?: string }).altText?.trim();
-          return {
-            src: `data:${image.contentType};base64,${base64}`,
-            alt: alt || "Imported document figure",
-          } as unknown as { src: string };
-        }
-      }),
-    },
-  );
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.convertToHtml(
+      { arrayBuffer },
+      {
+        convertImage: mammoth.images.imgElement(async (image) => {
+          const base64 = await image.read("base64");
+          const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+          const blob = new Blob([bytes], { type: image.contentType });
+          try {
+            const uploaded = await compressAndUpload(blob, "module", moduleId);
+            images++;
+            uploadedImagePaths.push(uploaded.path);
+            const alt = (image as unknown as { altText?: string }).altText?.trim();
+            if (!alt) missingAlt++;
+            return {
+              src: uploaded.publicUrl,
+              "data-path": uploaded.path,
+              alt: alt || "Imported image (add a description)",
+              width: String(uploaded.width),
+              height: String(uploaded.height),
+            } as unknown as { src: string };
+          } catch {
+            // Keep figures in the retained source view even if image upload fails.
+            warnings.push("Some images could not be added to web format; they remain in the original document view.");
+            const alt = (image as unknown as { altText?: string }).altText?.trim();
+            return {
+              src: `data:${image.contentType};base64,${base64}`,
+              alt: alt || "Imported document figure",
+            } as unknown as { src: string };
+          }
+        }),
+      },
+    );
 
-  for (const m of result.messages) warnings.push(m.message);
-  if (/<table/i.test(result.value)) warnings.push("Tables were flattened to plain paragraphs.");
-  if (missingAlt) warnings.push(`${missingAlt} image(s) have no alt text; please describe them before publishing.`);
+    for (const m of result.messages) warnings.push(m.message);
+    if (/<table/i.test(result.value)) warnings.push("Tables were flattened to plain paragraphs.");
+    if (missingAlt) warnings.push(`${missingAlt} image(s) have no alt text; please describe them before publishing.`);
 
-  // Keep a clean copy of the raw Mammoth HTML (including data-URL figures & tables) for Original Format projection,
-  // while stripping un-uploaded data URLs before TipTap schema validation when required.
-  const originalHtml = result.value.replace(/<img[^>]*src=""[^>]*>/g, "");
-  const tiptapHtml = originalHtml.replace(/<img[^>]*src="data:[^"]*"[^>]*>/g, "");
-  const json = stripUnsupported(generateJSON(tiptapHtml, moduleExtensions()));
-  const doc = promoteHeadings(sanitizeDoc(json, { profile: "module", moduleId }));
+    // Keep a clean copy of the raw Mammoth HTML (including data-URL figures & tables) for Original Format projection,
+    // while stripping un-uploaded data URLs before TipTap schema validation when required.
+    const originalHtml = result.value.replace(/<img[^>]*src=""[^>]*>/g, "");
+    const tiptapHtml = originalHtml.replace(/<img[^>]*src="data:[^"]*"[^>]*>/g, "");
+    const json = stripUnsupported(generateJSON(tiptapHtml, moduleExtensions()));
+    const doc = promoteHeadings(sanitizeDoc(json, { profile: "module", moduleId }));
 
-  const sections = splitSections(doc);
-  const terms = extractBoldTerms(sections);
-  return {
-    moduleId,
-    title: file.name.replace(/\.docx$/i, "").slice(0, 160) || "Untitled module",
-    doc,
-    originalHtml,
-    stats: { sections: sections.length, images, terms: terms.length },
-    warnings: Array.from(new Set(warnings)),
-  };
+    const sections = splitSections(doc);
+    const terms = extractBoldTerms(sections);
+    return {
+      moduleId,
+      title: file.name.replace(/\.docx$/i, "").slice(0, 160) || "Untitled module",
+      doc,
+      originalHtml,
+      stats: { sections: sections.length, images, terms: terms.length },
+      warnings: Array.from(new Set(warnings)),
+    };
+  } catch (error) {
+    if (uploadedImagePaths.length) {
+      try {
+        await createClient().storage.from("module-images").remove(uploadedImagePaths);
+      } catch {
+        // Preserve the conversion error; a failed cleanup is an orphan for admin maintenance.
+      }
+    }
+    throw error;
+  }
 }

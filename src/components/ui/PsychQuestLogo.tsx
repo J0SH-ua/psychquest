@@ -26,6 +26,8 @@ const SIZE_MAP: Record<LogoSize, string> = {
   "2xl": "h-28 w-28 sm:h-32 sm:w-32",
 };
 
+export const POST_LOGIN_LOGO_GATE_FINISHED_EVENT = "pq:logo-gate-finished";
+
 const POST_LOGIN_SESSION_KEY = "pq_post_login_logo";
 const SESSION_ANIMATED_KEY = "pq_login_session_animated";
 const POST_LOGIN_COOKIE = "pq_post_login_logo";
@@ -86,7 +88,7 @@ export function markSignedOutForRelogin() {
 }
 
 /**
- * Official Vector PsychQuest Logo Mark WITH its crisp White Rounded-Square Background:
+ * Official PSY E4 vector logo mark with its crisp white rounded-square background:
  * Renders `public/PscyeQuest Logo.svg` (`viewBox="0 0 40 40"`, `<rect rx="10" fill="white" />`
  * + all 49 official vector `<path>` elements) so the white background is visible everywhere.
  */
@@ -109,7 +111,7 @@ export function PsychQuestLogoMark({
         viewBox={OFFICIAL_LOGO_VIEWBOX}
         fill="none"
         role="img"
-        aria-label="PsychQuest logo"
+        aria-label="PSY E4 logo"
         className="h-full w-full overflow-visible"
       >
         <rect
@@ -196,7 +198,7 @@ const TRACE_OUTLINES: readonly {
  * Custom Structural + White-BG Build of `public/PscyeQuest Logo.svg`:
  * Progressively constructs all 49 official vector `<path>` elements across 5 stages,
  * and as the structure completes, the crisp white `rx="10"` rounded-square background
- * materializes behind the emblem so it finishes as the exact full official PsychQuest logo.
+ * materializes behind the emblem so it finishes as the full official PSY E4 logo.
  */
 export function PsychQuestStructuralBuild({
   className = "h-32 w-32 sm:h-36 sm:w-36",
@@ -371,7 +373,10 @@ function PostLoginLogoGateInner() {
     wasOnAuthRouteRef.current = false;
     releaseAppShell();
     setPhase("exiting");
-    const hideId = window.setTimeout(() => setPhase("hidden"), 340);
+    const hideId = window.setTimeout(() => {
+      setPhase("hidden");
+      window.dispatchEvent(new Event(POST_LOGIN_LOGO_GATE_FINISHED_EVENT));
+    }, 340);
     activeTimersRef.current.push(hideId);
   }, [clearGateTimers, consumeStorageFlags, releaseAppShell]);
 
@@ -457,6 +462,7 @@ function PostLoginLogoGateInner() {
     const hideId = window.setTimeout(() => {
       releaseAppShell();
       setPhase("hidden");
+      window.dispatchEvent(new Event(POST_LOGIN_LOGO_GATE_FINISHED_EVENT));
     }, 3240);
 
     activeTimersRef.current = [startId, completeId, exitId, hideId];
@@ -485,7 +491,7 @@ function PostLoginLogoGateInner() {
     <div
       role="status"
       aria-live="polite"
-      aria-label="Signing in to PsychQuest"
+      aria-label="Signing in to PSY E4"
       className={`pq-login-gate-backdrop fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-350 ease-[var(--pq-ease-out)] ${
         phase === "exiting" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
@@ -496,7 +502,7 @@ function PostLoginLogoGateInner() {
 
         <div className="mt-5 space-y-1">
           <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] dark:text-[#ECF5E6] uppercase sm:text-lg">
-            PSYCHQUEST
+            PSY E4
           </p>
           <p className="text-xs font-medium text-[#4b6043] dark:text-[#B5C99A] transition-opacity duration-300">
             {phase === "complete"
