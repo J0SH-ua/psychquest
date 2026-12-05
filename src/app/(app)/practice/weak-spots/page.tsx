@@ -1,18 +1,21 @@
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { PracticeCenterClient } from "@/components/practice/PracticeCenterClient";
+import { loadPracticeCenterData } from "@/lib/data/practice";
+
+export const metadata: Metadata = {
+  title: "Weak Spots Practice",
+};
+
+async function WeakSpotsContent() {
+  const data = await loadPracticeCenterData();
+  return <PracticeCenterClient data={data} focusWeakSpotsOnly />;
+}
 
 export default function WeakSpotsPage() {
   return (
-    <InDevelopment
-      sectionLabel="Practice Center"
-      pageTitle="Weak Spots Practice"
-      routeBadge="/practice/weak-spots"
-      subRoutes={[
-        { label: "Practice Setup", href: "/practice" },
-        { label: "Flashcards", href: "/practice/flashcards" },
-        { label: "Weak Spots", href: "/practice/weak-spots", active: true },
-        { label: "Quiz Player", href: "/practice/sample-attempt" },
-        { label: "Quiz Results", href: "/practice/sample-attempt/results" },
-      ]}
-    />
+    <Suspense fallback={<div className="min-h-[60dvh] bg-[#FCFDFB]" />}>
+      <WeakSpotsContent />
+    </Suspense>
   );
 }

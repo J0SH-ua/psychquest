@@ -1,27 +1,20 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
-import { requireAdminViewer } from "@/lib/data/dashboard";
-import { AdminModuleSubRoutes } from "@/lib/nav-data";
+import type { Metadata } from "next";
+import { ModuleAssessmentClient } from "@/components/admin/ModuleAssessmentClient";
+import { loadAdminQuestionsData } from "@/lib/data/admin-loader";
 
-async function AdminModuleQuestionsContent({
+export const metadata: Metadata = {
+  title: "Module Questions & Flashcards",
+};
+
+async function QuestionsContent({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [, { id }] = await Promise.all([requireAdminViewer(), params]);
-  return (
-    <InDevelopment
-      compact
-      sectionLabel="Module Workspace"
-      pageTitle="Manual Questions"
-      routeBadge={`/admin/modules/${id}/questions`}
-      subRoutes={AdminModuleSubRoutes(id).map((r) => ({
-        label: r.name,
-        href: r.link,
-        active: r.name === "Questions",
-      }))}
-    />
-  );
+  const { id } = await params;
+  const data = await loadAdminQuestionsData(id);
+  return <ModuleAssessmentClient data={data} initialSection="questions" />;
 }
 
 export default function AdminModuleQuestionsPage({
@@ -30,8 +23,8 @@ export default function AdminModuleQuestionsPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="h-64" />}>
-      <AdminModuleQuestionsContent params={params} />
+    <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-white" />}>
+      <QuestionsContent params={params} />
     </Suspense>
   );
 }

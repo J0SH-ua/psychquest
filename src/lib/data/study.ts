@@ -1308,3 +1308,49 @@ export async function loadSearchPageData(
     suggestedTerms,
   };
 }
+
+/**
+ * Shared server-only snapshot of the preview catalog for Practice, Flashcards,
+ * Challenge, Account, and Admin preview loaders when Supabase env vars are absent.
+ */
+export function getPreviewCatalogSnapshot() {
+  const labels = previewLabels();
+  const modules = PREVIEW_CATALOG.map((seed) => {
+    const sections = seed.sections.map((sec, idx) => ({
+      id: sec.id,
+      position: idx,
+      title: sec.title,
+      content: buildSectionDoc(sec.id, sec.title, sec.paragraphs),
+      content_text: sec.paragraphs.map((p) => p.parts.map((pt) => pt.text).join("")).join("\n\n"),
+    }));
+    const terms = seed.sections.flatMap((sec) =>
+      sec.terms.map((t, idx) => ({
+        id: `${sec.id}-term-${idx}`,
+        module_id: seed.id,
+        section_id: sec.id,
+        term: t.term,
+        normalized: normalizeTerm(t.term),
+        definition: t.definition,
+        sentence: t.sentence,
+        source: "bold" as const,
+        is_enabled: true,
+        hidden_types: [] as ("multiple_choice" | "identification" | "true_false")[],
+        accepted_answers: [] as string[],
+      })),
+    );
+    return {
+      ...previewItemFromSeed(seed),
+      authors: seed.authors,
+      sections,
+      terms,
+    };
+  });
+
+  return {
+    modules,
+    categories: labels.categories,
+    subjects: labels.subjects,
+    tags: labels.tags,
+  };
+}
+

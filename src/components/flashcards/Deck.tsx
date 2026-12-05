@@ -1,58 +1,353 @@
 "use client";
 
-// TEST UI — Leitner deck wired to reviewFlashcard.
-import { useState, useTransition } from "react";
-import { CheckCircle2 } from "lucide-react";
+import React, { useCallback, useEffect, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  LayoutGrid,
+  Loader2,
+  RotateCcw,
+} from "lucide-react";
 import { reviewFlashcard } from "@/actions/progress";
 import type { DeckCard } from "@/lib/flashcards/leitner";
+import { moduleImageUrl } from "@/lib/images/url";
+import {
+  getPreviewFlashcardState,
+  recordPreviewFlashcardReview,
+} from "@/lib/preview-store";
 
-export function Deck({ cards }: { cards: DeckCard[] }) {
-  const [queue, setQueue] = useState(cards);
+export type EnrichedDeckCard = DeckCard & {
+  moduleTitle?: string;
+};
+
+export function Deck({
+  cards,
+  deckTitle = "Flashcards",
+  modules = [],
+  selectedModuleSlugOrAll = "all",
+  stillLearningOnly = false,
+  isPreviewMode = false,
+}: {
+  cards: EnrichedDeckCard[];
+  deckTitle?: string;
+  modules?: { id: string; slug: string; title: string }[];
+  selectedModuleSlugOrAll?: string;
+  stillLearningOnly?: boolean;
+  isPreviewMode?: boolean;
+}) {
+  const router = useRouter();
+  const [queue, setQueue] = useState<EnrichedDeckCard[]>(() => {
+    if (!isPreviewMode || !stillLearningOnly || typeof window === "undefined") {
+      return cards;
+    }
+    const local = getPreviewFlashcardState();
+    const filtered = cards.filter((c) => {
+      const st = local[c.key];
+      return !st || st.box <= 1;
+    });
+    return filtered.length > 0 ? filtered : cards;
+  });
+  const [reviewedCount, setReviewedCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-  const card = queue[0];
+  const [pending, startTransition] = useTransition();
 
-  if (!card) {
-    return (
-      <p className="inline-flex items-center gap-1.5">
-        <CheckCircle2 className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
-        <span>All done for now.</span>
-      </p>
-    );
-  }
+  const card = queue[0] ?? null;
 
-  function review(result: "know" | "learning") {
-    start(async () => {
-      const res = await reviewFlashcard({
-        ...(card.key_term_id ? { keyTermId: card.key_term_id } : { manualFlashcardId: card.manual_flashcard_id ?? undefined }),
-        result,
+  const handleReview = useCallback(
+    (result: "know" | "learning") => {
+      if (!card || pending) return;
+      setMessage(null);
+
+      startTransition(async () => {
+        if (isPreviewMode) {
+          const nextBox = recordPreviewFlashcardReview(card.key, result);
+          setFlipped(false);
+          setReviewedCount((n) => n + 1);
+          setQueue((prev) => {
+            const [first, ...rest] = prev;
+            if (!first) return prev;
+            if (result === "learning") {
+              rest.splice(Math.min(3, rest.length), 0, {
+                ...first,
+                box: nextBox,
+              });
+            }
+            return rest;
+          });
+          return;
+        }
+
+        const res = await reviewFlashcard({
+          ...(card.key_term_id
+            ? { keyTermId: card.key_term_id }
+            : { manualFlashcardId: card.manual_flashcard_id ?? undefined }),
+          result,
+        });
+        if (!res.ok) {
+          setMessage(res.message);
+          return;
+        }
+        setFlipped(false);
+        setReviewedCount((n) => n + 1);
+        setQueue((prev) => {
+          const [first, ...rest] = prev;
+          if (!first) return prev;
+          if (result === "learning") {
+            rest.splice(Math.min(3, rest.length), 0, {
+              ...first,
+              box: res.data.box,
+            });
+          }
+          return rest;
+        });
       });
-      if (!res.ok) {
-        setMessage(res.message);
+    },
+    [card, isPreviewMode, pending],
+  );
+
+  // Keyboard shortcuts: Space flips, 1 = Still learning, 2 = I know this
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLSelectElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
         return;
       }
-      setFlipped(false);
-      setQueue((q) => {
-        const [first, ...rest] = q;
-        // "Still learning": the card comes back after 3 more cards
-        if (result === "learning") rest.splice(Math.min(3, rest.length), 0, { ...first, box: 1 });
-        return rest;
-      });
-    });
-  }
+      if (!card) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        setFlipped((f) => !f);
+      } else if (e.key === "1") {
+        handleReview("learning");
+      } else if (e.key === "2") {
+        handleReview("know");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [card, handleReview]);
+
+  const frontImg = card ? moduleImageUrl(card.front_image_path) : null;
+  const backImg = card ? moduleImageUrl(card.back_image_path) : null;
 
   return (
-    <section aria-label="Flashcards">
-      <p>{queue.length} card(s) left · box {card.box ?? "new"}</p>
-      <button type="button" onClick={() => setFlipped((f) => !f)} style={{ minHeight: 120, minWidth: 280 }}>
-        {flipped ? card.back : card.front}
-      </button>
-      <div>
-        <button type="button" disabled={pending} onClick={() => review("know")}>I know this</button>{" "}
-        <button type="button" disabled={pending} onClick={() => review("learning")}>Still learning</button>
+    <div className="min-h-[calc(100dvh-4rem)] w-full max-w-full overflow-x-clip bg-[#0B220E] px-4 py-5 sm:px-6 sm:py-9 lg:px-8">
+      <div className="mx-auto max-w-xl space-y-4">
+        {/* TOP NAV STRIP (FlashCards.png) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/practice"
+            className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#6E9A47] transition-colors hover:text-[#DCEBCA] sm:text-sm"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>Back to practice</span>
+          </Link>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F0DF] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12]">
+            <LayoutGrid
+              className="h-3.5 w-3.5 text-[#245A1F]"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>Flashcards</span>
+          </span>
+        </div>
+
+        {/* DECK HEADER CARD (FlashCards.png white header card) */}
+        <div className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-base font-bold leading-snug text-[#0F2E12] sm:text-lg">
+                {deckTitle}
+              </h1>
+              {card?.moduleTitle && deckTitle === "All modules" && (
+                <p className="mt-0.5 text-xs font-medium text-[#3F7A2E]">
+                  {card.moduleTitle}
+                </p>
+              )}
+            </div>
+
+            <p className="shrink-0 text-xs font-medium text-[#606F49] sm:text-sm">
+              {reviewedCount} reviewed · {queue.length} in queue
+            </p>
+          </div>
+
+          {modules.length > 1 && (
+            <div className="mt-3.5 border-t border-[#EEF3E9] pt-3.5">
+              <div className="relative">
+                <select
+                  aria-label="Switch flashcard deck"
+                  value={selectedModuleSlugOrAll}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const sp = new URLSearchParams();
+                    sp.set("module", val);
+                    if (stillLearningOnly) sp.set("learning", "1");
+                    router.push(`/practice/flashcards?${sp.toString()}`);
+                  }}
+                  className="min-h-10 w-full appearance-none rounded-xl border border-[#ddead1] bg-[#F8FAF6] py-2 pl-3 pr-8 text-xs font-semibold text-[#245A1F] focus:border-[#245A1F] focus:outline-none sm:text-sm"
+                >
+                  <option value="all">All modules</option>
+                  {modules.map((m) => (
+                    <option key={m.id} value={m.slug}>
+                      {m.title}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {message && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>{message}</span>
+          </div>
+        )}
+
+        {/* MAIN FLIP CARD OR COMPLETION STATE */}
+        {!card ? (
+          <div className="rounded-3xl border border-[#ddead1] bg-white p-8 text-center shadow-card">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEF3E9] text-[#245A1F]">
+              <CheckCircle2 className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 text-xl font-bold text-[#0F2E12]">
+              Deck complete!
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-[#606F49] sm:text-sm">
+              You completed {reviewedCount}{" "}
+              {reviewedCount === 1 ? "review" : "reviews"} in this session.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {cards.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueue(cards);
+                    setReviewedCount(0);
+                    setFlipped(false);
+                  }}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  <span>Study again</span>
+                </button>
+              )}
+              <Link
+                href="/practice"
+                className="inline-flex min-h-11 items-center rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:text-sm"
+              >
+                Back to practice
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => setFlipped((f) => !f)}
+              aria-label={flipped ? "Flip card to front" : "Flip card to back"}
+              className="flex min-h-[320px] w-full flex-col items-center justify-center rounded-3xl border border-[#95bb72]/60 p-6 text-center shadow-card transition-all duration-200 active:scale-[0.99] sm:min-h-[370px] sm:p-10 cursor-pointer"
+              style={{
+                background: flipped
+                  ? "linear-gradient(155deg, #F6FAF2 0%, #DCEBCA 100%)"
+                  : "linear-gradient(155deg, #DCEBCA 0%, #A9C78B 100%)",
+              }}
+            >
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
+                {flipped ? "BACK OF CARD" : "FRONT OF CARD"}
+              </span>
+
+              <div className="mt-4 max-w-md">
+                {!flipped ? (
+                  <>
+                    <p className="text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl">
+                      {card.front}
+                    </p>
+                    {frontImg && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={frontImg}
+                        alt=""
+                        loading="lazy"
+                        className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                      />
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-base font-semibold leading-relaxed text-[#0F2E12] sm:text-xl">
+                      {card.back || "Review this term in its module context."}
+                    </p>
+                    {backImg && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={backImg}
+                        alt=""
+                        loading="lazy"
+                        className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+
+              <span className="mt-6 text-xs font-medium text-[#3B5233] sm:text-sm">
+                {flipped ? "Tap to flip back" : "Tap to flip"}
+                {card.box ? ` · Box ${card.box}` : ""}
+              </span>
+            </button>
+
+            {/* DUAL ACTION ROW: "Still learning" | "I know this" (FlashCards.png) */}
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => handleReview("learning")}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#3F7A2E]/75 bg-[#0F2E12] px-4 py-3 text-xs font-semibold text-[#A9C78B] transition-all active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#163B19] hover:text-white disabled:opacity-50 sm:text-sm cursor-pointer"
+              >
+                {pending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                )}
+                <span>Still learning</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => handleReview("know")}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E4D1B] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:opacity-50 sm:text-sm cursor-pointer"
+              >
+                {pending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                ) : (
+                  <Check className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+                )}
+                <span>I know this</span>
+              </button>
+            </div>
+          </>
+        )}
       </div>
-      {message && <p role="alert">{message}</p>}
-    </section>
+    </div>
   );
 }

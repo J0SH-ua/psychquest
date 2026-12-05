@@ -38,11 +38,15 @@ function hasFooterBlocks(footer: unknown): boolean {
 export function ModuleReaderClient({
   module,
   initialSectionId,
+  initialViewMode = "full",
   isPreviewMode,
+  adminPreviewBackHref,
 }: {
   module: EnrichedReaderModule;
   initialSectionId?: string;
+  initialViewMode?: "full" | "cards";
   isPreviewMode: boolean;
+  adminPreviewBackHref?: string;
 }) {
   const sections = module.sections;
   const sectionIds = useMemo(() => sections.map((s) => s.id), [sections]);
@@ -54,7 +58,7 @@ export function ModuleReaderClient({
     return found >= 0 ? found : 0;
   }, [initialSectionId, module.progress?.last_section_id, sections]);
 
-  const [viewMode, setViewMode] = useState<"full" | "cards">("full");
+  const [viewMode, setViewMode] = useState<"full" | "cards">(initialViewMode);
   const [activeIndex, setActiveIndex] = useState<number>(initialIndex);
   const [maxReachedIndex, setMaxReachedIndex] = useState<number>(initialIndex);
   const [selectedTerm, setSelectedTerm] = useState<ReaderKeyTerm | null>(null);
@@ -163,7 +167,7 @@ export function ModuleReaderClient({
         <ReadingTracker
           moduleId={module.id}
           sectionIds={sectionIds}
-          currentSectionId={viewMode === "cards" ? activeSectionId : undefined}
+          currentSectionId={activeSectionId}
           disabled={isPreviewMode}
         />
       )}
@@ -181,14 +185,14 @@ export function ModuleReaderClient({
         />
 
         <div className="relative mx-auto max-w-6xl space-y-4">
-          {/* Back to library link */}
+          {/* Back to library / editor link */}
           <div>
             <Link
-              href="/study"
+              href={adminPreviewBackHref ?? "/study"}
               className="inline-flex min-h-9 items-center gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-[#87ab69] transition-colors hover:text-[#DCEBCA] sm:text-sm"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>Back to library</span>
+              <span>{adminPreviewBackHref ? "Back to module editor" : "Back to library"}</span>
             </Link>
           </div>
 
@@ -511,17 +515,13 @@ export function ModuleReaderClient({
                 })}
               </div>
             ) : (
-              /* CARDS MODE: Focused single-section study view with Previous / Next navigation */
+              /* CARDS MODE (Inspired by Reading Cards.png: clean open section + Back / Card X of Y / Next) */
               <div className="py-6">
                 {currentCardSection && (
-                  <article
-                    key={currentCardSection.id}
-                    className="rounded-2xl border border-[#ddead1] bg-[#FAFDF8] p-5 sm:p-6"
-                  >
+                  <article key={currentCardSection.id}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
-                        Section {String(activeIndex + 1).padStart(2, "0")} of{" "}
-                        {String(sections.length).padStart(2, "0")}
+                        Section {String(activeIndex + 1).padStart(2, "0")}
                       </p>
                       {activeIndex === sections.length - 1 && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3E9] px-2.5 py-0.5 text-[11px] font-semibold text-[#245A1F]">
@@ -530,7 +530,7 @@ export function ModuleReaderClient({
                             strokeWidth={2}
                             aria-hidden="true"
                           />
-                          <span>Final section</span>
+                          <span>Final card</span>
                         </span>
                       )}
                     </div>
@@ -550,8 +550,8 @@ export function ModuleReaderClient({
                   </article>
                 )}
 
-                {/* Card Stepper Controls */}
-                <div className="mt-4 flex items-center justify-between gap-3">
+                {/* Card Stepper Controls (Reading Cards.png: Back | Card 1 of 2 | Next) */}
+                <div className="mt-8 flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => jumpToSection(Math.max(0, activeIndex - 1))}
@@ -559,11 +559,11 @@ export function ModuleReaderClient({
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
                   >
                     <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Previous</span>
+                    <span>Back</span>
                   </button>
 
-                  <span className="text-xs font-semibold text-[#606F49]">
-                    {activeIndex + 1} / {sections.length}
+                  <span className="text-xs font-medium text-[#606F49] sm:text-sm">
+                    Card {activeIndex + 1} of {sections.length}
                   </span>
 
                   <button
@@ -576,7 +576,7 @@ export function ModuleReaderClient({
                     disabled={activeIndex >= sections.length - 1}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
                   >
-                    <span>Next section</span>
+                    <span>Next</span>
                     <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                   </button>
                 </div>
