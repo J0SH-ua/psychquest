@@ -17,7 +17,7 @@ npm run dev
 ## Layout
 
 ```
-supabase/migrations/   SQL schema, RLS, functions (0001–0012, re-runnable)
+supabase/migrations/   SQL schema, RLS, functions (0001–0013, re-runnable)
 supabase/seed.sql      starter labels, sample module and challenge
 supabase/reset.sql     wipe script used by the fresh bundle (npm run db:bundle)
 supabase/tests/        database security regression checks (npm run test:db)

@@ -4,7 +4,6 @@ import React, {
   Suspense,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,13 +14,8 @@ import { Check, Loader2 } from "lucide-react";
 type FeedbackState = {
   /** Optimistic pathname for immediate active-tab highlight (even on cached routes). */
   optimisticPath: string | null;
-  /** Route currently changing, including cached routes that resolve immediately. */
+  /** Non-null ONLY when navigating to an unrendered route that actually needs to render. */
   pendingPath: string | null;
-  /** Full pathname + query key used to keep route skeletons visible until ready. */
-  pendingRouteKey: string | null;
-  /** Keeps the transition skeleton mounted briefly for its exit reveal. */
-  navigationSkeletonPath: string | null;
-  navigationSkeletonLeaving: boolean;
   workingLabel: string | null;
   doneLabel: string | null;
   active: boolean;
@@ -30,17 +24,14 @@ type FeedbackState = {
 let currentState: FeedbackState = {
   optimisticPath: null,
   pendingPath: null,
-  pendingRouteKey: null,
-  navigationSkeletonPath: null,
-  navigationSkeletonLeaving: false,
   workingLabel: null,
   doneLabel: null,
   active: false,
 };
 
 /**
- * Tracks routes already rendered in this session so ordinary rerenders do not show a
- * fallback. Active navigation deliberately overrides this cache to replay the idle skeleton.
+ * Tracks every route (`pathname + search`) that has already been rendered in this session.
+ * Revisiting one skips loading skeletons and bars so only the page's panel/content reveals play.
  */
 const renderedRoutes = new Set<string>();
 const renderedRouteListeners = new Set<() => void>();
@@ -102,17 +93,7 @@ let workingDelayTimer: ReturnType<typeof setTimeout> | null = null;
 let workingClearTimer: ReturnType<typeof setTimeout> | null = null;
 let doneClearTimer: ReturnType<typeof setTimeout> | null = null;
 let navLoadingDelayTimer: ReturnType<typeof setTimeout> | null = null;
-let navMinimumTimer: ReturnType<typeof setTimeout> | null = null;
-let navigationSkeletonClearTimer: ReturnType<typeof setTimeout> | null = null;
 let safetyNavTimer: ReturnType<typeof setTimeout> | null = null;
-let navObserver: MutationObserver | null = null;
-let navStartedAt = 0;
-let navRouteCommitted = false;
-let navCommittedRouteKey: string | null = null;
-let navCommittedPath: string | null = null;
-const MIN_NAV_SKELETON_MS = 420;
-const MAX_NAV_SKELETON_MS = 12_000;
-const NAVIGATION_SKELETON_EXIT_MS = 180;
 
 function emit() {
   listeners.forEach((fn) => fn());
@@ -132,9 +113,6 @@ function getFeedbackSnapshot(): FeedbackState {
 const SERVER_SNAPSHOT: FeedbackState = {
   optimisticPath: null,
   pendingPath: null,
-  pendingRouteKey: null,
-  navigationSkeletonPath: null,
-  navigationSkeletonLeaving: false,
   workingLabel: null,
   doneLabel: null,
   active: false,
@@ -151,101 +129,6 @@ function clearDomLoadingMarks() {
     .forEach((el) => {
       delete el.dataset.pqLoading;
     });
-}
-
-function hasPendingRoutePanels(routeKey: string, pathname: string) {
-  if (hasRouteSkeleton(routeKey)) return true;
-  const routeEntry = Array.from(
-    document.querySelectorAll<HTMLElement>("[data-pq-route-entry]"),
-  ).find((element) => element.dataset.pqRouteEntry === pathname);
-  return Boolean(
-    routeEntry?.querySelector('[aria-busy="true"], [data-pq-panel-loading="true"]'),
-  );
-}
-
-function stopNavigationObserver() {
-  navObserver?.disconnect();
-  navObserver = null;
-}
-
-function finishPendingNavigation() {
-  if (navLoadingDelayTimer) clearTimeout(navLoadingDelayTimer);
-  if (navMinimumTimer) clearTimeout(navMinimumTimer);
-  if (navigationSkeletonClearTimer) clearTimeout(navigationSkeletonClearTimer);
-  if (safetyNavTimer) clearTimeout(safetyNavTimer);
-  navLoadingDelayTimer = null;
-  navMinimumTimer = null;
-  navigationSkeletonClearTimer = null;
-  safetyNavTimer = null;
-  stopNavigationObserver();
-  clearDomLoadingMarks();
-
-  const skeletonPath = currentState.pendingPath;
-  const reducedMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const playExitReveal = Boolean(skeletonPath) && !reducedMotion;
-
-  navStartedAt = 0;
-  navRouteCommitted = false;
-  navCommittedRouteKey = null;
-  navCommittedPath = null;
-  currentState = {
-    ...currentState,
-    optimisticPath: null,
-    pendingPath: null,
-    pendingRouteKey: null,
-    navigationSkeletonPath: playExitReveal ? skeletonPath : null,
-    navigationSkeletonLeaving: playExitReveal,
-    workingLabel: null,
-    doneLabel: null,
-    active: false,
-  };
-
-  if (playExitReveal) {
-    navigationSkeletonClearTimer = setTimeout(() => {
-      navigationSkeletonClearTimer = null;
-      currentState = {
-        ...currentState,
-        navigationSkeletonPath: null,
-        navigationSkeletonLeaving: false,
-      };
-      emit();
-    }, NAVIGATION_SKELETON_EXIT_MS);
-  }
-  emit();
-}
-
-function maybeFinishPendingNavigation() {
-  if (!navRouteCommitted || !navCommittedRouteKey || !navCommittedPath) return;
-  if (hasPendingRoutePanels(navCommittedRouteKey, navCommittedPath)) return;
-
-  const remaining = MIN_NAV_SKELETON_MS - (Date.now() - navStartedAt);
-  if (remaining > 0) {
-    if (!navMinimumTimer) {
-      navMinimumTimer = setTimeout(() => {
-        navMinimumTimer = null;
-        maybeFinishPendingNavigation();
-      }, remaining);
-    }
-    return;
-  }
-
-  finishPendingNavigation();
-}
-
-function observePendingRoutePanels() {
-  stopNavigationObserver();
-  if (typeof document === "undefined" || !document.body || typeof MutationObserver === "undefined") return;
-  navObserver = new MutationObserver(() => {
-    maybeFinishPendingNavigation();
-  });
-  navObserver.observe(document.body, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["data-pq-route-skeleton", "aria-busy", "data-pq-panel-loading"],
-  });
 }
 
 /**
@@ -313,63 +196,91 @@ export function clearWorking(doneMessage?: string) {
 
 export function setPendingNavigation(
   targetPath: string | null,
-  options?: { routeKey?: string; anchor?: HTMLElement | null },
+  options?: { alreadyRendered?: boolean; anchor?: HTMLElement | null },
 ) {
   if (typeof window === "undefined") return;
+  if (safetyNavTimer) clearTimeout(safetyNavTimer);
+  if (navLoadingDelayTimer) {
+    clearTimeout(navLoadingDelayTimer);
+    navLoadingDelayTimer = null;
+  }
+
   if (!targetPath) {
-    finishPendingNavigation();
+    clearDomLoadingMarks();
+    currentState = {
+      ...currentState,
+      optimisticPath: null,
+      pendingPath: null,
+      active: Boolean(currentState.workingLabel),
+    };
+    emit();
     return;
   }
 
-  if (workingDelayTimer) clearTimeout(workingDelayTimer);
-  if (workingClearTimer) clearTimeout(workingClearTimer);
-  if (doneClearTimer) clearTimeout(doneClearTimer);
-  if (navLoadingDelayTimer) clearTimeout(navLoadingDelayTimer);
-  if (navMinimumTimer) clearTimeout(navMinimumTimer);
-  if (navigationSkeletonClearTimer) clearTimeout(navigationSkeletonClearTimer);
-  navigationSkeletonClearTimer = null;
-  if (safetyNavTimer) clearTimeout(safetyNavTimer);
-  stopNavigationObserver();
-  clearDomLoadingMarks();
+  const alreadyRendered =
+    options?.alreadyRendered ?? isRouteAlreadyRendered(targetPath);
 
-  const routeKey = options?.routeKey ?? normalizeRouteKey(targetPath);
+  // Always update optimisticPath immediately so active nav highlights glide right away
+  currentState = {
+    ...currentState,
+    optimisticPath: targetPath,
+    pendingPath: null,
+    doneLabel: null,
+  };
+  emit();
+
+  // If the page has already been rendered in this session, DO NOT show any loading bar/spinner!
+  // Let the route switch cleanly using ONLY its reveal animation.
+  if (alreadyRendered) {
+    safetyNavTimer = setTimeout(() => {
+      currentState = {
+        ...currentState,
+        optimisticPath: null,
+      };
+      emit();
+    }, 1500);
+    return;
+  }
+
+  // Unrendered page: wait 140ms before showing loading UI so prefetched/cached pages
+  // that resolve immediately also skip loading animations and just play reveal!
   const anchorEl = options?.anchor ?? null;
   const isInsideMainNav = Boolean(
     anchorEl?.closest("[data-pq-header], .pq-mobile-bottom-nav"),
   );
-
-  navStartedAt = Date.now();
-  navRouteCommitted = false;
-  navCommittedRouteKey = null;
-  navCommittedPath = null;
-  currentState = {
-    ...currentState,
-    optimisticPath: targetPath,
-    pendingPath: targetPath,
-    pendingRouteKey: routeKey,
-    navigationSkeletonPath: targetPath,
-    navigationSkeletonLeaving: false,
-    workingLabel: "Loading page...",
-    doneLabel: null,
-    active: true,
-  };
-  emit();
-  observePendingRoutePanels();
-
   navLoadingDelayTimer = setTimeout(() => {
     if (anchorEl && anchorEl.isConnected && !isInsideMainNav) {
+      clearDomLoadingMarks();
       anchorEl.dataset.pqLoading = "true";
     }
-    navLoadingDelayTimer = null;
-  }, 110);
+    currentState = {
+      ...currentState,
+      optimisticPath: targetPath,
+      pendingPath: targetPath,
+      workingLabel: currentState.workingLabel ?? "Loading page...",
+      doneLabel: null,
+      active: true,
+    };
+    emit();
+  }, 140);
 
-  safetyNavTimer = setTimeout(finishPendingNavigation, MAX_NAV_SKELETON_MS);
+  safetyNavTimer = setTimeout(() => {
+    clearDomLoadingMarks();
+    currentState = {
+      ...currentState,
+      optimisticPath: null,
+      pendingPath: null,
+      workingLabel: null,
+      active: false,
+    };
+    emit();
+  }, 6000);
 }
 
 /**
  * Hook returning:
  * - `effectivePathname`: updates immediately on click so active nav highlights move right away.
- * - `pendingPath`: non-null while any route transition is loading, including cached revisits.
+ * - `pendingPath`: non-null ONLY when an unrendered target page is actively loading/rendering.
  */
 export function useOptimisticPathname(committedPathname: string): {
   effectivePathname: string;
@@ -393,7 +304,7 @@ function RouteChangeListener() {
   const routeKey = normalizeRouteKey(pathname, searchStr);
   const prevKeyRef = useRef<string>(routeKey);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     // A route is not considered rendered while its route-level skeleton is visible.
     if (!hasRouteSkeleton(routeKey)) markRouteRendered(pathname, searchStr);
 
@@ -404,33 +315,20 @@ function RouteChangeListener() {
         clearTimeout(navLoadingDelayTimer);
         navLoadingDelayTimer = null;
       }
+      if (safetyNavTimer) clearTimeout(safetyNavTimer);
       if (workingDelayTimer) {
         clearTimeout(workingDelayTimer);
         workingDelayTimer = null;
       }
       if (workingClearTimer) clearTimeout(workingClearTimer);
-      if (doneClearTimer) clearTimeout(doneClearTimer);
-
-      // Also cover programmatic pushes and browser back/forward, not just clicked links.
-      if (currentState.pendingRouteKey !== routeKey) {
-        setPendingNavigation(pathname, { routeKey });
-      }
-
-      navRouteCommitted = true;
-      navCommittedRouteKey = routeKey;
-      navCommittedPath = pathname;
       currentState = {
-        ...currentState,
-        optimisticPath: pathname,
-        pendingPath: pathname,
-        pendingRouteKey: routeKey,
-        workingLabel: "Loading page...",
+        optimisticPath: null,
+        pendingPath: null,
+        workingLabel: null,
         doneLabel: null,
-        active: true,
+        active: false,
       };
       emit();
-      if (!navObserver) observePendingRoutePanels();
-      maybeFinishPendingNavigation();
     }
   }, [pathname, routeKey, searchStr]);
 
@@ -451,11 +349,6 @@ function RouteSkeletonGateContent({
     getRenderedRouteRevision,
     () => SERVER_RENDERED_ROUTE_REVISION,
   );
-  const feedback = useSyncExternalStore(
-    subscribeFeedback,
-    getFeedbackSnapshot,
-    getServerFeedbackSnapshot,
-  );
 
   const routeKey = normalizeRouteKey(pathname, search);
   useEffect(() => {
@@ -470,12 +363,7 @@ function RouteSkeletonGateContent({
     };
   }, [pathname, routeKey, search]);
 
-  if (
-    isRouteAlreadyRendered(pathname, search) &&
-    feedback.pendingRouteKey !== routeKey
-  ) {
-    return null;
-  }
+  if (isRouteAlreadyRendered(pathname, search)) return null;
   return (
     <div data-pq-route-skeleton={routeKey} style={{ display: "contents" }}>
       {children}
@@ -484,9 +372,8 @@ function RouteSkeletonGateContent({
 }
 
 /**
- * Replays a route's idle skeleton when that route is actively loading, including cached
- * revisits and query-string changes. Outside a navigation, previously rendered routes
- * keep their existing content instead of flashing an unrelated fallback.
+ * Suppresses loading UI for route views the client has already displayed. Query-string
+ * variants are tracked independently so changed filters still get a genuine load state.
  */
 export function RouteSkeletonGate({
   children,
@@ -497,96 +384,6 @@ export function RouteSkeletonGate({
     <Suspense fallback={children}>
       <RouteSkeletonGateContent>{children}</RouteSkeletonGateContent>
     </Suspense>
-  );
-}
-
-function navigationLabel(pathname: string) {
-  if (pathname.startsWith("/admin")) return "Loading admin workspace";
-  if (pathname.startsWith("/study/")) return "Opening study module";
-  if (pathname === "/study") return "Loading study library";
-  if (pathname.startsWith("/practice")) return "Preparing practice";
-  if (pathname.startsWith("/challenge")) return "Loading challenges";
-  if (pathname === "/search") return "Searching study content";
-  if (pathname.startsWith("/account")) return "Loading account";
-  if (pathname === "/login" || pathname === "/signup") return "Preparing sign in";
-  if (pathname === "/") return "Loading dashboard";
-  return "Loading workspace";
-}
-
-function NavigationTransitionSkeleton({
-  pathname,
-  leaving,
-}: {
-  pathname: string;
-  leaving: boolean;
-}) {
-  const label = navigationLabel(pathname);
-
-  return (
-    <div
-      className="pq-navigation-skeleton-overlay"
-      data-leaving={leaving ? "true" : "false"}
-      role="status"
-      aria-live="polite"
-      aria-busy={!leaving}
-      aria-label={label}
-    >
-      <div className="pq-navigation-skeleton-layout">
-        <div className="pq-navigation-skeleton-status">
-          <span aria-hidden="true" className="inline-flex items-center gap-1">
-            {[0, 140, 280].map((delay) => (
-              <span
-                key={delay}
-                style={{ "--sk-delay": `${delay}ms` } as React.CSSProperties}
-                className="pq-skeleton-dot h-1.5 w-1.5 rounded-full bg-[#3F7A2E] dark:bg-[#9BE086]"
-              />
-            ))}
-          </span>
-          <span>{label}</span>
-        </div>
-
-        <div className="pq-navigation-skeleton-hero rounded-3xl bg-[#0F2E12] p-5 shadow-card sm:p-7">
-          <div aria-hidden="true" className="flex items-center justify-between gap-5">
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="pq-skeleton-dark h-3 w-24 rounded-md" />
-              <div className="pq-skeleton-dark h-7 w-3/4 max-w-sm rounded-xl" />
-              <div className="pq-skeleton-dark h-3.5 w-1/2 rounded-lg" />
-            </div>
-            <div className="pq-skeleton-dark hidden h-11 w-32 rounded-xl sm:block" />
-          </div>
-        </div>
-
-        <div className="pq-navigation-skeleton-grid">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              aria-hidden="true"
-              style={{ "--sk-delay": `${index * 90}ms` } as React.CSSProperties}
-              className="pq-navigation-skeleton-card pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#132516] sm:p-5"
-            >
-              <div className="space-y-3">
-                <div className="pq-skeleton h-4 w-2/3 rounded-md" />
-                <div className="pq-skeleton h-3 w-full rounded-md" />
-                <div className="pq-skeleton h-3 w-5/6 rounded-md" />
-                <div className="pq-skeleton h-9 w-28 rounded-xl" />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="pq-navigation-skeleton-card pq-navigation-skeleton-last-card pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#132516] sm:p-5"
-        >
-          <div className="space-y-3">
-            <div className="pq-skeleton h-4 w-40 rounded-md" />
-            <div className="pq-skeleton h-3 w-full rounded-md" />
-            <div className="pq-skeleton h-3 w-11/12 rounded-md" />
-            <div className="pq-skeleton h-3 w-3/4 rounded-md" />
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -650,8 +447,9 @@ export function GlobalNavigationFeedback() {
         return;
       }
 
+      const alreadyRendered = renderedRoutes.has(nextKey);
       setPendingNavigation(nextUrl.pathname, {
-        routeKey: nextKey,
+        alreadyRendered,
         anchor,
       });
     } catch {
@@ -693,10 +491,7 @@ export function GlobalNavigationFeedback() {
     }
   }, [snap.active, barVisible]);
 
-  const navigationSkeletonPath = snap.pendingPath ?? snap.navigationSkeletonPath;
-  const pillText = navigationSkeletonPath
-    ? null
-    : snap.workingLabel ?? snap.doneLabel;
+  const pillText = snap.workingLabel ?? snap.doneLabel;
 
   return (
     <>
@@ -704,14 +499,7 @@ export function GlobalNavigationFeedback() {
         <RouteChangeListener />
       </Suspense>
 
-      {navigationSkeletonPath && (
-        <NavigationTransitionSkeleton
-          pathname={navigationSkeletonPath}
-          leaving={snap.navigationSkeletonLeaving}
-        />
-      )}
-
-      {/* Global Top Progress Bar — shown during route transitions and genuine async work */}
+      {/* Global Top Progress Bar — ONLY shown when an unrendered page or async action is genuinely loading */}
       {barVisible && (
         <div
           aria-hidden="true"
