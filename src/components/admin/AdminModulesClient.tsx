@@ -26,7 +26,7 @@ import { duplicateModule, setStatus, trashModule } from "@/actions/modules";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
 import {
   ModuleDeleteProgress,
-  waitForModuleDeleteAnimation,
+  waitForModuleDeleteCompletion,
 } from "@/components/admin/ModuleDeleteProgress";
 import {
   AnimatedContentSwap,
@@ -72,6 +72,7 @@ export function AdminModulesClient({
   );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [completedDeleteId, setCompletedDeleteId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -184,11 +185,13 @@ export function AdminModulesClient({
     setErrorMsg(null);
     setBusyId(mod.id);
     setDeletingId(mod.id);
+    setCompletedDeleteId(null);
 
     startTransition(async () => {
       try {
         if (data.isPreviewMode) {
-          await waitForModuleDeleteAnimation();
+          setCompletedDeleteId(mod.id);
+          await waitForModuleDeleteCompletion();
           trashPreviewCatalogModule(mod.id);
           invalidateRenderedRoutes();
           setMutationTick((t) => t + 1);
@@ -196,14 +199,14 @@ export function AdminModulesClient({
           return;
         }
 
-        const [res] = await Promise.all([
-          trashModule(mod.id),
-          waitForModuleDeleteAnimation(),
-        ]);
+        const res = await trashModule(mod.id);
         if (!res.ok) {
           setErrorMsg(res.message);
           return;
         }
+
+        setCompletedDeleteId(mod.id);
+        await waitForModuleDeleteCompletion();
         setModules((prev) => prev.filter((m) => m.id !== mod.id));
         invalidateRenderedRoutes();
         router.refresh();
@@ -212,6 +215,7 @@ export function AdminModulesClient({
       } finally {
         setBusyId(null);
         setDeletingId(null);
+        setCompletedDeleteId(null);
       }
     });
   }
@@ -379,6 +383,7 @@ export function AdminModulesClient({
             {filteredModules.map((mod, idx) => {
               const isBusy = pending && busyId === mod.id;
               const isDeleting = deletingId === mod.id;
+              const isDeleteComplete = completedDeleteId === mod.id;
               const isPublished = mod.status === "published";
               return (
                 <article
@@ -511,7 +516,10 @@ export function AdminModulesClient({
                     </button>
                   </div>
                   {isDeleting && (
-                    <ModuleDeleteProgress label="Moving module to trash…" />
+                    <ModuleDeleteProgress
+                      label="Moving module to trash…"
+                      complete={isDeleteComplete}
+                    />
                   )}
                 </article>
               );
