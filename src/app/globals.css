@@ -327,12 +327,35 @@ textarea,
 
 .pq-search-snap-target {
   scroll-snap-align: start;
-  scroll-margin-top: calc(var(--pq-header-h, 56px) + 14rem);
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 18.75rem);
+}
+
+@media (min-width: 640px) {
+  .pq-search-snap-target {
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 16rem);
+  }
 }
 
 @media (min-width: 1024px) {
   .pq-search-snap-target {
-    scroll-margin-top: calc(var(--pq-header-h, 64px) + 11rem);
+    scroll-margin-top: calc(var(--pq-header-h, 64px) + 13.75rem);
+  }
+}
+
+/* Never snap at the first row of modules so users can always scroll freely up to Header & Hero */
+.pq-module-snap-grid > :first-child {
+  scroll-snap-align: none;
+}
+
+@media (min-width: 768px) {
+  .pq-module-snap-grid > :nth-child(-n + 2) {
+    scroll-snap-align: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .pq-module-snap-grid > :nth-child(-n + 3) {
+    scroll-snap-align: none;
   }
 }
 
@@ -341,10 +364,17 @@ textarea,
   scroll-margin-top: calc(var(--pq-header-h, 56px) + 4.5rem);
 }
 
+/* Flashcards & Practice Scrollytelling Steps: Snap enabled on BOTH mobile and desktop,
+   except the very first step so scrolling up into Hero/Section 01 is never trapped */
 .pq-scrolly-step {
+  scroll-snap-align: start;
   scroll-margin-top: calc(
     var(--pq-header-h, 56px) + var(--pq-scrolly-offset-top, 236px)
   );
+}
+
+.pq-scrolly-step:first-child {
+  scroll-snap-align: none;
 }
 
 @media (min-width: 640px) {
@@ -352,6 +382,10 @@ textarea,
     scroll-snap-align: start;
     scroll-snap-stop: always;
     scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.25rem);
+  }
+
+  .pq-scrolly-step:first-child {
+    scroll-snap-align: none;
   }
 }
 
@@ -1406,6 +1440,165 @@ html.dark .pq-skeleton::after {
   }
 }
 
+/* =========================================================================
+   PHYSICAL 3D FLASHCARD FLIP & LEADERBOARD PODIUM / IDLE ANIMATIONS
+   ========================================================================= */
+
+.pq-flip-stage {
+  perspective: 1400px;
+  -webkit-perspective: 1400px;
+}
+
+@keyframes pqPhysicalCardLiftBack {
+  0% {
+    transform: translateZ(0) rotateY(0deg) scale(1);
+  }
+  42% {
+    transform: translateZ(28px) rotateY(92deg) scale(1.02);
+  }
+  100% {
+    transform: translateZ(0) rotateY(180deg) scale(1);
+  }
+}
+
+@keyframes pqPhysicalCardLiftFront {
+  0% {
+    transform: translateZ(0) rotateY(180deg) scale(1);
+  }
+  42% {
+    transform: translateZ(28px) rotateY(88deg) scale(1.02);
+  }
+  100% {
+    transform: translateZ(0) rotateY(0deg) scale(1);
+  }
+}
+
+.pq-flip-card-inner {
+  display: grid;
+  position: relative;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.pq-flip-card-inner[data-flipped="false"] {
+  transform: rotateY(0deg);
+}
+
+.pq-flip-card-inner[data-flipped="true"] {
+  transform: rotateY(180deg);
+}
+
+.pq-flip-card-inner[data-flipping="true"][data-flipped="true"] {
+  animation: pqPhysicalCardLiftBack 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pq-flip-card-inner[data-flipping="true"][data-flipped="false"] {
+  animation: pqPhysicalCardLiftFront 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pq-flip-card-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 18px 38px -16px rgba(7, 24, 8, 0.45),
+    0 2px 6px rgba(15, 46, 18, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.pq-flip-card-front {
+  transform: rotateY(0deg);
+  background: linear-gradient(155deg, #c2dba8 0%, #9fc380 100%);
+}
+
+.pq-flip-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(155deg, #eef6e7 0%, #d8e9c9 100%);
+}
+
+html.dark .pq-flip-card-front {
+  background: linear-gradient(155deg, #214926 0%, #17361b 100%);
+  border-color: rgba(155, 224, 134, 0.35);
+}
+
+html.dark .pq-flip-card-back {
+  background: linear-gradient(155deg, #1b3b20 0%, #132a16 100%);
+  border-color: rgba(155, 224, 134, 0.42);
+}
+
+html.dark .pq-flip-card-face p,
+html.dark .pq-flip-card-face span {
+  color: #ecf6e5;
+}
+
+/* Leaderboard Idle, Podium & Row Animations */
+@keyframes pqLbIdleFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes pqLbPillarPulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes pqPodiumRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pqLbRowEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pq-lb-idle-trophy {
+  animation: pqLbIdleFloat 3.4s ease-in-out infinite;
+}
+
+.pq-lb-idle-pillar {
+  animation: pqLbPillarPulse 3.2s ease-in-out infinite;
+}
+
+.pq-podium-rise {
+  animation: pqPodiumRise 460ms var(--pq-ease-spring) both;
+}
+
+.pq-lb-crown {
+  animation: pqLbIdleFloat 2.8s ease-in-out infinite;
+}
+
+.pq-lb-row {
+  animation: pqLbRowEnter 360ms var(--pq-ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pq-logo-reveal,
   .pq-logo-loop,
@@ -1431,13 +1624,23 @@ html.dark .pq-skeleton::after {
   .pq-struct-trace,
   .pq-svg-wipe-out,
   .pq-svg-wipe-up,
-  .pq-svg-lock-in {
+  .pq-svg-lock-in,
+  .pq-lb-idle-trophy,
+  .pq-lb-idle-pillar,
+  .pq-podium-rise,
+  .pq-lb-crown,
+  .pq-lb-row {
     animation: none !important;
     stroke-dashoffset: 0 !important;
     clip-path: none !important;
     filter: none !important;
     transform: none !important;
     opacity: 1 !important;
+  }
+
+  .pq-flip-card-inner {
+    transition: none !important;
+    animation: none !important;
   }
 
   .pq-collapse-grid,

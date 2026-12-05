@@ -39,6 +39,7 @@ import type {
 import { compressAndUpload } from "@/lib/images/compress";
 import {
   clearPreviewProgress,
+  emitProfileUpdated,
   exportPreviewDataJson,
   getPreviewAttempts,
   getPreviewProfileOverrides,
@@ -223,6 +224,11 @@ export function AccountClient({
         }
       }
 
+      emitProfileUpdated({
+        display_name: displayName.trim() || data.profile.display_name,
+        username: normalizedUser || data.profile.username,
+      });
+      router.refresh();
       setProfileStatus({ kind: "ok", text: "Profile saved." });
     });
   }
@@ -250,6 +256,8 @@ export function AccountClient({
         return;
       }
       setAvatarPreviewUrl(res.data.avatarUrl);
+      emitProfileUpdated({ avatar_url: res.data.avatarUrl });
+      router.refresh();
       setProfileStatus({ kind: "ok", text: "Profile picture updated." });
     } catch (err) {
       setProfileStatus({
@@ -381,9 +389,9 @@ export function AccountClient({
           >
             {(
               [
-                { id: "overview", label: "Profile & overview", href: "/account" },
-                { id: "progress", label: "My progress", href: "/account/progress" },
-                { id: "security", label: "Security", href: "/account/security" },
+                { id: "overview", label: "Profile & Overview", href: "/account" },
+                { id: "progress", label: "My Progress", href: "/account/progress" },
+                { id: "security", label: "Security & Session", href: "/account/security" },
               ] as const
             ).map((tab) => {
               const active =
@@ -442,7 +450,7 @@ export function AccountClient({
                         id="edit-profile-heading"
                         className="text-lg font-bold text-[#0F2E12] sm:text-xl"
                       >
-                        Edit profile
+                        Edit Profile
                       </h2>
                     </div>
 
@@ -629,14 +637,14 @@ export function AccountClient({
                   </section>
                 )}
 
-                {/* SECURITY & PASSWORD CARD */}
+                {/* SECURITY & SESSION CARD */}
                 <section
                   data-sr="up"
                   aria-labelledby="security-card-heading"
                   className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <Shield
                         className="h-5 w-5 shrink-0 text-[#245A1F]"
                         strokeWidth={2}
@@ -644,9 +652,10 @@ export function AccountClient({
                       />
                       <h2
                         id="security-card-heading"
-                        className="text-lg font-bold text-[#0F2E12] sm:text-xl"
+                        className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl"
                       >
-                        Security &amp; session
+                        Security &amp;{" "}
+                        <span className="inline-block">Session</span>
                       </h2>
                     </div>
                     <SignOutButton
@@ -811,8 +820,8 @@ export function AccountClient({
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <h2 className="text-lg font-bold text-[#0F2E12] sm:text-xl">
-                    Quiz &amp; challenge history
+                  <h2 className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl">
+                    Quiz &amp; Challenge History
                   </h2>
                 </div>
 
@@ -873,8 +882,8 @@ export function AccountClient({
               aria-labelledby="my-progress-heading"
               className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <BarChart3
                     className="h-5 w-5 shrink-0 text-[#245A1F]"
                     strokeWidth={2}
@@ -882,15 +891,15 @@ export function AccountClient({
                   />
                   <h2
                     id="my-progress-heading"
-                    className="text-lg font-bold text-[#0F2E12] sm:text-xl"
+                    className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl"
                   >
-                    My progress
+                    My Progress
                   </h2>
                 </div>
                 {activeView !== "progress" && (
                   <Link
                     href="/account/progress"
-                    className="text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#245A1F] hover:underline"
                   >
                     Full history
                   </Link>
@@ -975,9 +984,9 @@ export function AccountClient({
                 />
                 <h2
                   id="local-data-heading"
-                  className="text-lg font-bold text-[#0F2E12] sm:text-xl"
+                  className="text-lg font-bold leading-snug text-[#0F2E12] sm:text-xl"
                 >
-                  {data.isPreviewMode ? "Your local data" : "Your study data"}
+                  {data.isPreviewMode ? "Your Local Data" : "Your Study Data"}
                 </h2>
               </div>
 

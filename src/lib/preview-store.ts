@@ -427,6 +427,17 @@ export function recordPreviewFlashcardReview(
   return nextBox;
 }
 
+export const PROFILE_UPDATED_EVENT = "pq-profile-updated";
+
+export function emitProfileUpdated(patch: PreviewProfileOverrides) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<PreviewProfileOverrides>(PROFILE_UPDATED_EVENT, {
+      detail: patch,
+    }),
+  );
+}
+
 export function getPreviewProfileOverrides(): PreviewProfileOverrides {
   return safeReadJson<PreviewProfileOverrides>(PROFILE_KEY, {});
 }
@@ -434,6 +445,7 @@ export function getPreviewProfileOverrides(): PreviewProfileOverrides {
 export function savePreviewProfileOverrides(patch: PreviewProfileOverrides) {
   const next = { ...getPreviewProfileOverrides(), ...patch };
   safeWriteJson(PROFILE_KEY, next);
+  emitProfileUpdated(next);
   return next;
 }
 

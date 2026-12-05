@@ -466,11 +466,11 @@ export function PracticeCenterClient({
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* CARD 1: BUILD A PRACTICE QUIZ (Pattern 3 Left Reveal + Pattern 2 Section Snap) */}
+          {/* CARD 1: BUILD A PRACTICE QUIZ (No snap on first content so scrolling up always reaches Hero & Header) */}
           <section
             data-sr="left"
             aria-labelledby="build-quiz-heading"
-            className="pq-section-snap min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:col-span-7"
+            className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:col-span-7"
           >
             <div className="flex items-center gap-2.5">
               <Layers
@@ -550,7 +550,7 @@ export function PracticeCenterClient({
                             {mod.title}
                           </span>
                         </div>
-                        <span className="shrink-0 text-xs font-medium text-[#606F49]">
+                        <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
                           {mod.sectionCount}{" "}
                           {mod.sectionCount === 1 ? "section" : "sections"}
                         </span>
@@ -561,44 +561,59 @@ export function PracticeCenterClient({
               )}
             </div>
 
-            {/* Step 2: Choose question types */}
+            {/* Step 2: Choose question types (Mobile 2-row pill layout matching Practice Centerpng.png) */}
             <div className="mt-6">
               <p className="text-xs font-semibold text-[#4b6043] sm:text-sm">
                 2. Choose question types
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {QUESTION_TYPE_OPTIONS.map((opt) => {
-                  const active = selectedTypes.includes(opt.value);
+              <div className="mt-2.5 flex flex-col items-start gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                {(() => {
+                  const renderTypePill = (
+                    opt: (typeof QUESTION_TYPE_OPTIONS)[number],
+                  ) => {
+                    const active = selectedTypes.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={active}
+                        onClick={() => toggleQuestionType(opt.value)}
+                        className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-[13px] font-semibold transition-all active:scale-[0.98] cursor-pointer sm:text-sm ${
+                          active
+                            ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
+                            : "border-[#c7ddb5] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
+                        }`}
+                      >
+                        {active ? (
+                          <CheckSquare
+                            className="h-4 w-4 shrink-0 text-[#DCEBCA]"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Square
+                            className="h-4 w-4 shrink-0 text-[#606F49]"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="whitespace-nowrap">{opt.label}</span>
+                      </button>
+                    );
+                  };
+
                   return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="checkbox"
-                      aria-checked={active}
-                      onClick={() => toggleQuestionType(opt.value)}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer sm:text-sm ${
-                        active
-                          ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
-                          : "border-[#c7ddb5] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
-                      }`}
-                    >
-                      {active ? (
-                        <CheckSquare
-                          className="h-4 w-4 shrink-0 text-[#DCEBCA]"
-                          strokeWidth={2}
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Square
-                          className="h-4 w-4 shrink-0 text-[#606F49]"
-                          strokeWidth={2}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{opt.label}</span>
-                    </button>
+                    <>
+                      {renderTypePill(QUESTION_TYPE_OPTIONS[0])}
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {QUESTION_TYPE_OPTIONS.slice(1).map((opt) =>
+                          renderTypePill(opt),
+                        )}
+                      </div>
+                    </>
                   );
-                })}
+                })()}
               </div>
             </div>
 
@@ -610,7 +625,7 @@ export function PracticeCenterClient({
               >
                 3. Number of questions
               </label>
-              <div className="mt-2 max-w-56">
+              <div className="mt-2 w-48 max-w-full sm:w-52">
                 <AnimatedSelect
                   id="practice-question-count"
                   ariaLabel="Number of questions"
@@ -655,11 +670,11 @@ export function PracticeCenterClient({
 
           {/* RIGHT COLUMN: FLASHCARDS + YOUR WEAK SPOTS */}
           <div className="min-w-0 space-y-5 lg:col-span-5">
-            {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card) */}
+            {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card + Mobile & Desktop Snap) */}
             <section
               data-sr="up"
               aria-labelledby="flashcards-card-heading"
-              className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
+              className="pq-section-snap rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
             >
               <div className="flex items-center gap-2.5">
                 <LayoutGrid
@@ -717,7 +732,7 @@ export function PracticeCenterClient({
               <div className="mt-4">
                 <Link
                   href={flashcardTargetHref}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-4 py-2.5 text-xs font-semibold text-[#0F2E12] shadow-2xs transition-all hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:text-sm"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dce6d5] bg-white px-4 py-2.5 text-xs font-bold text-[#0F2E12] shadow-news transition-all hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:text-sm"
                 >
                   <span>
                     Review {selectedFlashcardCount}{" "}

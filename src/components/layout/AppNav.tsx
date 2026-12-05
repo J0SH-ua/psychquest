@@ -15,10 +15,7 @@ import {
   Timer,
   Trophy,
 } from "lucide-react";
-import {
-  notifyWorking,
-  useOptimisticPathname,
-} from "@/components/ui/NavigationFeedback";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 import { STUDENT_NAV_TABS } from "@/lib/nav-data";
 import type { Profile } from "@/types/db";
@@ -66,14 +63,7 @@ function MainNavThemeToggle() {
   return (
     <button
       type="button"
-      onClick={() => {
-        const nextDark = !dark;
-        toggleDark();
-        notifyWorking(
-          nextDark ? "Switched to dark mode" : "Switched to light mode",
-          260,
-        );
-      }}
+      onClick={toggleDark}
       aria-pressed={dark}
       title={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}

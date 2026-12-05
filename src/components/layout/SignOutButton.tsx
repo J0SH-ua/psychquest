@@ -37,14 +37,14 @@ export function SignOutButton({
         onClick={handleSignOut}
         disabled={isPending}
         aria-busy={isPending}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-5 py-2.5 text-sm font-semibold text-red-700 transition-all duration-200 active:scale-[0.98] hover:bg-red-100 disabled:opacity-60 sm:w-auto cursor-pointer"
+        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition-all duration-200 active:scale-[0.98] hover:bg-red-100 disabled:opacity-60 sm:min-h-11 sm:px-5 sm:py-2.5 sm:text-sm cursor-pointer"
       >
         {isPending ? (
           <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
         ) : (
           <LogOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         )}
-        <span>{isPending ? "Signing out..." : "Sign out"}</span>
+        <span className="whitespace-nowrap">{isPending ? "Signing out..." : "Sign out"}</span>
       </button>
     );
   }

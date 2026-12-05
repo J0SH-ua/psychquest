@@ -184,8 +184,7 @@ export function MasteryScrollytelling({
     };
 
     const settleSnapIfInRange = () => {
-      // Never auto-yank touch scroll on mobile (< 640px) where the scene is stacked above panels
-      if (touching || programmaticSnap || window.innerWidth < 640) return;
+      if (touching || programmaticSnap) return;
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
@@ -195,8 +194,19 @@ export function MasteryScrollytelling({
       if (!container) return;
       const cRect = container.getBoundingClientRect();
       const vh = window.innerHeight || 1;
+      const isMobileView = window.innerWidth < 640;
 
-      if (cRect.top > vh * 0.35 || cRect.bottom < vh * 0.55) {
+      // Only settle-snap while actively inside Section 02 (Flashcards & Practice)
+      // and NEVER yank scroll when scrolling back up toward Section 01 or Hero!
+      if (
+        cRect.top > (isMobileView ? vh * 0.2 : vh * 0.32) ||
+        cRect.bottom < vh * 0.58
+      ) {
+        return;
+      }
+
+      const firstAnchor = computeSnapAnchor(nodes[0]);
+      if (nodes[0].getBoundingClientRect().top > firstAnchor + 36) {
         return;
       }
 
@@ -213,7 +223,8 @@ export function MasteryScrollytelling({
         }
       }
 
-      if (targetDelta !== null && minAbs > 12 && minAbs < 96) {
+      const maxSnapDist = isMobileView ? 76 : 96;
+      if (targetDelta !== null && minAbs > 12 && minAbs < maxSnapDist) {
         programmaticSnap = true;
         window.scrollBy({ top: targetDelta, behavior: "smooth" });
         window.setTimeout(() => {

@@ -46,7 +46,7 @@ export const STUDENT_NAV_TABS: PrimaryTab[] = [
 export const STUDENT_ACCOUNT_LINKS = [
   { name: "Account Profile", href: "/account" },
   { name: "My Progress", href: "/account/progress" },
-  { name: "Security", href: "/account/security" },
+  { name: "Security & Session", href: "/account/security" },
 ] as const;
 
 /**
