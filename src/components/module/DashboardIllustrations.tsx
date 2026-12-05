@@ -25,8 +25,8 @@ export function HeroCrestMedallion() {
         <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#1C4720] text-[#A9C78B]">
           <GraduationCap className="h-5 w-5" strokeWidth={1.85} />
         </span>
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#CFE1B9]">
-          BS Psych
+        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#CFE1B9]">
+          PSYCHQUEST
         </span>
       </div>
     </div>
@@ -49,11 +49,11 @@ export function MobileStudyZoomBanner() {
         data-sr-zoom-max="1.03"
         className="flex items-center justify-between gap-3 rounded-xl border border-[#ddead1] bg-white px-3.5 py-2.5"
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#3F7A2E]">
             Interactive Curriculum
           </p>
-          <p className="mt-0.5 truncate text-xs font-semibold text-[#0F2E12]">
+          <p className="mt-0.5 text-xs font-semibold leading-snug text-[#0F2E12]">
             Read, recall, and compete weekly
           </p>
         </div>
@@ -88,10 +88,10 @@ export function StudyHeroIllustration() {
         {/* Top preview header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#EEF3E9] pb-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F2E12] text-[#A9C78B]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F2E12] text-[#A9C78B]">
               <Brain className="h-4 w-4" strokeWidth={1.9} />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold text-[#0F2E12]">
                 Cognitive &amp; Behavioral Core
               </p>
@@ -100,7 +100,7 @@ export function StudyHeroIllustration() {
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3E9] px-2.5 py-1 text-[10.5px] font-semibold text-[#245A1F]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EEF3E9] px-2.5 py-1 text-[10.5px] font-semibold text-[#245A1F]">
             <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
             <span>Active</span>
           </span>
@@ -153,10 +153,10 @@ export function MasteryGearsIllustration() {
           <Layers className="h-5 w-5" strokeWidth={1.9} />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-[#0F2E12]">
+          <p className="text-xs font-semibold leading-snug text-[#0F2E12]">
             Spaced Mastery
           </p>
-          <p className="truncate text-[11px] text-[#606F49]">
+          <p className="text-[11px] leading-snug text-[#606F49]">
             Adaptive recall intervals
           </p>
         </div>

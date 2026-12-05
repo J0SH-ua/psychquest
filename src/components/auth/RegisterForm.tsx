@@ -510,7 +510,7 @@ export function RegisterForm({
                 <span>Creating account...</span>
               </>
             ) : (
-              <span>Create Student Account</span>
+              <span>Create New Account</span>
             )}
           </Button>
         </div>

@@ -5,16 +5,18 @@ export default function NotFound() {
   return (
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip bg-[#F4F7F1] text-[#0F2E12]">
       <header className="w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex h-14 max-w-7xl items-center px-4 sm:h-16 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center px-3.5 py-1.5 sm:h-16 sm:px-6 sm:py-0 lg:px-8">
           <Link href="/" className="flex min-h-11 min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#DCEBCA]">
-              <Brain className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#DCEBCA] sm:h-9 sm:w-9">
+              <Brain className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.85} aria-hidden="true" />
             </span>
-            <span className="text-base font-bold tracking-[0.08em] text-white sm:text-lg">
-              PSYCH
-            </span>
-            <span className="truncate text-[8.5px] font-medium uppercase tracking-[0.14em] text-[#B5C99A]">
-              College of Arts &amp; Sciences
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[13.5px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
+                PSYCHQUEST
+              </span>
+              <span className="mt-0.5 block text-[8px] font-medium uppercase leading-tight tracking-[0.02em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
+                College of Arts &amp; Sciences
+              </span>
             </span>
           </Link>
         </div>

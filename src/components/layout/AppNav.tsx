@@ -88,25 +88,25 @@ function AppNavInner({
 
   return (
     <>
-      {/* Mobile-First Top App Bar (56px mobile -> 64px md+, Deep Moss #0F2E12 with low-contrast dark border) */}
+      {/* Mobile-First Top App Bar (Deep Moss #0F2E12 with low-contrast dark border; full un-ellipsed brand text on mobile) */}
       <header
         data-pq-header=""
         className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 md:h-16 lg:px-8">
-          {/* Brand Identity: Flat Lucide Brain + PSYCH + College of Arts & Sciences */}
+        <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2 px-3.5 py-1.5 sm:px-6 md:h-16 md:py-0 lg:px-8">
+          {/* Brand Identity: Flat Lucide Brain + PSYCHQUEST + College of Arts & Sciences (full text shown on mobile) */}
           <Link
             href={profile ? "/" : "/login"}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:flex-initial"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:flex-initial sm:gap-2.5"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#DCEBCA] sm:h-9 sm:w-9">
               <Brain className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.85} aria-hidden="true" />
             </span>
-            <span className="min-w-0 leading-none">
-              <span className="block truncate text-base font-bold tracking-[0.08em] text-white sm:text-lg">
-                PSYCH
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[13.5px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
+                PSYCHQUEST
               </span>
-              <span className="mt-0.5 block truncate text-[8px] font-medium uppercase tracking-[0.12em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.14em]">
+              <span className="mt-0.5 block text-[8px] font-medium uppercase leading-tight tracking-[0.02em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
                 College of Arts &amp; Sciences
               </span>
             </span>
@@ -116,7 +116,7 @@ function AppNavInner({
           {profile && (
             <nav
               aria-label="Primary"
-              className="hidden h-full items-center gap-5 md:flex lg:gap-7"
+              className="hidden h-16 items-center gap-5 md:flex lg:gap-7"
             >
               {STUDENT_NAV_TABS.map((tab) => {
                 const active = tab.activeMatch(pathname);
@@ -146,11 +146,11 @@ function AppNavInner({
 
           {/* Right Touch Controls */}
           {profile ? (
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
               <Link
                 href="/search"
                 aria-label="Search modules and key terms"
-                className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] ${
+                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:h-10 sm:w-10 ${
                   pathname === "/search"
                     ? "bg-[#163B19] text-white"
                     : "text-[#CFE1B9] hover:bg-white/8 hover:text-white"
@@ -166,11 +166,11 @@ function AppNavInner({
                     ? `${dueFlashcardsCount} due flashcards`
                     : "Flashcards"
                 }
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl text-[#CFE1B9] transition-colors duration-150 active:scale-95 hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B]"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-[#CFE1B9] transition-colors duration-150 active:scale-95 hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:h-10 sm:w-10"
               >
                 <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
                 {dueFlashcardsCount > 0 && (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6E9A47] px-1 text-[9px] font-bold text-[#0F2E12] ring-2 ring-[#0F2E12]">
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6E9A47] px-1 text-[9px] font-bold text-[#0F2E12] ring-2 ring-[#0F2E12] sm:right-1 sm:top-1">
                     {dueFlashcardsCount > 99 ? "99+" : dueFlashcardsCount}
                   </span>
                 )}
@@ -180,10 +180,10 @@ function AppNavInner({
             </div>
           ) : (
             /* Guest Auth Header Actions (/login, /signup, /forgot-password, /reset-password) */
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Link
                 href="/login"
-                className={`inline-flex min-h-9 items-center rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                className={`inline-flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
                   pathname === "/login"
                     ? "bg-[#1B461B] text-white"
                     : "text-[#DCEBCA] hover:bg-white/8 hover:text-white"
@@ -193,7 +193,7 @@ function AppNavInner({
               </Link>
               <Link
                 href="/signup"
-                className={`inline-flex min-h-9 items-center rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                className={`inline-flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
                   pathname === "/signup"
                     ? "bg-[#6E9A47] text-[#0F2E12]"
                     : "border border-white/15 bg-[#163B19] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
@@ -207,9 +207,9 @@ function AppNavInner({
 
         {/* Preview-mode 1-tap screen switcher (shown ONLY when Supabase env is unconfigured in local/sandbox preview) */}
         {isPreviewMode && (
-          <div className="w-full max-w-full border-t border-white/10 bg-[#143517] px-4 py-1.5 text-[11px] text-[#CFE1B9]">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-              <span className="min-w-0 truncate font-medium text-[#A9C78B]">
+          <div className="w-full max-w-full border-t border-white/10 bg-[#143517] px-3.5 py-1.5 text-[11px] text-[#CFE1B9] sm:px-4">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 font-medium text-[#A9C78B]">
                 Preview mode: Student View
               </span>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -242,7 +242,7 @@ function AppNavInner({
         </div>
       </header>
 
-      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden) */}
+      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden; full tab names with zero ellipsis) */}
       {profile && (
         <nav
           aria-label="Mobile primary navigation"
@@ -250,7 +250,7 @@ function AppNavInner({
           onFocusCapture={() => setHiddenOnPath(null)}
           className="pq-mobile-bottom-nav pq-mobile-bottom-nav-enter fixed inset-x-0 bottom-0 z-50 w-full max-w-full border-t border-white/10 bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
         >
-          <ul className="grid w-full grid-cols-5 px-1.5 py-1">
+          <ul className="grid w-full grid-cols-5 px-1 py-1">
             {STUDENT_NAV_TABS.map((tab, index) => {
               const active = tab.activeMatch(pathname);
               return (
@@ -266,20 +266,20 @@ function AppNavInner({
                   <Link
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10.5px] transition-colors duration-200 active:scale-95 ${
+                    className={`relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] tracking-[-0.01em] transition-colors duration-200 active:scale-95 ${
                       active
                         ? "font-semibold text-white"
                         : "font-medium text-[#B5C99A]/85"
                     }`}
                   >
                     <span
-                      className={`flex h-7 w-11 max-w-full items-center justify-center rounded-full transition-colors duration-200 ${
+                      className={`flex h-7 w-10 max-w-full items-center justify-center rounded-full transition-colors duration-200 ${
                         active ? "bg-[#1B461B] text-[#DCEBCA]" : "text-current"
                       }`}
                     >
                       <MobileTabIcon name={tab.name} />
                     </span>
-                    <span className="max-w-full truncate leading-none">
+                    <span className="whitespace-nowrap leading-none">
                       {tab.name}
                     </span>
                   </Link>

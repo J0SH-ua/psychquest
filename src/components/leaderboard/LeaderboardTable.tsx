@@ -32,7 +32,7 @@ export function LeaderboardTable({
             <p className="text-xs font-semibold text-[#0F2E12]">
               Your Weekly Rank
             </p>
-            <p className="truncate text-xs text-[#606F49]">
+            <p className="text-xs leading-snug text-[#606F49]">
               {weeklyRank
                 ? `${weeklyRank.score} pts this week`
                 : "Play a challenge to place"}
@@ -81,7 +81,7 @@ export function LeaderboardTable({
                 >
                   {row.rank}
                 </span>
-                <span className="truncate font-medium text-[#0F2E12]">
+                <span className="min-w-0 break-words font-medium leading-snug text-[#0F2E12]">
                   {row.name}
                   {row.is_me ? " (You)" : ""}
                 </span>

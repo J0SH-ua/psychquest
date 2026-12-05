@@ -121,7 +121,7 @@ export function LoginForm({
                 setFieldErrors((prev) => ({ ...prev, identifier: "" }));
               }
             }}
-            placeholder="asantos or student@university.edu"
+            placeholder="Enter your username or email"
             autoComplete="username"
             autoCapitalize="none"
             autoCorrect="off"
@@ -144,20 +144,12 @@ export function LoginForm({
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-[#0F2E12]"
-            >
-              Password
-            </label>
-            <Link
-              href="/forgot-password"
-              className="py-0.5 text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
-            >
-              Forgot password?
-            </Link>
-          </div>
+          <label
+            htmlFor="login-password"
+            className="block text-sm font-medium text-[#0F2E12]"
+          >
+            Password
+          </label>
 
           <div className="relative">
             <Input
@@ -196,17 +188,27 @@ export function LoginForm({
             </button>
           </div>
 
-          {fieldErrors.password && (
-            <p
-              id="login-password-error"
-              className="text-xs font-medium text-red-700"
+          <div className="flex items-start justify-between gap-2 pt-0.5">
+            <div className="min-w-0 flex-1">
+              {fieldErrors.password && (
+                <p
+                  id="login-password-error"
+                  className="text-xs font-medium text-red-700"
+                >
+                  {fieldErrors.password}
+                </p>
+              )}
+            </div>
+            <Link
+              href="/forgot-password"
+              className="shrink-0 py-0.5 text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
             >
-              {fieldErrors.password}
-            </p>
-          )}
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
-        <div className="pt-2">
+        <div className="pt-1">
           <Button
             type="submit"
             size="lg"
@@ -232,7 +234,7 @@ export function LoginForm({
           href={signupHref}
           className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
         >
-          Create a student account
+          Create new account
         </Link>
       </div>
     </div>
