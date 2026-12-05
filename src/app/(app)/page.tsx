@@ -26,6 +26,7 @@ import {
 import { ModuleCard } from "@/components/module/ModuleCard";
 import { ProgressRing } from "@/components/module/ProgressRing";
 import { Badge } from "@/components/ui/Badge";
+import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
 import { loadDashboardData } from "@/lib/data/dashboard";
 
 function formatQuestionType(qt: string) {
@@ -780,10 +781,11 @@ async function DashboardContent() {
 function DashboardSkeleton() {
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-14">
-      <div className="h-32 bg-[#0F2E12] sm:h-48" />
-      <div className="-mt-5 rounded-t-[26px] border-t border-[#ddead1] bg-white p-4 sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:rounded-3xl sm:border sm:p-8">
-        <div className="h-96 animate-pulse rounded-2xl bg-[#EEF3E9]" />
-      </div>
+      <PsychQuestLogoLoader
+        fullScreen
+        label="Loading Dashboard"
+        sublabel="Fetching your reading progress and weekly rank"
+      />
     </div>
   );
 }

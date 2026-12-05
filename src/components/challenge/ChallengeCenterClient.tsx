@@ -7,13 +7,14 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  ChevronDown,
   Clock,
   List,
   Loader2,
   Trophy,
 } from "lucide-react";
 import { startAttempt } from "@/actions/quiz";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import { AnimatedContentSwap, GlidingTabs } from "@/components/ui/MotionPrimitives";
 import type { ChallengeCenterPayload } from "@/lib/data/practice";
 import type { LeaderboardRow } from "@/lib/data/quiz";
 import {
@@ -281,29 +282,26 @@ export function ChallengeCenterClient({
                     >
                       Challenge topic
                     </label>
-                    <div className="relative mt-2">
-                      <select
+                    <div className="mt-2">
+                      <AnimatedSelect
                         id="challenge-topic-select"
+                        ariaLabel="Choose challenge topic"
                         value={selectedChallenge?.id ?? ""}
-                        onChange={(e) => setSelectedId(e.target.value)}
-                        className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm font-medium text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
-                      >
-                        {data.challenges.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.topicLabel}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown
-                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                        strokeWidth={2}
-                        aria-hidden="true"
+                        onChange={setSelectedId}
+                        options={data.challenges.map((c) => ({
+                          value: c.id,
+                          label: c.topicLabel,
+                        }))}
                       />
                     </div>
                   </div>
 
                   {selectedChallenge && (
-                    <div className="mt-4 rounded-2xl border border-[#b3cf99] bg-[#E8F1E3]/80 p-4">
+                    <AnimatedContentSwap
+                      swapKey={selectedChallenge.id}
+                      direction="fade"
+                      className="mt-4 rounded-2xl border border-[#b3cf99] bg-[#E8F1E3]/80 p-4"
+                    >
                       <div className="flex flex-wrap items-center gap-4 text-sm text-[#0F2E12]">
                         <span className="inline-flex items-center gap-1.5">
                           <Clock
@@ -351,7 +349,7 @@ export function ChallengeCenterClient({
                             : ""}
                         </p>
                       )}
-                    </div>
+                    </AnimatedContentSwap>
                   )}
 
                   <div className="mt-5">
@@ -420,60 +418,37 @@ export function ChallengeCenterClient({
               )}
             </div>
 
-            {/* Tabs: Overall | Selected module | This week */}
-            <div
-              role="tablist"
-              aria-label="Leaderboard view"
-              className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-[#E5EDE0]"
-            >
-              {(
-                [
-                  { id: "overall", label: "Overall" },
-                  { id: "selected", label: "Selected module" },
-                  { id: "weekly", label: "This week" },
-                ] as const
-              ).map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-10 border-b-2 pb-2.5 pt-1 text-xs font-semibold transition-colors cursor-pointer sm:text-sm ${
-                      active
-                        ? "border-[#245A1F] text-[#0F2E12]"
-                        : "border-transparent text-[#606F49] hover:text-[#0F2E12]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+            {/* Gliding Tabs: Overall | Selected module | This week */}
+            <div className="mt-4">
+              <GlidingTabs
+                ariaLabel="Leaderboard view"
+                size="sm"
+                variant="moss"
+                items={
+                  [
+                    { id: "overall", label: "Overall" },
+                    { id: "selected", label: "Selected module" },
+                    { id: "weekly", label: "This week" },
+                  ] as const
+                }
+                value={activeTab}
+                onChange={setActiveTab}
+              />
             </div>
 
             {leaderboardOnly && data.challenges.length > 0 && activeTab === "selected" && (
               <div className="mt-4 max-w-xs">
-                <div className="relative">
-                  <select
-                    aria-label="Choose challenge topic"
-                    value={selectedChallenge?.id ?? ""}
-                    onChange={(e) => setSelectedId(e.target.value)}
-                    className="min-h-10 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] py-2 pl-3 pr-8 text-xs font-semibold text-[#0F2E12] sm:text-sm"
-                  >
-                    {data.challenges.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.topicLabel}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                    strokeWidth={2}
-                    aria-hidden="true"
-                  />
-                </div>
+                <AnimatedSelect
+                  size="sm"
+                  variant="subtle"
+                  ariaLabel="Choose challenge topic"
+                  value={selectedChallenge?.id ?? ""}
+                  onChange={setSelectedId}
+                  options={data.challenges.map((c) => ({
+                    value: c.id,
+                    label: c.topicLabel,
+                  }))}
+                />
               </div>
             )}
 
@@ -484,55 +459,60 @@ export function ChallengeCenterClient({
               </p>
             )}
 
-            {activeBoardRows.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#606F49] sm:text-sm">
-                No timed challenge scores posted on this board yet. Be the first!
-              </div>
-            ) : (
-              <ol className="mt-3 divide-y divide-[#EEF3E9]">
-                {activeBoardRows.map((row) => {
-                  const initial = (row.name || "?").trim().charAt(0).toUpperCase();
-                  return (
-                    <li
-                      key={`${row.rank}-${row.user_id}`}
-                      className={`flex items-center justify-between gap-3 py-3.5 text-sm ${
-                        row.is_me
-                          ? "-mx-3 rounded-2xl bg-[#EEF3E9] px-3 font-semibold"
-                          : ""
-                      }`}
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="w-7 shrink-0 text-xs font-bold text-[#606F49] sm:text-sm">
-                          #{row.rank}
-                        </span>
-
-                        {row.avatar_url ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={row.avatar_url}
-                            alt=""
-                            className="h-8 w-8 shrink-0 rounded-full object-cover"
-                          />
-                        ) : (
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#A6B98B] text-xs font-bold text-[#0F2E12]">
-                            {initial}
+            <AnimatedContentSwap
+              swapKey={`${activeTab}:${selectedChallenge?.id ?? "all"}`}
+              direction="fade"
+            >
+              {activeBoardRows.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[#606F49] sm:text-sm">
+                  No timed challenge scores posted on this board yet. Be the first!
+                </div>
+              ) : (
+                <ol className="mt-3 divide-y divide-[#EEF3E9]">
+                  {activeBoardRows.map((row) => {
+                    const initial = (row.name || "?").trim().charAt(0).toUpperCase();
+                    return (
+                      <li
+                        key={`${row.rank}-${row.user_id}`}
+                        className={`flex items-center justify-between gap-3 py-3.5 text-sm ${
+                          row.is_me
+                            ? "-mx-3 rounded-2xl bg-[#EEF3E9] px-3 font-semibold"
+                            : ""
+                        }`}
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <span className="w-7 shrink-0 text-xs font-bold text-[#606F49] sm:text-sm">
+                            #{row.rank}
                           </span>
-                        )}
 
-                        <span className="min-w-0 flex-1 break-words font-bold text-[#0F2E12]">
-                          {row.name}
-                          {row.is_me ? " (You)" : ""}
+                          {row.avatar_url ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={row.avatar_url}
+                              alt=""
+                              className="h-8 w-8 shrink-0 rounded-full object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#A6B98B] text-xs font-bold text-[#0F2E12]">
+                              {initial}
+                            </span>
+                          )}
+
+                          <span className="min-w-0 flex-1 break-words font-bold text-[#0F2E12]">
+                            {row.name}
+                            {row.is_me ? " (You)" : ""}
+                          </span>
+                        </div>
+
+                        <span className="shrink-0 font-bold text-[#245A1F]">
+                          {row.score} pts
                         </span>
-                      </div>
-
-                      <span className="shrink-0 font-bold text-[#245A1F]">
-                        {row.score} pts
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </AnimatedContentSwap>
 
             <p className="mt-4 border-t border-[#EEF3E9] pt-3.5 text-xs text-[#606F49]">
               {myRow

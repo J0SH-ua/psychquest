@@ -1,12 +1,13 @@
 // Client-safe local preview store used ONLY when `isPreviewMode === true`
 // (sandbox without Supabase `.env.local`). Uses the real quiz & grading engine.
 
+import type { DocNode } from "@/lib/content/schema";
 import { gradeAnswer } from "@/lib/quiz/grade";
 import { buildPool } from "@/lib/quiz/pool";
 import { challengeScore, practiceScore, type ChallengeBreakdown } from "@/lib/quiz/score";
 import { selectAndGenerate } from "@/lib/quiz/select";
 import type { PoolTerm } from "@/lib/quiz/types";
-import type { Choice, QuestionType } from "@/types/db";
+import type { Choice, DifficultyLevel, ExamPeriod, QuestionType } from "@/types/db";
 
 export type PreviewStoredItem = {
   id: string;
@@ -61,6 +62,38 @@ export type PreviewProfileOverrides = {
 const ATTEMPTS_KEY = "pq:preview:attempts:v1";
 const FLASHCARDS_KEY = "pq:preview:flashcards:v1";
 const PROFILE_KEY = "pq:preview:profile:v1";
+const UPLOADED_MODULES_KEY = "pq:preview:uploaded-modules:v1";
+
+export type PreviewUploadedModule = {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  subjectName: string;
+  categoryName: string;
+  difficulty: DifficultyLevel | null;
+  year_levels: number[];
+  exam_periods: ExamPeriod[];
+  authors: string[];
+  tags: string[];
+  status: "draft" | "published";
+  doc: DocNode;
+  sections: {
+    id: string;
+    position: number;
+    title: string | null;
+    content: DocNode;
+  }[];
+  terms: {
+    id: string;
+    section_id: string;
+    term: string;
+    normalized: string;
+    definition: string | null;
+    sentence: string | null;
+  }[];
+  created_at: string;
+};
 
 function safeReadJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -419,3 +452,32 @@ export function clearPreviewProgress() {
   window.localStorage.removeItem(ATTEMPTS_KEY);
   window.localStorage.removeItem(FLASHCARDS_KEY);
 }
+
+export function getPreviewUploadedModules(): PreviewUploadedModule[] {
+  return safeReadJson<PreviewUploadedModule[]>(UPLOADED_MODULES_KEY, []);
+}
+
+export function savePreviewUploadedModule(mod: PreviewUploadedModule) {
+  const existing = getPreviewUploadedModules().filter(
+    (m) => m.id !== mod.id && m.slug !== mod.slug,
+  );
+  const next = [mod, ...existing];
+  safeWriteJson(UPLOADED_MODULES_KEY, next);
+  return mod;
+}
+
+export function updatePreviewUploadedModuleStatus(
+  id: string,
+  status: "draft" | "published",
+) {
+  const next = getPreviewUploadedModules().map((m) =>
+    m.id === id ? { ...m, status } : m,
+  );
+  safeWriteJson(UPLOADED_MODULES_KEY, next);
+}
+
+export function deletePreviewUploadedModule(id: string) {
+  const next = getPreviewUploadedModules().filter((m) => m.id !== id);
+  safeWriteJson(UPLOADED_MODULES_KEY, next);
+}
+

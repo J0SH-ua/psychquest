@@ -27,6 +27,7 @@ import {
   previewAutoQuestions,
   setQuestionHidden,
 } from "@/actions/questions";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import type { AdminQuestionsPayload } from "@/lib/data/admin-loader";
 import type { GeneratedItem } from "@/lib/quiz/types";
 import type { QuestionType } from "@/types/db";
@@ -328,33 +329,40 @@ export function ModuleAssessmentClient({
                   <label className="block text-xs font-semibold text-[#4b6043]">
                     Question type
                   </label>
-                  <select
-                    value={qType}
-                    onChange={(e) => setQType(e.target.value as QuestionType)}
-                    className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3 text-sm text-[#0F2E12]"
-                  >
-                    <option value="multiple_choice">Multiple choice</option>
-                    <option value="identification">Identification</option>
-                    <option value="true_false">True or false</option>
-                  </select>
+                  <div className="mt-1.5">
+                    <AnimatedSelect
+                      size="sm"
+                      ariaLabel="Question type"
+                      value={qType}
+                      onChange={(val) => setQType(val as QuestionType)}
+                      options={[
+                        { value: "multiple_choice", label: "Multiple choice" },
+                        { value: "identification", label: "Identification" },
+                        { value: "true_false", label: "True or false" },
+                      ]}
+                    />
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#4b6043]">
                     Linked section (optional)
                   </label>
-                  <select
-                    value={qSectionId}
-                    onChange={(e) => setQSectionId(e.target.value)}
-                    className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3 text-sm text-[#0F2E12]"
-                  >
-                    <option value="">General module</option>
-                    {data.sections.map((s, idx) => (
-                      <option key={s.id} value={s.id}>
-                        {s.title ?? `Section ${idx + 1}`}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="mt-1.5">
+                    <AnimatedSelect
+                      size="sm"
+                      ariaLabel="Linked section"
+                      value={qSectionId}
+                      onChange={setQSectionId}
+                      options={[
+                        { value: "", label: "General module" },
+                        ...data.sections.map((s, idx) => ({
+                          value: s.id,
+                          label: s.title ?? `Section ${idx + 1}`,
+                        })),
+                      ]}
+                    />
+                  </div>
                 </div>
               </div>
 

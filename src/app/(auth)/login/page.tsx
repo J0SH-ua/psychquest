@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
 import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { safeNextPath } from "@/lib/security/redirect";
 
@@ -47,7 +48,7 @@ export default function LoginPage({
           heading="Sign In to PsychQuest"
           subheading="Access your psychology modules, flashcards, and weekly challenges"
         >
-          <div className="h-72 animate-pulse rounded-2xl bg-[#EEF3E9]" />
+          <PsychQuestLogoLoader label="Preparing Sign In" compact />
         </AuthShell>
       }
     >

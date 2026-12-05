@@ -16,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { retryWrong, startAttempt } from "@/actions/quiz";
+import { CountUp } from "@/components/ui/MotionPrimitives";
 import type {
   EnrichedResultItem,
   PreviewTermWithModule,
@@ -190,9 +191,11 @@ export function ResultsView({
             }}
           >
             <div className="flex h-full w-full items-center justify-center rounded-full bg-white">
-              <span className="text-2xl font-bold text-[#0F2E12] sm:text-3xl">
-                {pct}%
-              </span>
+              <CountUp
+                value={pct}
+                suffix="%"
+                className="text-2xl font-bold text-[#0F2E12] sm:text-3xl"
+              />
             </div>
           </div>
 

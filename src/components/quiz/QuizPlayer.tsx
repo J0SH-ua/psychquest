@@ -24,6 +24,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
+import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
 import type { PreviewTermWithModule } from "@/lib/data/practice";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
@@ -355,16 +356,22 @@ export function QuizPlayer({
           </div>
 
           {/* Module / Subject Pill */}
-          <div className="mt-5">
-            <span className="inline-flex items-center rounded-full bg-[#E8F1E3] px-3.5 py-1 text-xs font-semibold text-[#245A1F]">
-              {badgeTitle}
-            </span>
-          </div>
+          <AnimatedContentSwap swapKey={item.id} direction="forward">
+            <div className="mt-5">
+              <span className="inline-flex items-center rounded-full bg-[#E8F1E3] px-3.5 py-1 text-xs font-semibold text-[#245A1F]">
+                {badgeTitle}
+              </span>
+            </div>
 
-          {/* Question Prompt */}
-          <h1 className="mt-4 text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl">
-            {item.prompt}
-          </h1>
+            {/* Question Prompt */}
+            <BlurText
+              as="h1"
+              text={item.prompt}
+              triggerKey={item.id}
+              staggerMs={18}
+              className="mt-4 block text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+            />
+          </AnimatedContentSwap>
 
           {img && (
             <div className="mt-4 overflow-hidden rounded-2xl border border-[#ddead1] bg-[#F8FAF6]">

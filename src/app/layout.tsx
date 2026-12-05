@@ -22,6 +22,10 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: "PsychQuest",
   },
+  icons: {
+    icon: "/psychquest-logo.png",
+    apple: "/psychquest-logo.png",
+  },
 };
 
 export default function RootLayout({

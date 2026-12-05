@@ -6,13 +6,13 @@ import { usePathname } from "next/navigation";
 import {
   Bell,
   BookOpen,
-  Brain,
   Layers,
   LayoutGrid,
   Search,
   Timer,
   Trophy,
 } from "lucide-react";
+import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 import { STUDENT_NAV_TABS } from "@/lib/nav-data";
 import type { Profile } from "@/types/db";
 import { UserMenu } from "./UserMenu";
@@ -94,14 +94,12 @@ function AppNavInner({
         className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
         <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2 px-3.5 py-1.5 sm:px-6 md:h-16 md:py-0 lg:px-8">
-          {/* Brand Identity: Flat Lucide Brain + PSYCHQUEST + College of Arts & Sciences (full text shown on mobile) */}
+          {/* Brand Identity: Official PsychQuest Logo + PSYCHQUEST + College of Arts & Sciences (full text shown on mobile) */}
           <Link
             href={profile ? "/" : "/login"}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:flex-initial sm:gap-2.5"
+            className="group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:flex-initial sm:gap-2.5"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#163B19] text-[#DCEBCA] sm:h-9 sm:w-9">
-              <Brain className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.85} aria-hidden="true" />
-            </span>
+            <PsychQuestLogoMark size="sm" priority />
             <span className="min-w-0 leading-tight">
               <span className="block text-[13.5px] font-bold tracking-[0.04em] text-white sm:text-lg sm:tracking-[0.06em]">
                 PSYCHQUEST

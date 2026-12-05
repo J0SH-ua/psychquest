@@ -1,12 +1,20 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
   BookMarked,
   CheckCircle2,
+  ChevronDown,
   Layers,
   LayoutGrid,
   List,
@@ -15,8 +23,20 @@ import {
 } from "lucide-react";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
 import { RichText } from "@/components/module/RichText";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import {
+  AnimatedContentSwap,
+  BlurText,
+  CountUp,
+  GlidingTabs,
+} from "@/components/ui/MotionPrimitives";
 import type { DocNode } from "@/lib/content/schema";
-import type { EnrichedReaderModule, ReaderKeyTerm } from "@/lib/data/study";
+import type {
+  EnrichedReaderModule,
+  ReaderKeyTerm,
+  ReaderPeerModule,
+} from "@/lib/data/study";
+import { getPreviewUploadedModules } from "@/lib/preview-store";
 
 function formatOrdinalYear(year: number) {
   if (year === 1) return "1st year";
@@ -32,62 +52,151 @@ function capitalize(val: string) {
 
 function hasFooterBlocks(footer: unknown): boolean {
   const d = footer as DocNode | null;
-  return Boolean(d && d.type === "doc" && Array.isArray(d.content) && d.content.length > 0);
+  return Boolean(
+    d && d.type === "doc" && Array.isArray(d.content) && d.content.length > 0,
+  );
+}
+
+const noopSub = () => () => {};
+function useHydrated() {
+  return useSyncExternalStore(
+    noopSub,
+    () => true,
+    () => false,
+  );
 }
 
 export function ModuleReaderClient({
-  module,
+  module: serverModule,
+  peerModules = [],
+  requestedSlug,
   initialSectionId,
   initialViewMode = "full",
   isPreviewMode,
   adminPreviewBackHref,
 }: {
   module: EnrichedReaderModule;
+  peerModules?: ReaderPeerModule[];
+  requestedSlug?: string;
   initialSectionId?: string;
   initialViewMode?: "full" | "cards";
   isPreviewMode: boolean;
   adminPreviewBackHref?: string;
 }) {
-  const sections = module.sections;
+  const hydrated = useHydrated();
+  const router = useRouter();
+
+  // Hydrate custom uploaded module in preview mode if requestedSlug matches localStorage
+  const customUploadedList = useMemo(
+    () => (isPreviewMode && hydrated ? getPreviewUploadedModules() : []),
+    [hydrated, isPreviewMode],
+  );
+
+  const effectiveModule = useMemo<EnrichedReaderModule>(() => {
+    if (!isPreviewMode || !hydrated) return serverModule;
+    const slugToCheck = requestedSlug ?? serverModule.slug;
+    const uploaded = customUploadedList.find(
+      (u) => u.slug === slugToCheck || u.id === serverModule.id,
+    );
+    if (!uploaded) return serverModule;
+
+    return {
+      id: uploaded.id,
+      slug: uploaded.slug,
+      title: uploaded.title,
+      subtitle: uploaded.subtitle,
+      subject_id: "sub-uploaded",
+      difficulty: uploaded.difficulty,
+      year_levels: uploaded.year_levels,
+      exam_periods: uploaded.exam_periods,
+      cover_path: null,
+      footer: null,
+      status: uploaded.status,
+      question_mix: "auto_and_manual",
+      published_at: uploaded.created_at,
+      deleted_at: null,
+      editing_by: null,
+      editing_heartbeat_at: null,
+      created_at: uploaded.created_at,
+      updated_at: uploaded.created_at,
+      subject: {
+        id: "sub-uploaded",
+        name: uploaded.subjectName,
+        category: { id: "cat-uploaded", name: uploaded.categoryName },
+      },
+      authors: uploaded.authors.map((name, position) => ({ name, position })),
+      tags: uploaded.tags.map((name, idx) => ({
+        id: `up-tag-${idx}`,
+        name,
+        slug: name.toLowerCase().replace(/\s+/g, "-"),
+      })),
+      sections: uploaded.sections,
+      termNormalized: uploaded.terms.map((t) => t.normalized),
+      progress: { percent: 0, last_section_id: null },
+      keyTerms: uploaded.terms,
+    };
+  }, [customUploadedList, hydrated, isPreviewMode, requestedSlug, serverModule]);
+
+  const effectivePeerModules = useMemo<ReaderPeerModule[]>(() => {
+    if (!isPreviewMode || !hydrated || customUploadedList.length === 0) {
+      return peerModules;
+    }
+    const extra: ReaderPeerModule[] = customUploadedList
+      .filter((u) => u.status === "published")
+      .map((u) => ({
+        id: u.id,
+        slug: u.slug,
+        title: u.title,
+        subjectName: u.subjectName,
+      }));
+    const existingSlugs = new Set(extra.map((e) => e.slug));
+    return [
+      ...extra,
+      ...peerModules.filter((p) => !existingSlugs.has(p.slug)),
+    ];
+  }, [customUploadedList, hydrated, isPreviewMode, peerModules]);
+
+  const sections = effectiveModule.sections;
   const sectionIds = useMemo(() => sections.map((s) => s.id), [sections]);
 
   const initialIndex = useMemo(() => {
-    const targetId = initialSectionId ?? module.progress?.last_section_id;
+    const targetId = initialSectionId ?? effectiveModule.progress?.last_section_id;
     if (!targetId) return 0;
     const found = sections.findIndex((s) => s.id === targetId);
     return found >= 0 ? found : 0;
-  }, [initialSectionId, module.progress?.last_section_id, sections]);
+  }, [effectiveModule.progress?.last_section_id, initialSectionId, sections]);
 
   const [viewMode, setViewMode] = useState<"full" | "cards">(initialViewMode);
   const [activeIndex, setActiveIndex] = useState<number>(initialIndex);
+  const [swapDirection, setSwapDirection] = useState<"forward" | "backward">(
+    "forward",
+  );
   const [maxReachedIndex, setMaxReachedIndex] = useState<number>(initialIndex);
   const [selectedTerm, setSelectedTerm] = useState<ReaderKeyTerm | null>(null);
   const [showGlossary, setShowGlossary] = useState(false);
 
   const termSet = useMemo(
-    () => new Set(module.termNormalized),
-    [module.termNormalized],
+    () => new Set(effectiveModule.termNormalized),
+    [effectiveModule.termNormalized],
   );
 
   const termsByNormalized = useMemo(() => {
     const map = new Map<string, ReaderKeyTerm>();
-    for (const t of module.keyTerms) {
+    for (const t of effectiveModule.keyTerms) {
       if (!map.has(t.normalized)) map.set(t.normalized, t);
     }
     return map;
-  }, [module.keyTerms]);
+  }, [effectiveModule.keyTerms]);
 
   const activeSectionId = sections[activeIndex]?.id;
 
-  // Compute live reading progress percentage (monotonically respects saved progress)
   const computedPercent = useMemo(() => {
-    const saved = module.progress?.percent ?? 0;
+    const saved = effectiveModule.progress?.percent ?? 0;
     if (sections.length === 0) return saved;
     const live = Math.round(((maxReachedIndex + 1) / sections.length) * 100);
     return Math.max(saved, Math.min(100, live));
-  }, [maxReachedIndex, module.progress?.percent, sections.length]);
+  }, [effectiveModule.progress?.percent, maxReachedIndex, sections.length]);
 
-  // Scroll to deep-linked `?s=sectionId` on initial mount in full-page mode
   useEffect(() => {
     if (!initialSectionId || viewMode !== "full") return;
     const el = document.getElementById(`section-${initialSectionId}`);
@@ -99,7 +208,6 @@ export function ModuleReaderClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialSectionId]);
 
-  // Scroll-spy active section in Full Page mode so "In this module" updates live
   useEffect(() => {
     if (viewMode !== "full" || sections.length === 0) return;
 
@@ -124,6 +232,7 @@ export function ModuleReaderClient({
 
   const jumpToSection = useCallback(
     (index: number) => {
+      setSwapDirection(index >= activeIndex ? "forward" : "backward");
       setActiveIndex(index);
       setMaxReachedIndex((prev) => Math.max(prev, index));
       if (viewMode === "full") {
@@ -135,8 +244,24 @@ export function ModuleReaderClient({
         }
       }
     },
-    [sections, viewMode],
+    [activeIndex, sections, viewMode],
   );
+
+  // Keyboard navigation in Cards mode (ArrowLeft / ArrowRight)
+  useEffect(() => {
+    if (viewMode !== "cards" || sections.length <= 1) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "ArrowRight" && activeIndex < sections.length - 1) {
+        jumpToSection(activeIndex + 1);
+      } else if (e.key === "ArrowLeft" && activeIndex > 0) {
+        jumpToSection(activeIndex - 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeIndex, jumpToSection, sections.length, viewMode]);
 
   const handleTermSelect = useCallback(
     (normalized: string, rawText: string) => {
@@ -154,25 +279,42 @@ export function ModuleReaderClient({
   );
 
   const subjectBadge =
-    module.subject?.name ??
-    module.subject?.category?.name ??
+    effectiveModule.subject?.name ??
+    effectiveModule.subject?.category?.name ??
     "Psychology Module";
 
   const currentCardSection = sections[activeIndex] ?? null;
 
+  const viewTabs = useMemo(
+    () => [
+      {
+        id: "full" as const,
+        label: "Full page",
+        icon: <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
+      },
+      {
+        id: "cards" as const,
+        label: "Cards",
+        icon: (
+          <LayoutGrid className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        ),
+      },
+    ],
+    [],
+  );
+
   return (
     <div className="w-full max-w-full overflow-x-clip bg-[#EEF3E9]/55 pb-10 sm:pb-16">
-      {/* Automatic debounced progress persistence via saveReadingProgress */}
       {sections.length > 0 && (
         <ReadingTracker
-          moduleId={module.id}
+          moduleId={effectiveModule.id}
           sectionIds={sectionIds}
           currentSectionId={activeSectionId}
           disabled={isPreviewMode}
         />
       )}
 
-      {/* DARK MOSS MODULE HERO HEADER (Inspired by Module reading.png + Pattern 6 Parallax) */}
+      {/* DARK MOSS MODULE HERO HEADER */}
       <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-8 pt-4 text-white sm:px-6 sm:pb-12 sm:pt-6 lg:px-8">
         <div
           aria-hidden="true"
@@ -185,18 +327,49 @@ export function ModuleReaderClient({
         />
 
         <div className="relative mx-auto max-w-6xl space-y-4">
-          {/* Back to library / editor link */}
-          <div>
+          {/* Top Navigation Bar + Animated Module Switcher Dropdown */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href={adminPreviewBackHref ?? "/study"}
               className="inline-flex min-h-9 items-center gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-[#87ab69] transition-colors hover:text-[#DCEBCA] sm:text-sm"
             >
-              <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>{adminPreviewBackHref ? "Back to module editor" : "Back to library"}</span>
+              <ArrowLeft
+                className="h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span>
+                {adminPreviewBackHref
+                  ? "Back to module editor"
+                  : "Back to library"}
+              </span>
             </Link>
+
+            {!adminPreviewBackHref && effectivePeerModules.length > 1 && (
+              <div className="w-full sm:w-72">
+                <AnimatedSelect
+                  size="sm"
+                  variant="dark"
+                  align="right"
+                  ariaLabel="Switch module"
+                  value={effectiveModule.slug}
+                  onChange={(nextSlug) => {
+                    if (nextSlug && nextSlug !== effectiveModule.slug) {
+                      const suffix = viewMode === "cards" ? "?view=cards" : "";
+                      router.push(`/study/${nextSlug}${suffix}`);
+                    }
+                  }}
+                  options={effectivePeerModules.map((pm) => ({
+                    value: pm.slug,
+                    label: pm.title,
+                    sublabel: pm.subjectName ?? undefined,
+                  }))}
+                />
+              </div>
+            )}
           </div>
 
-          {/* Rounded Elevated Dark Module Identity Card (Module reading.png top card) */}
+          {/* Rounded Elevated Dark Module Identity Card */}
           <div
             data-sr="up"
             className="rounded-3xl border border-[#3F7A2E]/55 bg-[#163B19] p-5 shadow-card sm:p-8"
@@ -205,30 +378,33 @@ export function ModuleReaderClient({
               {subjectBadge}
             </span>
 
-            <h1 className="mt-4 text-2xl font-bold leading-tight text-white sm:text-3xl lg:text-4xl">
-              {module.title}
-            </h1>
+            <BlurText
+              as="h1"
+              text={effectiveModule.title}
+              triggerKey={effectiveModule.id}
+              className="mt-4 block text-2xl font-bold leading-tight text-white sm:text-3xl lg:text-4xl"
+            />
 
-            {module.subtitle && (
+            {effectiveModule.subtitle && (
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#CFE1B9] sm:text-base">
-                {module.subtitle}
+                {effectiveModule.subtitle}
               </p>
             )}
 
-            {module.authors.length > 0 && (
+            {effectiveModule.authors.length > 0 && (
               <p className="mt-1.5 text-xs font-medium text-[#A9C78B]">
-                By {module.authors.map((a) => a.name).join(", ")}
+                By {effectiveModule.authors.map((a) => a.name).join(", ")}
               </p>
             )}
 
-            {/* Metadata & Tag Pills (Difficulty, Year Levels, Exam Periods, + Lucide Tag chips) */}
+            {/* Metadata & Tag Pills */}
             <div className="mt-5 flex flex-wrap gap-2">
-              {module.difficulty && (
+              {effectiveModule.difficulty && (
                 <span className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]">
-                  {capitalize(module.difficulty)}
+                  {capitalize(effectiveModule.difficulty)}
                 </span>
               )}
-              {module.year_levels.map((yr) => (
+              {effectiveModule.year_levels.map((yr) => (
                 <span
                   key={yr}
                   className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]"
@@ -236,7 +412,7 @@ export function ModuleReaderClient({
                   {formatOrdinalYear(yr)}
                 </span>
               ))}
-              {module.exam_periods.map((ep) => (
+              {effectiveModule.exam_periods.map((ep) => (
                 <span
                   key={ep}
                   className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]"
@@ -244,7 +420,7 @@ export function ModuleReaderClient({
                   {capitalize(ep)}
                 </span>
               ))}
-              {module.tags.map((tag) => (
+              {effectiveModule.tags.map((tag) => (
                 <Link
                   key={tag.id}
                   href={`/study?tag=${encodeURIComponent(tag.slug)}`}
@@ -263,10 +439,10 @@ export function ModuleReaderClient({
         </div>
       </section>
 
-      {/* READER WORKSPACE: Stacked Rounded Cards on Mobile (Module reading.png) -> 12-Col Sticky TOC on lg+ */}
+      {/* READER WORKSPACE */}
       <div className="relative z-10 mx-auto mt-4 max-w-6xl px-4 sm:-mt-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
-          {/* "IN THIS MODULE" CARD (Mobile top card -> Desktop sticky sidebar; full solid pill active signifier, zero left border) */}
+          {/* "IN THIS MODULE" CARD */}
           <aside
             data-sr="up"
             aria-label="Module sections"
@@ -297,9 +473,9 @@ export function ModuleReaderClient({
                         type="button"
                         onClick={() => jumpToSection(idx)}
                         aria-current={isActive ? "step" : undefined}
-                        className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm transition-colors duration-200 cursor-pointer ${
+                        className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all duration-220 ease-[var(--pq-ease-out)] cursor-pointer ${
                           isActive
-                            ? "bg-[#245A1F] font-semibold text-white"
+                            ? "bg-[#245A1F] font-semibold text-white shadow-2xs"
                             : "font-medium text-[#4b6043] hover:bg-[#F4F7F1] hover:text-[#0F2E12]"
                         }`}
                       >
@@ -320,8 +496,8 @@ export function ModuleReaderClient({
               </ol>
             )}
 
-            {/* Quick Key-Terms Count & Toggle */}
-            {module.keyTerms.length > 0 && (
+            {/* Quick Key-Terms Count & Animated Toggle */}
+            {effectiveModule.keyTerms.length > 0 && (
               <div className="mt-4 border-t border-[#EEF3E9] pt-3.5">
                 <button
                   type="button"
@@ -330,20 +506,33 @@ export function ModuleReaderClient({
                   className="flex min-h-10 w-full items-center justify-between rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3.5 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                 >
                   <span className="inline-flex items-center gap-2">
-                    <BookMarked className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                    <BookMarked
+                      className="h-4 w-4"
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
                     <span>Key terms in module</span>
                   </span>
-                  <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10.5px] font-bold text-white">
-                    {module.keyTerms.length}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10.5px] font-bold text-white">
+                      {effectiveModule.keyTerms.length}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[#245A1F] transition-transform duration-250 ease-[var(--pq-ease-out)] ${
+                        showGlossary ? "rotate-180" : ""
+                      }`}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
                   </span>
                 </button>
               </div>
             )}
           </aside>
 
-          {/* MAIN READING SURFACE CARD (Module reading.png primary white sheet) */}
+          {/* MAIN READING SURFACE CARD */}
           <div className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-8 lg:col-span-8">
-            {/* Pattern 1: Sticky Reading Progress + Full-page / Cards Switcher */}
+            {/* Sticky Reading Progress + Gliding View Mode Switcher */}
             <div className="pq-sticky-handoff border-b border-[#EEF3E9] bg-white/95 pb-4 pt-1 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 <span className="text-xs font-medium text-[#606F49] sm:text-sm">
@@ -351,56 +540,27 @@ export function ModuleReaderClient({
                 </span>
                 <div className="h-2 max-w-44 flex-1 overflow-hidden rounded-full bg-[#EEF3E9]">
                   <div
-                    className="h-full rounded-full bg-[#3F7A2E] transition-all duration-300"
+                    className="h-full rounded-full bg-[#3F7A2E] transition-all duration-350 ease-[var(--pq-ease-out)]"
                     style={{ width: `${computedPercent}%` }}
                   />
                 </div>
-                <span className="text-xs font-bold text-[#0F2E12] sm:text-sm">
-                  {computedPercent}%
-                </span>
+                <CountUp
+                  value={computedPercent}
+                  suffix="%"
+                  className="text-xs font-bold text-[#0F2E12] sm:text-sm"
+                />
               </div>
 
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-                <div
-                  role="tablist"
-                  aria-label="Reading layout mode"
-                  className="inline-flex items-center rounded-xl bg-[#E8F1E3] p-1"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={viewMode === "full"}
-                    onClick={() => setViewMode("full")}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer sm:text-sm ${
-                      viewMode === "full"
-                        ? "bg-[#245A1F] text-white shadow-2xs"
-                        : "text-[#0F2E12] hover:text-[#245A1F]"
-                    }`}
-                  >
-                    <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Full page</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={viewMode === "cards"}
-                    onClick={() => setViewMode("cards")}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer sm:text-sm ${
-                      viewMode === "cards"
-                        ? "bg-[#245A1F] text-white shadow-2xs"
-                        : "text-[#0F2E12] hover:text-[#245A1F]"
-                    }`}
-                  >
-                    <LayoutGrid
-                      className="h-4 w-4"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                    <span>Cards</span>
-                  </button>
-                </div>
+                <GlidingTabs
+                  ariaLabel="Reading layout mode"
+                  variant="light"
+                  items={viewTabs}
+                  value={viewMode}
+                  onChange={setViewMode}
+                />
 
-                {module.keyTerms.length > 0 && (
+                {effectiveModule.keyTerms.length > 0 && (
                   <span className="text-[11px] font-medium text-[#606F49]">
                     Tap any highlighted term for its study note
                   </span>
@@ -410,20 +570,27 @@ export function ModuleReaderClient({
 
             {/* Interactive Selected Key-Term Study Popover */}
             {selectedTerm && (
-              <div
-                role="region"
-                aria-label={`Key term: ${selectedTerm.term}`}
+              <AnimatedContentSwap
+                swapKey={selectedTerm.normalized}
+                direction="fade"
                 className="mt-5 rounded-2xl border border-[#b3cf99] bg-[#EEF3E9] p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#245A1F]">
-                      <BookMarked className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      <BookMarked
+                        className="h-3.5 w-3.5"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                       <span>Key Term</span>
                     </span>
-                    <h3 className="mt-1 text-base font-bold text-[#0F2E12]">
-                      {selectedTerm.term}
-                    </h3>
+                    <BlurText
+                      as="h3"
+                      text={selectedTerm.term}
+                      triggerKey={selectedTerm.normalized}
+                      className="mt-1 block text-base font-bold text-[#0F2E12]"
+                    />
                   </div>
                   <button
                     type="button"
@@ -439,154 +606,185 @@ export function ModuleReaderClient({
                     selectedTerm.sentence ??
                     "Included in your module Leitner flashcard deck and practice pool."}
                 </p>
-              </div>
+              </AnimatedContentSwap>
             )}
 
-            {/* Expandable Module Glossary Drawer */}
-            {showGlossary && module.keyTerms.length > 0 && (
-              <div className="mt-5 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#0F2E12]">
-                    Module Key Terms ({module.keyTerms.length})
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowGlossary(false)}
-                    className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
-                  >
-                    Hide list
-                  </button>
-                </div>
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {module.keyTerms.map((kt) => (
-                    <div
-                      key={kt.id}
-                      className="rounded-xl border border-[#ddead1] bg-white p-3"
-                    >
-                      <p className="text-xs font-bold text-[#0F2E12]">
-                        {kt.term}
-                      </p>
-                      {(kt.definition || kt.sentence) && (
-                        <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
-                          {kt.definition ?? kt.sentence}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* READING BODY: FULL PAGE vs SECTION CARDS */}
-            {sections.length === 0 ? (
-              <div className="py-12 text-center text-sm text-[#606F49]">
-                This module does not have any published reading sections yet.
-              </div>
-            ) : viewMode === "full" ? (
-              <div className="divide-y divide-[#EEF3E9]">
-                {sections.map((sec, idx) => {
-                  const num = String(idx + 1).padStart(2, "0");
-                  return (
-                    <article
-                      key={sec.id}
-                      className="scroll-mt-36 py-7 first:pt-6 last:pb-6 sm:py-8"
-                    >
-                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
-                        Section {num}
-                      </p>
-                      <h2
-                        id={`section-${sec.id}`}
-                        data-section-id={sec.id}
-                        className="mt-1.5 text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+            {/* Smoothly Animated Expandable Module Glossary Drawer */}
+            {effectiveModule.keyTerms.length > 0 && (
+              <div
+                data-open={showGlossary ? "true" : "false"}
+                className="pq-collapse-grid"
+              >
+                <div className="pq-collapse-inner">
+                  <div className="mt-5 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-[#0F2E12]">
+                        Module Key Terms ({effectiveModule.keyTerms.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setShowGlossary(false)}
+                        className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                       >
-                        {sec.title ?? `Section ${idx + 1}`}
-                      </h2>
-
-                      <div className="mt-4">
-                        <RichText
-                          doc={sec.content}
-                          termSet={termSet}
-                          skipLeadingH1
-                          onTermSelect={handleTermSelect}
-                        />
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              /* CARDS MODE (Inspired by Reading Cards.png: clean open section + Back / Card X of Y / Next) */
-              <div className="py-6">
-                {currentCardSection && (
-                  <article key={currentCardSection.id}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
-                        Section {String(activeIndex + 1).padStart(2, "0")}
-                      </p>
-                      {activeIndex === sections.length - 1 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3E9] px-2.5 py-0.5 text-[11px] font-semibold text-[#245A1F]">
-                          <CheckCircle2
-                            className="h-3.5 w-3.5"
-                            strokeWidth={2}
-                            aria-hidden="true"
-                          />
-                          <span>Final card</span>
-                        </span>
-                      )}
+                        Hide list
+                      </button>
                     </div>
-
-                    <h2 className="mt-2 text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl">
-                      {currentCardSection.title ?? `Section ${activeIndex + 1}`}
-                    </h2>
-
-                    <div className="mt-4">
-                      <RichText
-                        doc={currentCardSection.content}
-                        termSet={termSet}
-                        skipLeadingH1
-                        onTermSelect={handleTermSelect}
-                      />
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {effectiveModule.keyTerms.map((kt) => (
+                        <div
+                          key={kt.id}
+                          className="rounded-xl border border-[#ddead1] bg-white p-3"
+                        >
+                          <p className="text-xs font-bold text-[#0F2E12]">
+                            {kt.term}
+                          </p>
+                          {(kt.definition || kt.sentence) && (
+                            <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
+                              {kt.definition ?? kt.sentence}
+                            </p>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                  </article>
-                )}
-
-                {/* Card Stepper Controls (Reading Cards.png: Back | Card 1 of 2 | Next) */}
-                <div className="mt-8 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => jumpToSection(Math.max(0, activeIndex - 1))}
-                    disabled={activeIndex === 0}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
-                  >
-                    <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Back</span>
-                  </button>
-
-                  <span className="text-xs font-medium text-[#606F49] sm:text-sm">
-                    Card {activeIndex + 1} of {sections.length}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      jumpToSection(
-                        Math.min(sections.length - 1, activeIndex + 1),
-                      )
-                    }
-                    disabled={activeIndex >= sections.length - 1}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
-                  >
-                    <span>Next</span>
-                    <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  </button>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* FOOTER NOTE & MODULE PRACTICE / FLASHCARDS CTAs (Module reading.png bottom block) */}
+            {/* READING BODY: Animated swap between Full Page & Section Cards */}
+            <AnimatedContentSwap
+              swapKey={`${effectiveModule.id}::${viewMode}`}
+              direction="fade"
+            >
+              {sections.length === 0 ? (
+                <div className="py-12 text-center text-sm text-[#606F49]">
+                  This module does not have any published reading sections yet.
+                </div>
+              ) : viewMode === "full" ? (
+                <div className="divide-y divide-[#EEF3E9]">
+                  {sections.map((sec, idx) => {
+                    const num = String(idx + 1).padStart(2, "0");
+                    return (
+                      <article
+                        key={sec.id}
+                        className="scroll-mt-36 py-7 first:pt-6 last:pb-6 sm:py-8"
+                      >
+                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
+                          Section {num}
+                        </p>
+                        <h2
+                          id={`section-${sec.id}`}
+                          data-section-id={sec.id}
+                          className="mt-1.5 text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+                        >
+                          {sec.title ?? `Section ${idx + 1}`}
+                        </h2>
+
+                        <div className="mt-4">
+                          <RichText
+                            doc={sec.content}
+                            termSet={termSet}
+                            skipLeadingH1
+                            onTermSelect={handleTermSelect}
+                          />
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* CARDS MODE: Directional slide + BlurText section title on Next/Back */
+                <div className="py-6">
+                  {currentCardSection && (
+                    <AnimatedContentSwap
+                      swapKey={currentCardSection.id}
+                      direction={swapDirection}
+                    >
+                      <article>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
+                            Section {String(activeIndex + 1).padStart(2, "0")}
+                          </p>
+                          {activeIndex === sections.length - 1 && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3E9] px-2.5 py-0.5 text-[11px] font-semibold text-[#245A1F]">
+                              <CheckCircle2
+                                className="h-3.5 w-3.5"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
+                              <span>Final card</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <BlurText
+                          as="h2"
+                          text={
+                            currentCardSection.title ??
+                            `Section ${activeIndex + 1}`
+                          }
+                          triggerKey={currentCardSection.id}
+                          className="mt-2 block text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+                        />
+
+                        <div className="mt-4">
+                          <RichText
+                            doc={currentCardSection.content}
+                            termSet={termSet}
+                            skipLeadingH1
+                            onTermSelect={handleTermSelect}
+                          />
+                        </div>
+                      </article>
+                    </AnimatedContentSwap>
+                  )}
+
+                  {/* Card Stepper Controls */}
+                  <div className="mt-8 flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => jumpToSection(Math.max(0, activeIndex - 1))}
+                      disabled={activeIndex === 0}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:bg-[#EEF3E9] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
+                    >
+                      <ArrowLeft
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span>Back</span>
+                    </button>
+
+                    <span className="text-xs font-semibold tabular-nums text-[#606F49] sm:text-sm">
+                      Card {activeIndex + 1} of {sections.length}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        jumpToSection(
+                          Math.min(sections.length - 1, activeIndex + 1),
+                        )
+                      }
+                      disabled={activeIndex >= sections.length - 1}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
+                    >
+                      <span>Next</span>
+                      <ArrowRight
+                        className="h-4 w-4"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </AnimatedContentSwap>
+
+            {/* FOOTER NOTE & MODULE PRACTICE / FLASHCARDS CTAs */}
             <div className="border-t border-[#EEF3E9] pt-6">
-              {hasFooterBlocks(module.footer) ? (
-                <RichText doc={module.footer} variant="footer" />
+              {hasFooterBlocks(effectiveModule.footer) ? (
+                <RichText doc={effectiveModule.footer} variant="footer" />
               ) : (
                 <p className="text-xs leading-relaxed text-[#606F49] sm:text-sm">
                   For study and review. Consult your course materials for
@@ -596,15 +794,19 @@ export function ModuleReaderClient({
 
               <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
-                  href={`/practice?module=${encodeURIComponent(module.slug)}`}
+                  href={`/practice?module=${encodeURIComponent(effectiveModule.slug)}`}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
                 >
-                  <Layers className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <Layers
+                    className="h-4 w-4 shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                   <span>Practice this module</span>
                 </Link>
 
                 <Link
-                  href={`/practice/flashcards?module=${encodeURIComponent(module.slug)}`}
+                  href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9]"
                 >
                   <LayoutGrid

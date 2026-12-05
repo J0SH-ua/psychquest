@@ -19,7 +19,6 @@ import {
   Bold,
   BookOpen,
   Check,
-  ChevronDown,
   Eye,
   Image as ImageIcon,
   Italic,
@@ -34,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { upsertCategory, upsertSubject } from "@/actions/labels";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import { claimEditLock, heartbeat, takeOverLock } from "@/actions/locks";
 import { saveModuleContent, setStatus } from "@/actions/modules";
 import {
@@ -1436,12 +1436,12 @@ export function ModuleEditor({
             <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
               Category
             </label>
-            <div className="relative mt-1.5">
-              <select
+            <div className="mt-1.5">
+              <AnimatedSelect
                 disabled={!lock.held}
+                ariaLabel="Module category"
                 value={categoryId}
-                onChange={(e) => {
-                  const nextCat = e.target.value;
+                onChange={(nextCat) => {
                   setCategoryId(nextCat);
                   const firstSub = subjects.find(
                     (s) => s.category_id === nextCat,
@@ -1449,19 +1449,13 @@ export function ModuleEditor({
                   setSubjectId(firstSub?.id ?? "");
                   setDirty(true);
                 }}
-                className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none"
-              >
-                <option value="">Uncategorized</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                strokeWidth={2}
-                aria-hidden="true"
+                options={[
+                  { value: "", label: "Uncategorized" },
+                  ...categories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  })),
+                ]}
               />
             </div>
           </div>
@@ -1482,27 +1476,22 @@ export function ModuleEditor({
                 </button>
               )}
             </div>
-            <div className="relative mt-1.5">
-              <select
+            <div className="mt-1.5">
+              <AnimatedSelect
                 disabled={!lock.held}
+                ariaLabel="Module subject"
                 value={subjectId}
-                onChange={(e) => {
-                  setSubjectId(e.target.value);
+                onChange={(val) => {
+                  setSubjectId(val);
                   setDirty(true);
                 }}
-                className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none"
-              >
-                <option value="">No subject selected</option>
-                {filteredSubjects.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                strokeWidth={2}
-                aria-hidden="true"
+                options={[
+                  { value: "", label: "No subject selected" },
+                  ...filteredSubjects.map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                  })),
+                ]}
               />
             </div>
           </div>
@@ -1590,25 +1579,21 @@ export function ModuleEditor({
             <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
               Difficulty
             </label>
-            <div className="relative mt-1.5">
-              <select
+            <div className="mt-1.5">
+              <AnimatedSelect
                 disabled={!lock.held}
+                ariaLabel="Module difficulty"
                 value={difficulty}
-                onChange={(e) => {
-                  setDifficulty(e.target.value as DifficultyLevel | "");
+                onChange={(val) => {
+                  setDifficulty(val as DifficultyLevel | "");
                   setDirty(true);
                 }}
-                className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none"
-              >
-                <option value="">Unspecified</option>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                strokeWidth={2}
-                aria-hidden="true"
+                options={[
+                  { value: "", label: "Unspecified" },
+                  { value: "beginner", label: "Beginner" },
+                  { value: "intermediate", label: "Intermediate" },
+                  { value: "advanced", label: "Advanced" },
+                ]}
               />
             </div>
           </div>
@@ -1618,31 +1603,25 @@ export function ModuleEditor({
             <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
               Quiz question source
             </label>
-            <div className="relative mt-1.5">
-              <select
+            <div className="mt-1.5">
+              <AnimatedSelect
                 disabled={!lock.held}
+                ariaLabel="Quiz question source"
                 value={questionMix}
-                onChange={(e) => {
+                onChange={(val) => {
                   setQuestionMix(
-                    e.target.value as
-                      | "auto_only"
-                      | "manual_only"
-                      | "auto_and_manual",
+                    val as "auto_only" | "manual_only" | "auto_and_manual",
                   );
                   setDirty(true);
                 }}
-                className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none"
-              >
-                <option value="auto_and_manual">
-                  Auto terms &amp; manual questions
-                </option>
-                <option value="auto_only">Auto-extracted terms only</option>
-                <option value="manual_only">Manual questions only</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                strokeWidth={2}
-                aria-hidden="true"
+                options={[
+                  {
+                    value: "auto_and_manual",
+                    label: "Auto terms & manual questions",
+                  },
+                  { value: "auto_only", label: "Auto-extracted terms only" },
+                  { value: "manual_only", label: "Manual questions only" },
+                ]}
               />
             </div>
           </div>

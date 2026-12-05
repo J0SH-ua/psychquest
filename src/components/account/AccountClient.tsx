@@ -14,7 +14,6 @@ import {
   ArrowRight,
   BarChart3,
   Check,
-  ChevronDown,
   Download,
   Eye,
   EyeOff,
@@ -23,6 +22,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import {
   changePassword,
   changeUsername,
@@ -538,23 +538,13 @@ export function AccountClient({
                         >
                           Year level
                         </label>
-                        <div className="relative mt-1.5">
-                          <select
+                        <div className="mt-1.5">
+                          <AnimatedSelect
                             id="acc-year-level"
+                            ariaLabel="Select year level"
                             value={yearLevel}
-                            onChange={(e) => setYearLevel(e.target.value)}
-                            className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
-                          >
-                            {YEAR_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown
-                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                            strokeWidth={2}
-                            aria-hidden="true"
+                            onChange={setYearLevel}
+                            options={YEAR_OPTIONS}
                           />
                         </div>
                       </div>

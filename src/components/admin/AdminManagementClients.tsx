@@ -28,6 +28,7 @@ import {
   upsertSubject,
   upsertTag,
 } from "@/actions/labels";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import {
   purgeExpired,
   purgeModule,
@@ -226,17 +227,16 @@ export function AdminLabelsClient({
             }}
             className="mt-4 space-y-2.5"
           >
-            <select
+            <AnimatedSelect
+              size="sm"
+              ariaLabel="Select parent category"
               value={subCategoryId}
-              onChange={(e) => setSubCategoryId(e.target.value)}
-              className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3 text-sm text-[#0F2E12]"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSubCategoryId}
+              options={categories.map((c) => ({
+                value: c.id,
+                label: c.name,
+              }))}
+            />
             <div className="flex gap-2">
               <input
                 type="text"
@@ -739,14 +739,16 @@ export function AdminUsersClient({
             onChange={(e) => setPassword(e.target.value)}
             className="min-h-10 rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
           />
-          <select
+          <AnimatedSelect
+            size="sm"
+            ariaLabel="Select user role"
             value={role}
-            onChange={(e) => setRoleVal(e.target.value as "student" | "admin")}
-            className="min-h-10 rounded-xl border border-[#c7ddb5] bg-white px-3 text-sm text-[#0F2E12]"
-          >
-            <option value="student">Student</option>
-            <option value="admin">Administrator</option>
-          </select>
+            onChange={(val) => setRoleVal(val as "student" | "admin")}
+            options={[
+              { value: "student", label: "Student" },
+              { value: "admin", label: "Administrator" },
+            ]}
+          />
 
           <button
             type="submit"

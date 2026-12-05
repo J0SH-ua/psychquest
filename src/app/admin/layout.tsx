@@ -5,6 +5,10 @@ import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
+import {
+  PsychQuestLogoLoader,
+  PsychQuestLogoMark,
+} from "@/components/ui/PsychQuestLogo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 
 async function AdminChrome({ children }: { children: React.ReactNode }) {
@@ -37,9 +41,12 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
                 <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
                 <span className="text-[#DCEBCA]">Admin Console</span>
               </div>
-              <p className="pq-heading mt-1.5 text-xl font-bold text-white sm:mt-2 sm:text-2xl">
-                PsychQuest Administration
-              </p>
+              <div className="mt-1.5 flex items-center gap-2.5 sm:mt-2">
+                <PsychQuestLogoMark size="sm" />
+                <p className="pq-heading text-xl font-bold text-white sm:text-2xl">
+                  PsychQuest Administration
+                </p>
+              </div>
               <p className="mt-1 text-xs text-[#CFE1B9]/85 sm:text-sm">
                 Curriculum authoring, assessment management, and student controls
               </p>
@@ -64,7 +71,15 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#F4F7F1]" />}>
+    <Suspense
+      fallback={
+        <PsychQuestLogoLoader
+          fullScreen
+          label="Loading Admin Console"
+          sublabel="Preparing curriculum & assessment workspace"
+        />
+      }
+    >
       <AdminChrome>{children}</AdminChrome>
     </Suspense>
   );

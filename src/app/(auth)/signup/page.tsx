@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
 import { loadAllowedSignupDomains } from "@/lib/data/dashboard";
 import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { safeNextPath } from "@/lib/security/redirect";
@@ -50,7 +51,7 @@ export default function SignupPage({
           heading="Create Your Account"
           subheading="Join PsychQuest to track module reading, flashcards, and challenge scores"
         >
-          <div className="h-96 animate-pulse rounded-2xl bg-[#EEF3E9]" />
+          <PsychQuestLogoLoader label="Preparing Registration" compact />
         </AuthShell>
       }
     >

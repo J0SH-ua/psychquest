@@ -4,6 +4,7 @@ import { AccountClient } from "@/components/account/AccountClient";
 import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
+import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
 import { loadAccountPageData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -29,7 +30,15 @@ async function OnboardingBody() {
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#F3F6F0]" />}>
+    <Suspense
+      fallback={
+        <PsychQuestLogoLoader
+          fullScreen
+          label="Setting up PsychQuest"
+          sublabel="Personalizing your study workspace"
+        />
+      }
+    >
       <OnboardingBody />
     </Suspense>
   );
