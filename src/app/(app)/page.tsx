@@ -379,18 +379,17 @@ async function DashboardContent() {
                   aria-label="Dashboard sections"
                   className="pq-scroll-x pq-snap-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
                 >
-                  {directoryItems.map((item, idx) => (
+                  {directoryItems.map((item) => (
                     <a
                       key={item.num}
-                    href={item.href}
-                    data-sr-spy-link={item.id}
-                    data-active={idx === 0 ? "true" : "false"}
-                    className="pq-snap-item inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors active:bg-[#ddead1] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
-                  >
-                    <span className="font-bold opacity-85">{item.num}</span>
-                    <span>{item.shortTitle}</span>
-                  </a>
-                ))}
+                      href={item.href}
+                      data-sr-spy-link={item.id}
+                      className="pq-snap-item inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors active:bg-[#ddead1] data-[active=true]:border-[#245A1F] data-[active=true]:bg-[#245A1F] data-[active=true]:text-white"
+                    >
+                      <span className="font-bold opacity-85">{item.num}</span>
+                      <span>{item.shortTitle}</span>
+                    </a>
+                  ))}
                 </nav>
               </div>
 

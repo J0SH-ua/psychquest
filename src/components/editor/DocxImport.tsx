@@ -86,7 +86,7 @@ export function DocxImport({
           />
         )}
         <span className="text-sm font-semibold text-[#0F2E12]">
-          {busy ? "Converting Word document..." : "Choose a .docx file (max 20 MB)"}
+          {busy ? "Converting Word document..." : "Choose a .docx file (max 30 MB)"}
         </span>
         <span className="text-xs text-[#606F49]">
           Embedded figures are compressed and uploaded automatically

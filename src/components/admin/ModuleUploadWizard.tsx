@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Sparkles,
   Upload,
+  Wand2,
   X,
 } from "lucide-react";
 import {
@@ -29,14 +30,17 @@ import {
   CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
-import { importDocx, MAX_DOCX_BYTES } from "@/lib/content/docx-import";
+import { clearWorking, notifyWorking } from "@/components/ui/NavigationFeedback";
+import {
+  convertExistingOriginalToWebFormat,
+  convertUploadedFileToWebFormat,
+  MAX_UPLOAD_MODULE_BYTES,
+} from "@/lib/content/convert-to-web";
+import { importDocx } from "@/lib/content/docx-import";
 import { extractBoldTerms } from "@/lib/content/extract-terms";
 import { normalizeTerm, slugify } from "@/lib/content/normalize";
 import {
   buildDocxOriginalFormat,
-  buildHtmlOriginalFormat,
-  buildJsonOriginalFormat,
-  buildMarkdownOrTextOriginalFormat,
   saveUploadedOriginalFormatRecord,
   type UploadedOriginalFormat,
 } from "@/lib/content/original-format";
@@ -47,6 +51,7 @@ import {
   type InlineNode,
 } from "@/lib/content/schema";
 import { splitSections } from "@/lib/content/split-sections";
+import { RichText } from "@/components/module/RichText";
 import {
   savePreviewUploadedModule,
   type PreviewUploadedModule,
@@ -266,24 +271,34 @@ export function ModuleUploadWizard({
   const [previewFormatTab, setPreviewFormatTab] = useState<"web" | "original">(
     "web",
   );
+  const [autoConvertToWeb, setAutoConvertToWeb] = useState(true);
+  const [convertingToWeb, setConvertingToWeb] = useState(false);
+  const [convertedBadge, setConvertedBadge] = useState<string | null>(null);
 
-  function hydrateParsedResult(next: ParsedUpload) {
+  function hydrateParsedResult(next: ParsedUpload, badge?: string | null) {
     setParsed(next);
     setTitle(next.title);
     setSubtitle(next.subtitle);
-    setPreviewFormatTab("web");
+    setPreviewFormatTab(autoConvertToWeb ? "web" : "original");
+    setConvertedBadge(badge ?? null);
     setError(null);
   }
 
   async function processFile(file: File) {
     setError(null);
-    if (file.size > MAX_DOCX_BYTES) {
-      setError("Uploaded module files must be 20 MB or smaller.");
+    if (file.size > MAX_UPLOAD_MODULE_BYTES) {
+      setError("Uploaded module files must be 30 MB or smaller (≤ 30 MB).");
       return;
     }
 
     const lower = file.name.toLowerCase();
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
     setParsing(true);
+    notifyWorking(
+      autoConvertToWeb
+        ? `Converting ${file.name} (${sizeMb} MB) to Website Format…`
+        : `Uploading ${file.name} (${sizeMb} MB)…`,
+    );
 
     try {
       if (lower.endsWith(".docx")) {
@@ -296,210 +311,164 @@ export function ModuleUploadWizard({
           content_text: s.content_text,
         }));
         const extracted = extractBoldTerms(split);
-        hydrateParsedResult({
-          moduleId: res.moduleId,
-          fileName: file.name,
-          title: res.title,
-          subtitle: "",
-          doc: res.doc,
-          sections: split,
-          terms: extracted.map((t) => ({
-            term: t.term,
-            normalized: t.normalized,
-            sentence: t.sentence,
-          })),
-          imagesCount: res.stats.images,
-          warnings: res.warnings,
-          originalFormat: buildDocxOriginalFormat({
+        hydrateParsedResult(
+          {
+            moduleId: res.moduleId,
+            fileName: file.name,
             title: res.title,
-            fileName: file.name,
-            originalHtml: res.originalHtml,
-          }),
-        });
-      } else if (lower.endsWith(".md") || lower.endsWith(".txt")) {
-        const text = await file.text();
-        const moduleId = crypto.randomUUID();
-        const { title: mdTitle, doc } = parseMarkdownOrTextToDoc(
-          text,
-          moduleId,
-        );
-        const fallbackTitle = file.name
-          .replace(/\.(md|txt)$/i, "")
-          .replace(/[-_]+/g, " ")
-          .trim();
-        const resolvedTitle = (
-          mdTitle ||
-          fallbackTitle ||
-          "Uploaded Module"
-        ).slice(0, 160);
-        const split = splitSections(doc).map((s, idx) => ({
-          id: s.id ?? crypto.randomUUID(),
-          position: idx,
-          title: s.title,
-          content: s.content,
-          content_text: s.content_text,
-        }));
-        const extracted = extractBoldTerms(split);
-        hydrateParsedResult({
-          moduleId,
-          fileName: file.name,
-          title: resolvedTitle,
-          subtitle: "",
-          doc,
-          sections: split,
-          terms: extracted.map((t) => ({
-            term: t.term,
-            normalized: t.normalized,
-            sentence: t.sentence,
-          })),
-          imagesCount: 0,
-          warnings: [],
-          originalFormat: buildMarkdownOrTextOriginalFormat({
-            title: resolvedTitle,
-            fileName: file.name,
-            rawText: text,
-          }),
-        });
-      } else if (lower.endsWith(".html") || lower.endsWith(".htm")) {
-        const rawHtml = await file.text();
-        const moduleId = crypto.randomUUID();
-        const plainFromHtml = rawHtml
-          .replace(/<style[\s\S]*?<\/style>/gi, "")
-          .replace(/<script[\s\S]*?<\/script>/gi, "")
-          .replace(/<\/(h1|h2|h3|p|div|li|tr)>/gi, "\n")
-          .replace(/<[^>]+>/g, " ")
-          .replace(/[ \t]+/g, " ");
-        const { title: htmlTitle, doc } = parseMarkdownOrTextToDoc(
-          plainFromHtml,
-          moduleId,
-        );
-        const fallbackTitle = file.name
-          .replace(/\.(html|htm)$/i, "")
-          .replace(/[-_]+/g, " ")
-          .trim();
-        const resolvedTitle = (
-          htmlTitle ||
-          fallbackTitle ||
-          "Uploaded HTML Module"
-        ).slice(0, 160);
-        const split = splitSections(doc).map((s, idx) => ({
-          id: s.id ?? crypto.randomUUID(),
-          position: idx,
-          title: s.title,
-          content: s.content,
-          content_text: s.content_text,
-        }));
-        const extracted = extractBoldTerms(split);
-        hydrateParsedResult({
-          moduleId,
-          fileName: file.name,
-          title: resolvedTitle,
-          subtitle: "",
-          doc,
-          sections: split,
-          terms: extracted.map((t) => ({
-            term: t.term,
-            normalized: t.normalized,
-            sentence: t.sentence,
-          })),
-          imagesCount: 0,
-          warnings: [],
-          originalFormat: buildHtmlOriginalFormat({
-            title: resolvedTitle,
-            fileName: file.name,
-            rawHtml,
-          }),
-        });
-      } else if (lower.endsWith(".pdf")) {
-        const moduleId = crypto.randomUUID();
-        const fallbackTitle =
-          file.name
-            .replace(/\.pdf$/i, "")
-            .replace(/[-_]+/g, " ")
-            .trim()
-            .slice(0, 160) || "Uploaded PDF Module";
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result ?? ""));
-          reader.onerror = () => reject(new Error("Could not read PDF file."));
-          reader.readAsDataURL(file);
-        });
-        const introText = `# ${fallbackTitle}\n\nThis module was uploaded as an original **PDF document** (${file.name}). Switch to **Original format** in the module reader at any time to inspect the full PDF layout directly inside the embedded document panel.`;
-        const { doc } = parseMarkdownOrTextToDoc(introText, moduleId);
-        const split = splitSections(doc).map((s, idx) => ({
-          id: s.id ?? crypto.randomUUID(),
-          position: idx,
-          title: s.title,
-          content: s.content,
-          content_text: s.content_text,
-        }));
-        hydrateParsedResult({
-          moduleId,
-          fileName: file.name,
-          title: fallbackTitle,
-          subtitle: "Uploaded PDF study handout",
-          doc,
-          sections: split,
-          terms: [],
-          imagesCount: 0,
-          warnings: [],
-          originalFormat: {
-            fileName: file.name,
-            kind: "pdf",
-            pdfDataUrl: dataUrl,
+            subtitle: `Converted Word .docx (${sizeMb} MB) to Website Format`,
+            doc: res.doc,
+            sections: split,
+            terms: extracted.map((t) => ({
+              term: t.term,
+              normalized: t.normalized,
+              sentence: t.sentence,
+            })),
+            imagesCount: res.stats.images,
+            warnings: res.warnings,
+            originalFormat: buildDocxOriginalFormat({
+              title: res.title,
+              fileName: file.name,
+              originalHtml: res.originalHtml,
+            }),
           },
-        });
-      } else if (lower.endsWith(".json")) {
-        const rawText = await file.text();
-        const raw = JSON.parse(rawText) as Record<string, unknown>;
-        const moduleId = crypto.randomUUID();
-        const rawDoc = (raw.doc ?? raw) as unknown;
-        const doc = sanitizeDoc(rawDoc, { profile: "module", moduleId });
-        const split = splitSections(doc).map((s, idx) => ({
-          id: s.id ?? crypto.randomUUID(),
-          position: idx,
-          title: s.title,
-          content: s.content,
-          content_text: s.content_text,
-        }));
-        const extracted = extractBoldTerms(split);
-        const resolvedTitle =
-          typeof raw.title === "string" && raw.title.trim()
-            ? raw.title.trim().slice(0, 160)
-            : file.name.replace(/\.json$/i, "").slice(0, 160);
-        hydrateParsedResult({
-          moduleId,
-          fileName: file.name,
-          title: resolvedTitle,
-          subtitle: typeof raw.subtitle === "string" ? raw.subtitle : "",
-          doc,
-          sections: split,
-          terms: extracted.map((t) => ({
-            term: t.term,
-            normalized: t.normalized,
-            sentence: t.sentence,
-          })),
-          imagesCount: 0,
-          warnings: [],
-          originalFormat: buildJsonOriginalFormat({
-            title: resolvedTitle,
-            fileName: file.name,
-            rawText,
-          }),
-        });
+          "Converted to Website Format",
+        );
+      } else if (
+        lower.endsWith(".pdf") ||
+        lower.endsWith(".pptx") ||
+        lower.endsWith(".md") ||
+        lower.endsWith(".markdown") ||
+        lower.endsWith(".txt") ||
+        lower.endsWith(".html") ||
+        lower.endsWith(".htm") ||
+        lower.endsWith(".json")
+      ) {
+        if (!autoConvertToWeb && lower.endsWith(".pdf")) {
+          // Original-format-first mode: keep lightweight stub until user clicks "Convert to Website Format"
+          const moduleId = crypto.randomUUID();
+          const fallbackTitle =
+            file.name
+              .replace(/\.pdf$/i, "")
+              .replace(/[-_]+/g, " ")
+              .trim()
+              .slice(0, 160) || "Uploaded PDF Module";
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result ?? ""));
+            reader.onerror = () => reject(new Error("Could not read PDF file."));
+            reader.readAsDataURL(file);
+          });
+          const introText = `# ${fallbackTitle}\n\nThis module was uploaded in **Original PDF Format** (${file.name}). Click **Convert to Website Format** at any time to extract structured sections and bold key terms.`;
+          const { doc } = parseMarkdownOrTextToDoc(introText, moduleId);
+          const split = splitSections(doc).map((s, idx) => ({
+            id: s.id ?? crypto.randomUUID(),
+            position: idx,
+            title: s.title,
+            content: s.content,
+            content_text: s.content_text,
+          }));
+          hydrateParsedResult(
+            {
+              moduleId,
+              fileName: file.name,
+              title: fallbackTitle,
+              subtitle: `Uploaded PDF study handout (${sizeMb} MB)`,
+              doc,
+              sections: split,
+              terms: [],
+              imagesCount: 0,
+              warnings: [],
+              originalFormat: {
+                fileName: file.name,
+                kind: "pdf",
+                pdfDataUrl: dataUrl,
+              },
+            },
+            null,
+          );
+        } else {
+          const web = await convertUploadedFileToWebFormat(file);
+          const mappedSections = web.sections.map((s, idx) => ({
+            id: s.id ?? crypto.randomUUID(),
+            position: idx,
+            title: s.title,
+            content: s.content,
+            content_text: s.content_text,
+          }));
+          hydrateParsedResult(
+            {
+              moduleId: web.moduleId,
+              fileName: file.name,
+              title: web.title,
+              subtitle: web.subtitle,
+              doc: web.doc,
+              sections: mappedSections,
+              terms: web.terms,
+              imagesCount: 0,
+              warnings: web.warnings,
+              originalFormat: web.originalFormat ?? {
+                fileName: file.name,
+                kind: "text",
+                srcDoc: "",
+              },
+            },
+            "Converted to Website Format",
+          );
+        }
       } else {
         setError(
-          "Unsupported file format. Please upload a .docx, .pdf, .md, .txt, .html, or .json module file.",
+          "Unsupported file format. Please upload a .docx, .pdf, .pptx, .md, .txt, .html, or .json module file (≤ 30 MB).",
         );
       }
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not parse that module file.",
+          : "Could not parse or convert that module file.",
       );
     } finally {
       setParsing(false);
+      clearWorking();
+    }
+  }
+
+  async function handleConvertParsedToWebFormat() {
+    if (!parsed) return;
+    setConvertingToWeb(true);
+    notifyWorking(`Converting ${parsed.fileName} into Website Format…`);
+    try {
+      const res = await convertExistingOriginalToWebFormat({
+        moduleId: parsed.moduleId,
+        currentTitle: title.trim() || parsed.title,
+        originalFormat: parsed.originalFormat,
+      });
+      const mappedSections = res.sections.map((s, idx) => ({
+        id: s.id ?? crypto.randomUUID(),
+        position: idx,
+        title: s.title,
+        content: s.content,
+        content_text: s.content_text,
+      }));
+      setParsed({
+        ...parsed,
+        doc: res.doc,
+        sections: mappedSections,
+        terms: res.terms,
+      });
+      setPreviewFormatTab("web");
+      setConvertedBadge(
+        `Converted ${res.sections.length} section${res.sections.length === 1 ? "" : "s"} & ${res.terms.length} key term${res.terms.length === 1 ? "" : "s"} to Website Format`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not convert original document to Website Format.",
+      );
+    } finally {
+      setConvertingToWeb(false);
+      clearWorking();
     }
   }
 
@@ -559,6 +528,11 @@ export function ModuleUploadWizard({
       });
 
       onUploaded?.(saved);
+      notifyWorking(
+        publishImmediately
+          ? `Opening ${cleanTitle}…`
+          : `Opening editor for ${cleanTitle}…`,
+      );
       if (publishImmediately) {
         router.push(`/study/${saved.slug}`);
       } else {
@@ -567,6 +541,11 @@ export function ModuleUploadWizard({
       return;
     }
 
+    notifyWorking(
+      publishImmediately
+        ? `Uploading & publishing ${cleanTitle}…`
+        : `Saving draft ${cleanTitle}…`,
+    );
     startTransition(async () => {
       const created = await createModule({
         id: parsed.moduleId,
@@ -574,6 +553,7 @@ export function ModuleUploadWizard({
         doc: parsed.doc,
       });
       if (!created.ok) {
+        clearWorking();
         setError(created.message);
         return;
       }
@@ -644,11 +624,11 @@ export function ModuleUploadWizard({
               className="text-lg font-bold text-[#0F2E12] sm:text-xl"
             />
             <p className="mt-0.5 text-xs leading-relaxed text-[#606F49] sm:text-sm">
-              Import Word (<code className="font-mono">.docx</code>), Markdown (
-              <code className="font-mono">.md</code>), Text (
-              <code className="font-mono">.txt</code>), or PsychQuest JSON.
-              Heading 1 splits sections; bold words become quiz &amp; flashcard
-              terms.
+              Upload Word (<code className="font-mono">.docx</code>), PDF (
+              <code className="font-mono">.pdf</code>), PowerPoint (
+              <code className="font-mono">.pptx</code>), Markdown (
+              <code className="font-mono">.md</code>), HTML, or JSON up to{" "}
+              <strong>30 MB</strong> and convert to Website Format automatically.
             </p>
           </div>
         </div>
@@ -736,14 +716,16 @@ export function ModuleUploadWizard({
               </p>
               <p className="mt-1 text-xs text-[#606F49]">
                 Supports <strong>.docx</strong>, <strong>.pdf</strong>,{" "}
-                <strong>.md</strong>, <strong>.txt</strong>,{" "}
-                <strong>.html</strong>, and <strong>.json</strong> up to 20 MB
+                <strong>.pptx</strong>, <strong>.md</strong>,{" "}
+                <strong>.txt</strong>, <strong>.html</strong>, and{" "}
+                <strong>.json</strong> up to <strong>30 MB</strong> (≤ 30 MB)
               </p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 {[
                   ".DOCX Word",
                   ".PDF Handout",
+                  ".PPTX Slides",
                   ".MD Markdown",
                   ".TXT Notes",
                   ".HTML Page",
@@ -761,7 +743,7 @@ export function ModuleUploadWizard({
               <input
                 ref={inputRef}
                 type="file"
-                accept=".docx,.pdf,.md,.txt,.html,.htm,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/markdown,text/plain,text/html,application/json"
+                accept=".docx,.pdf,.pptx,.md,.markdown,.txt,.html,.htm,.json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/pdf,text/markdown,text/plain,text/html,application/json"
                 className="sr-only"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -769,6 +751,49 @@ export function ModuleUploadWizard({
                   e.target.value = "";
                 }}
               />
+            </div>
+
+            {/* Website Format Auto-Conversion Option */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] px-4 py-3">
+              <div className="flex items-start gap-2.5">
+                <Wand2
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#245A1F]"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-xs font-bold text-[#0F2E12]">
+                    Convert uploaded file to PsychQuest Website Format
+                  </p>
+                  <p className="text-[11px] text-[#606F49]">
+                    Automatically extracts structured sections, headings, lists,
+                    and bolded psychology key terms (while also keeping Original
+                    Format).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoConvertToWeb}
+                onClick={() => setAutoConvertToWeb((v) => !v)}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                  autoConvertToWeb
+                    ? "border-[#245A1F] bg-[#245A1F] text-white"
+                    : "border-[#c7ddb5] bg-white text-[#4b6043] hover:bg-[#EEF3E9]"
+                }`}
+              >
+                <Check
+                  className={`h-3.5 w-3.5 transition-opacity ${
+                    autoConvertToWeb ? "opacity-100" : "opacity-40"
+                  }`}
+                  strokeWidth={2.4}
+                  aria-hidden="true"
+                />
+                <span>
+                  {autoConvertToWeb ? "Auto-convert ON" : "Original first"}
+                </span>
+              </button>
             </div>
 
             {/* Quick Sample Handout Loader for 1-click live testing */}
@@ -1004,79 +1029,128 @@ export function ModuleUploadWizard({
             <div className="space-y-3 rounded-2xl border border-[#ddead1] bg-[#FAFDF8] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                    Format preview
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
+                      Format preview
+                    </p>
+                    {convertedBadge && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#b3cf99] bg-[#EEF3E9] px-2.5 py-0.5 text-[11px] font-semibold text-[#245A1F]">
+                        <Wand2 className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+                        <span>{convertedBadge}</span>
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[11px] text-[#606F49]">
-                    Students will be able to switch between Web format and
-                    Original format at any time.
+                    Students can switch between Website Format and Original
+                    Format at any time.
                   </p>
                 </div>
 
-                <GlidingTabs
-                  ariaLabel="Preview module format"
-                  size="sm"
-                  variant="light"
-                  items={[
-                    { id: "web", label: "Web format" },
-                    { id: "original", label: "Original format" },
-                  ]}
-                  value={previewFormatTab}
-                  onChange={setPreviewFormatTab}
-                />
-              </div>
-
-              {previewFormatTab === "web" ? (
-                <div className="grid grid-cols-1 gap-3.5 pt-1 lg:grid-cols-2">
-                  <div className="rounded-xl border border-[#ddead1] bg-white p-3.5">
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                      <Layers className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                      <span>Detected sections ({parsed.sections.length})</span>
-                    </p>
-                    <ol className="mt-2.5 space-y-1.5 text-xs text-[#0F2E12]">
-                      {parsed.sections.slice(0, 8).map((sec, idx) => (
-                        <li
-                          key={sec.id}
-                          className="flex items-center gap-2 rounded-lg border border-[#EEF3E9] bg-[#FAFDF8] px-2.5 py-1.5"
-                        >
-                          <span className="font-bold text-[#245A1F]">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <span className="font-medium">
-                            {sec.title ?? `Section ${idx + 1}`}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-
-                  <div className="rounded-xl border border-[#ddead1] bg-white p-3.5">
-                    <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                      <BookMarked
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={convertingToWeb}
+                    onClick={() => void handleConvertParsedToWebFormat()}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-[#245A1F]/35 bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-all hover:bg-[#EEF3E9] active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                  >
+                    {convertingToWeb ? (
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Wand2
                         className="h-3.5 w-3.5"
                         strokeWidth={2}
                         aria-hidden="true"
                       />
-                      <span>Auto-extracted terms ({parsed.terms.length})</span>
-                    </p>
-                    {parsed.terms.length === 0 ? (
-                      <p className="mt-2.5 text-xs text-[#606F49]">
-                        No bold terms detected yet. You can bold any terms inside
-                        the Module Editor to auto-generate quizzes &amp; flashcards.
-                      </p>
-                    ) : (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {parsed.terms.slice(0, 18).map((t) => (
-                          <span
-                            key={t.normalized}
-                            className="rounded-full border border-[#c7ddb5] bg-[#FAFDF8] px-2.5 py-1 text-xs font-semibold text-[#0F2E12]"
-                          >
-                            {t.term}
-                          </span>
-                        ))}
-                      </div>
                     )}
+                    <span>
+                      {convertingToWeb
+                        ? "Converting…"
+                        : "Convert to Website Format"}
+                    </span>
+                  </button>
+
+                  <GlidingTabs
+                    ariaLabel="Preview module format"
+                    size="sm"
+                    variant="light"
+                    items={[
+                      { id: "web", label: "Website format" },
+                      { id: "original", label: "Original format" },
+                    ]}
+                    value={previewFormatTab}
+                    onChange={setPreviewFormatTab}
+                  />
+                </div>
+              </div>
+
+              {previewFormatTab === "web" ? (
+                <div className="space-y-3 pt-1">
+                  <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+                    <div className="rounded-xl border border-[#ddead1] bg-white p-3.5">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#245A1F]">
+                        <Layers className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        <span>Website Format sections ({parsed.sections.length})</span>
+                      </p>
+                      <ol className="mt-2.5 space-y-1.5 text-xs text-[#0F2E12]">
+                        {parsed.sections.slice(0, 8).map((sec, idx) => (
+                          <li
+                            key={sec.id}
+                            className="flex items-center gap-2 rounded-lg border border-[#EEF3E9] bg-[#FAFDF8] px-2.5 py-1.5"
+                          >
+                            <span className="font-bold text-[#245A1F]">
+                              {String(idx + 1).padStart(2, "0")}
+                            </span>
+                            <span className="font-medium">
+                              {sec.title ?? `Section ${idx + 1}`}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="rounded-xl border border-[#ddead1] bg-white p-3.5">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#245A1F]">
+                        <BookMarked
+                          className="h-3.5 w-3.5"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                        <span>Auto-extracted terms ({parsed.terms.length})</span>
+                      </p>
+                      {parsed.terms.length === 0 ? (
+                        <p className="mt-2.5 text-xs text-[#606F49]">
+                          Click <strong>Convert to Website Format</strong> above
+                          or bold terms in the Module Editor to auto-generate
+                          quizzes &amp; flashcards.
+                        </p>
+                      ) : (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {parsed.terms.slice(0, 18).map((t) => (
+                            <span
+                              key={t.normalized}
+                              className="rounded-full border border-[#c7ddb5] bg-[#FAFDF8] px-2.5 py-1 text-xs font-semibold text-[#0F2E12]"
+                            >
+                              {t.term}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
+
+                  {/* Live Native Website Format Reader Preview */}
+                  {parsed.sections[0] && (
+                    <div className="max-h-64 overflow-y-auto rounded-xl border border-[#ddead1] bg-white p-4">
+                      <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#606F49]">
+                        Live Website Format rendering preview (Section 01)
+                      </p>
+                      <RichText doc={parsed.sections[0].content} />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="overflow-hidden rounded-2xl border border-[#c7ddb5] bg-[#EDF2E9] shadow-news">

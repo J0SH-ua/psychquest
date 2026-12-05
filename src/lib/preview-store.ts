@@ -464,9 +464,53 @@ export function savePreviewUploadedModule(mod: PreviewUploadedModule) {
   const existing = getPreviewUploadedModules().filter(
     (m) => m.id !== mod.id && m.slug !== mod.slug,
   );
-  const next = [mod, ...existing];
+  // Strip >2MB inline pdfDataUrl/srcDoc from localStorage copy (stored via IndexedDB in original-format.ts)
+  const approxOrigSize =
+    (mod.originalFormat?.pdfDataUrl?.length ?? 0) +
+    (mod.originalFormat?.srcDoc?.length ?? 0);
+  const storableMod: PreviewUploadedModule =
+    approxOrigSize > 2_000_000 && mod.originalFormat
+      ? {
+          ...mod,
+          originalFormat: {
+            fileName: mod.originalFormat.fileName,
+            kind: mod.originalFormat.kind,
+          },
+        }
+      : mod;
+
+  const next = [storableMod, ...existing];
   safeWriteJson(UPLOADED_MODULES_KEY, next);
   return mod;
+}
+
+export function updatePreviewUploadedModuleContent(
+  idOrSlug: string,
+  patch: {
+    doc: DocNode;
+    sections: PreviewUploadedModule["sections"];
+    terms: PreviewUploadedModule["terms"];
+    subtitle?: string | null;
+  },
+): PreviewUploadedModule | null {
+  let updatedItem: PreviewUploadedModule | null = null;
+  const next = getPreviewUploadedModules().map((m) => {
+    if (m.id === idOrSlug || m.slug === idOrSlug) {
+      updatedItem = {
+        ...m,
+        doc: patch.doc,
+        sections: patch.sections,
+        terms: patch.terms,
+        ...(patch.subtitle !== undefined ? { subtitle: patch.subtitle } : {}),
+      };
+      return updatedItem;
+    }
+    return m;
+  });
+  if (updatedItem) {
+    safeWriteJson(UPLOADED_MODULES_KEY, next);
+  }
+  return updatedItem;
 }
 
 export function updatePreviewUploadedModuleStatus(

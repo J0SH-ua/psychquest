@@ -7,7 +7,7 @@ import { extractBoldTerms } from "./extract-terms";
 import { sanitizeDoc, type BlockNode, type DocNode } from "./schema";
 import { splitSections } from "./split-sections";
 
-export const MAX_DOCX_BYTES = 20 * 1024 * 1024;
+export const MAX_DOCX_BYTES = 30 * 1024 * 1024;
 
 export type DocxImportResult = {
   moduleId: string;

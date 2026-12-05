@@ -2,6 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { signIn } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +34,7 @@ export function LoginForm({
   urlError?: string | null;
   isSupabaseConfigured: boolean;
 }) {
+  const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -65,6 +67,14 @@ export function LoginForm({
         if (!nextErrors[key]) nextErrors[key] = issue.message;
       }
       setFieldErrors(nextErrors);
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      markPostLoginLogoPending();
+      startTransition(() => {
+        router.push(nextPath ?? "/");
+      });
       return;
     }
 

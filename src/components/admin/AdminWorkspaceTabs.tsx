@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus, Upload } from "lucide-react";
+import { Loader2, Plus, Upload } from "lucide-react";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 
 const TABS = [
   { label: "Modules", href: "/admin/modules" },
@@ -23,6 +24,7 @@ export function AdminWorkspaceTabs({
   onOpenUpload?: () => void;
 }) {
   const pathname = usePathname() || "/admin";
+  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
 
   return (
     <div className="mb-5 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
@@ -87,22 +89,35 @@ export function AdminWorkspaceTabs({
       >
         {TABS.map((tab) => {
           const isModulesRoot =
-            tab.href === "/admin/modules" && pathname === "/admin";
+            tab.href === "/admin/modules" && effectivePathname === "/admin";
           const active =
             isModulesRoot ||
-            pathname === tab.href ||
-            pathname.startsWith(`${tab.href}/`);
+            effectivePathname === tab.href ||
+            effectivePathname.startsWith(`${tab.href}/`);
+          const isLoadingTab =
+            pendingPath !== null &&
+            pendingPath !== pathname &&
+            (pendingPath === tab.href ||
+              pendingPath.startsWith(`${tab.href}/`));
           return (
             <Link
               key={tab.href}
               href={tab.href}
-              className={`pq-snap-item min-h-10 shrink-0 border-b-2 pb-2.5 pt-1 text-xs font-semibold transition-colors sm:text-sm ${
+              aria-current={active ? "page" : undefined}
+              className={`pq-snap-item inline-flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 pb-2.5 pt-1 text-xs font-semibold transition-colors sm:text-sm ${
                 active
                   ? "border-[#245A1F] text-[#0F2E12]"
                   : "border-transparent text-[#606F49] hover:text-[#0F2E12]"
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {isLoadingTab && (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#245A1F]"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                />
+              )}
             </Link>
           );
         })}

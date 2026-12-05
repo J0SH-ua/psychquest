@@ -11,8 +11,8 @@ import { slugify } from "@/lib/content/normalize";
 import type { moduleMetaSchema } from "@/lib/validation/schemas";
 import type { z } from "zod";
 
-const MAX_MODULE_CHARS = 200_000;
-const MAX_SECTION_JSON_BYTES = 1_000_000;
+const MAX_MODULE_CHARS = 1_500_000;
+const MAX_SECTION_JSON_BYTES = 10_000_000;
 const BUCKET = "module-images";
 
 type Meta = z.infer<typeof moduleMetaSchema>;
