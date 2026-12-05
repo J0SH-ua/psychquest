@@ -18,9 +18,7 @@ import {
   ChevronRight,
   CircleUser,
   KeyRound,
-  Moon,
   ShieldCheck,
-  Sun,
   User,
   X,
 } from "lucide-react";
@@ -34,7 +32,6 @@ import {
 } from "@/lib/preview-store";
 import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
-import { useTheme } from "./ThemeProvider";
 
 function resolveAvatarSrc(raw?: string | null): string | null {
   if (!raw || !raw.trim()) return null;
@@ -61,62 +58,6 @@ function AccountLinkIcon({ href, active }: { href: string; active?: boolean }) {
   if (href === "/account/progress") return <BarChart3 {...iconProps} />;
   if (href === "/account/security") return <KeyRound {...iconProps} />;
   return <User {...iconProps} />;
-}
-
-function AppearanceOptions() {
-  const { dark, setDark } = useTheme();
-
-  return (
-    <div className="space-y-1.5">
-      <p className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#606F49]">
-        Appearance
-      </p>
-      <div
-        role="group"
-        aria-label="Appearance"
-        className="pq-user-menu-appearance-surface grid grid-cols-2 gap-1 rounded-xl bg-[#F4F7F1] p-1"
-      >
-        <button
-          type="button"
-          aria-pressed={!dark}
-          onClick={() => setDark(false)}
-          className={`pq-user-menu-appearance-option inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-            !dark
-              ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
-              : "text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
-          }`}
-        >
-          <Sun
-            className={`h-3.5 w-3.5 shrink-0 ${
-              !dark ? "pq-nav-active-icon" : ""
-            }`}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          <span>Light</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={dark}
-          onClick={() => setDark(true)}
-          className={`pq-user-menu-appearance-option inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-            dark
-              ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
-              : "text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
-          }`}
-        >
-          <Moon
-            className={`h-3.5 w-3.5 shrink-0 ${
-              dark ? "pq-nav-active-icon" : ""
-            }`}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          <span>Dark</span>
-        </button>
-      </div>
-    </div>
-  );
 }
 
 export function UserMenu({
@@ -420,10 +361,6 @@ export function UserMenu({
                 )}
               </div>
 
-              <div className="mt-3 border-t border-[#EEF3E9] pt-3">
-                <AppearanceOptions />
-              </div>
-
               <div className="mt-3 space-y-2 border-t border-[#EEF3E9] pt-3">
                 {isPreviewMode && (
                   <div className="grid grid-cols-2 gap-2">
@@ -660,10 +597,6 @@ export function UserMenu({
                 </span>
               </Link>
             )}
-          </div>
-
-          <div className="mt-2 border-t border-[#EEF3E9] px-2 pt-2">
-            <AppearanceOptions />
           </div>
 
           <div className="mt-1 space-y-1 border-t border-[#EEF3E9] pt-1.5">
