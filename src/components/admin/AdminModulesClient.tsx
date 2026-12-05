@@ -20,6 +20,7 @@ import {
   Search,
   Trash2,
   Upload,
+  Wand2,
 } from "lucide-react";
 import { duplicateModule, setStatus, trashModule } from "@/actions/modules";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
@@ -29,6 +30,10 @@ import {
   CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
+import { clearWorking, notifyWorking } from "@/components/ui/NavigationFeedback";
+import { convertExistingOriginalToWebFormat } from "@/lib/content/convert-to-web";
+import { normalizeTerm } from "@/lib/content/normalize";
+import { loadUploadedOriginalFormatRecordAsync } from "@/lib/content/original-format";
 import type {
   AdminModuleCardItem,
   AdminWorkspacePayload,
@@ -36,6 +41,7 @@ import type {
 import {
   deletePreviewUploadedModule,
   getPreviewUploadedModules,
+  updatePreviewUploadedModuleContent,
   updatePreviewUploadedModuleStatus,
 } from "@/lib/preview-store";
 
@@ -65,8 +71,72 @@ export function AdminModulesClient({
     "all",
   );
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const uploadedIdSet = useMemo(() => {
+    void uploadedTick;
+    if (!data.isPreviewMode || !hydrated) return new Set<string>();
+    return new Set(getPreviewUploadedModules().map((u) => u.id));
+  }, [data.isPreviewMode, hydrated, uploadedTick]);
+
+  async function handleConvertModuleToWeb(mod: AdminModuleCardItem) {
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    setConvertingId(mod.id);
+    notifyWorking(`Converting "${mod.title}" to Website Format…`);
+    try {
+      const orig =
+        (await loadUploadedOriginalFormatRecordAsync(mod.id)) ??
+        (await loadUploadedOriginalFormatRecordAsync(mod.slug)) ??
+        getPreviewUploadedModules().find((u) => u.id === mod.id)?.originalFormat ??
+        null;
+      if (!orig) {
+        setErrorMsg("No original uploaded file found for this module.");
+        return;
+      }
+      const res = await convertExistingOriginalToWebFormat({
+        moduleId: mod.id,
+        currentTitle: mod.title,
+        originalFormat: orig,
+      });
+      const mappedSections = res.sections.map((s, idx) => ({
+        id: s.id ?? crypto.randomUUID(),
+        position: idx,
+        title: s.title,
+        content: s.content,
+        content_text: s.content_text,
+      }));
+      const mappedTerms = res.terms.map((t, idx) => ({
+        id: `${mod.id}-term-${idx}`,
+        section_id: mappedSections[0]?.id ?? "",
+        term: t.term,
+        normalized: normalizeTerm(t.term),
+        definition: null,
+        sentence: t.sentence,
+      }));
+      updatePreviewUploadedModuleContent(mod.id, {
+        doc: res.doc,
+        sections: mappedSections,
+        terms: mappedTerms,
+      });
+      setUploadedTick((t) => t + 1);
+      setNoticeMsg(
+        `Converted "${mod.title}" into ${mappedSections.length} Website Format section${mappedSections.length === 1 ? "" : "s"} & ${mappedTerms.length} key term${mappedTerms.length === 1 ? "" : "s"}.`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Could not convert module to Website Format.",
+      );
+    } finally {
+      setConvertingId(null);
+      clearWorking();
+    }
+  }
 
   const previewUploadedCards = useMemo<AdminModuleCardItem[]>(() => {
     void uploadedTick;
@@ -297,6 +367,16 @@ export function AdminModulesClient({
         />
       </div>
 
+      {noticeMsg && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-2xl border border-[#b3cf99] bg-[#EEF3E9] px-4 py-3 text-xs font-semibold text-[#245A1F] sm:text-sm"
+        >
+          <Wand2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{noticeMsg}</span>
+        </div>
+      )}
+
       {errorMsg && (
         <div
           role="alert"
@@ -322,8 +402,9 @@ export function AdminModulesClient({
               No modules match your filter
             </p>
             <p className="mt-1 text-xs text-[#606F49]">
-              Create a new module or upload a Word (.docx) or Markdown (.md)
-              file to get started.
+              Create a new module or upload a Word (.docx), PDF (.pdf),
+              PowerPoint (.pptx), or Markdown (.md) file up to 30 MB to get
+              started.
             </p>
             <button
               type="button"
@@ -405,6 +486,34 @@ export function AdminModulesClient({
                       />
                       <span>Preview</span>
                     </Link>
+
+                    {uploadedIdSet.has(mod.id) && (
+                      <button
+                        type="button"
+                        disabled={convertingId === mod.id}
+                        onClick={() => void handleConvertModuleToWeb(mod)}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#245A1F]/35 bg-[#EEF3E9] px-3.5 py-1.5 text-xs font-semibold text-[#245A1F] transition-all hover:bg-[#E1ECDA] active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                      >
+                        {convertingId === mod.id ? (
+                          <Loader2
+                            className="h-3.5 w-3.5 animate-spin"
+                            strokeWidth={2.2}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Wand2
+                            className="h-3.5 w-3.5"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>
+                          {convertingId === mod.id
+                            ? "Converting…"
+                            : "Convert to Web"}
+                        </span>
+                      </button>
+                    )}
 
                     <button
                       type="button"

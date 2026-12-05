@@ -17,7 +17,7 @@ export interface OfficialLogoPath {
   strokeLinejoin?: "round" | "miter" | "bevel";
 }
 
-export const OFFICIAL_LOGO_VIEWBOX = "4.4 5.4 30.2 29.4";
+export const OFFICIAL_LOGO_VIEWBOX = "0 0 40 40";
 
 export const OFFICIAL_LOGO_PATHS: readonly OfficialLogoPath[] = [
   {

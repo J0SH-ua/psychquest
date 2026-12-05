@@ -26,6 +26,7 @@ import {
   CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
+import { notifyWorking } from "@/components/ui/NavigationFeedback";
 import type { StudyLibraryItem, StudyLibraryPayload } from "@/lib/data/study";
 import { getPreviewUploadedModules } from "@/lib/preview-store";
 import type { DifficultyLevel, ExamPeriod } from "@/types/db";
@@ -81,7 +82,17 @@ export function StudyLibraryClient({
   const pathname = usePathname() || "/study";
   const [isPending, startTransition] = useTransition();
   const [searchText, setSearchText] = useState(initialFilters.q);
+  const [optimisticPatch, setOptimisticPatch] =
+    useState<Partial<StudyFilterState> | null>(null);
   const [searchPinned, setSearchPinned] = useState(false);
+
+  const activeFilters = useMemo<StudyFilterState>(
+    () =>
+      isPending && optimisticPatch
+        ? { ...initialFilters, ...optimisticPatch }
+        : initialFilters,
+    [initialFilters, isPending, optimisticPatch],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -92,8 +103,10 @@ export function StudyLibraryClient({
   }, []);
 
   const applyFilters = useCallback(
-    (patch: Partial<StudyFilterState>) => {
+    (patch: Partial<StudyFilterState>, workingLabel?: string) => {
       const next: StudyFilterState = { ...initialFilters, ...patch };
+      setOptimisticPatch(patch);
+      if (workingLabel) notifyWorking(workingLabel);
       const params = new URLSearchParams();
       if (next.q.trim()) params.set("q", next.q.trim());
       if (next.category) params.set("category", next.category);
@@ -217,6 +230,16 @@ export function StudyLibraryClient({
 
   const handleClearFilters = () => {
     setSearchText("");
+    setOptimisticPatch({
+      q: "",
+      category: "",
+      subject: "",
+      tag: "",
+      difficulty: "",
+      exam: "",
+      sort: "newest",
+    });
+    notifyWorking("Clearing filters…");
     startTransition(() => {
       router.replace(pathname, { scroll: false });
     });
@@ -289,8 +312,10 @@ export function StudyLibraryClient({
             id="study-filter-category"
             size="sm"
             ariaLabel="Filter by category"
-            value={initialFilters.category}
-            onChange={(category) => applyFilters({ category, subject: "" })}
+            value={activeFilters.category}
+            onChange={(category) =>
+              applyFilters({ category, subject: "" }, "Filtering category…")
+            }
             options={[
               { value: "", label: "All categories" },
               ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
@@ -301,8 +326,10 @@ export function StudyLibraryClient({
             id="study-filter-subject"
             size="sm"
             ariaLabel="Filter by subject"
-            value={initialFilters.subject}
-            onChange={(subject) => applyFilters({ subject })}
+            value={activeFilters.subject}
+            onChange={(subject) =>
+              applyFilters({ subject }, "Filtering subject…")
+            }
             options={[
               { value: "", label: "All subjects" },
               ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
@@ -313,8 +340,8 @@ export function StudyLibraryClient({
             id="study-filter-tag"
             size="sm"
             ariaLabel="Filter by tag"
-            value={initialFilters.tag}
-            onChange={(tag) => applyFilters({ tag })}
+            value={activeFilters.tag}
+            onChange={(tag) => applyFilters({ tag }, "Filtering tag…")}
             options={[
               { value: "", label: "All tags" },
               ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
@@ -325,8 +352,10 @@ export function StudyLibraryClient({
             id="study-filter-level"
             size="sm"
             ariaLabel="Filter by difficulty level"
-            value={initialFilters.difficulty}
-            onChange={(difficulty) => applyFilters({ difficulty })}
+            value={activeFilters.difficulty}
+            onChange={(difficulty) =>
+              applyFilters({ difficulty }, "Filtering difficulty…")
+            }
             options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
           />
         </div>
@@ -339,19 +368,36 @@ export function StudyLibraryClient({
             className="pq-scroll-x pq-snap-x flex max-w-full min-w-0 items-center gap-1.5 pb-0.5 sm:pb-0"
           >
             {EXAM_OPTIONS.map((ep) => {
-              const active = initialFilters.exam === ep.value;
+              const active = activeFilters.exam === ep.value;
+              const loadingThis =
+                isPending &&
+                optimisticPatch?.exam !== undefined &&
+                optimisticPatch.exam === ep.value;
               return (
                 <button
                   key={ep.label}
                   type="button"
-                  onClick={() => applyFilters({ exam: ep.value })}
-                  className={`pq-snap-item inline-flex min-h-8 shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  aria-pressed={active}
+                  onClick={() =>
+                    applyFilters(
+                      { exam: ep.value },
+                      `Filtering ${ep.label.toLowerCase()}…`,
+                    )
+                  }
+                  className={`pq-snap-item inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                     active
                       ? "bg-[#245A1F] text-white shadow-2xs"
                       : "border border-[#ddead1] bg-white text-[#4b6043] hover:border-[#95bb72] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
                   }`}
                 >
-                  {ep.label}
+                  {loadingThis && (
+                    <Loader2
+                      className="h-3 w-3 animate-spin"
+                      strokeWidth={2.3}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{ep.label}</span>
                 </button>
               );
             })}
@@ -364,11 +410,19 @@ export function StudyLibraryClient({
                 onClick={handleClearFilters}
                 className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#245A1F] transition-all active:scale-[0.97] hover:bg-[#EEF3E9] cursor-pointer"
               >
-                <RotateCcw
-                  className="h-3 w-3"
-                  strokeWidth={2.1}
-                  aria-hidden="true"
-                />
+                {isPending ? (
+                  <Loader2
+                    className="h-3 w-3 animate-spin"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <RotateCcw
+                    className="h-3 w-3"
+                    strokeWidth={2.1}
+                    aria-hidden="true"
+                  />
+                )}
                 <span>Reset</span>
               </button>
             )}
@@ -378,8 +432,13 @@ export function StudyLibraryClient({
               size="sm"
               variant="moss"
               items={SORT_TABS}
-              value={initialFilters.sort}
-              onChange={(sort) => applyFilters({ sort })}
+              value={activeFilters.sort}
+              onChange={(sort) =>
+                applyFilters(
+                  { sort },
+                  `Sorting ${sort === "az" ? "A to Z" : "Newest"}…`,
+                )
+              }
             />
           </div>
         </div>

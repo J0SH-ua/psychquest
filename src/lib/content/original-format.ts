@@ -2,6 +2,7 @@ import type { BlockNode, DocNode, InlineNode } from "./schema";
 
 export type UploadedOriginalKind =
   | "docx"
+  | "pptx"
   | "markdown"
   | "text"
   | "html"
@@ -343,6 +344,28 @@ export function buildMarkdownOrTextOriginalFormat({
   };
 }
 
+export function buildPptxOriginalFormat({
+  title,
+  fileName,
+  slidesHtml,
+}: {
+  title: string;
+  fileName: string;
+  slidesHtml: string;
+}): UploadedOriginalFormat {
+  const cleanBody = sanitizeHtmlForIframe(slidesHtml);
+  return {
+    fileName,
+    kind: "pptx",
+    srcDoc: wrapInOriginalPaperSheet({
+      title,
+      fileName,
+      formatBadge: "PowerPoint .PPTX Slides",
+      bodyHtml: cleanBody || `<p>${escapeHtml(title)}</p>`,
+    }),
+  };
+}
+
 export function buildHtmlOriginalFormat({
   title,
   fileName,
@@ -494,12 +517,89 @@ export function applyOriginalProjectionViewOptions(
   return updated;
 }
 
+const memoryOriginalCache = new Map<string, UploadedOriginalFormat>();
+const IDB_NAME = "pq-original-formats-idb";
+const IDB_STORE = "formats";
+
+function openOriginalIdb(): Promise<IDBDatabase | null> {
+  if (typeof window === "undefined" || typeof indexedDB === "undefined") {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function writeOriginalIdb(key: string, value: UploadedOriginalFormat) {
+  const db = await openOriginalIdb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function readOriginalIdb(
+  key: string,
+): Promise<UploadedOriginalFormat | null> {
+  const db = await openOriginalIdb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => {
+        const val = (req.result as UploadedOriginalFormat | undefined) ?? null;
+        if (val) memoryOriginalCache.set(key, val);
+        resolve(val);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
 export function saveUploadedOriginalFormatRecord(params: {
   id: string;
   slug?: string;
   originalFormat: UploadedOriginalFormat;
 }) {
   if (typeof window === "undefined") return;
+  memoryOriginalCache.set(params.id, params.originalFormat);
+  void writeOriginalIdb(params.id, params.originalFormat);
+
+  if (params.slug) {
+    memoryOriginalCache.set(params.slug, params.originalFormat);
+    void writeOriginalIdb(params.slug, params.originalFormat);
+  }
+
+  // Persist lightweight/medium entries to localStorage too; large >2.5MB payloads live safely in IndexedDB + memory
+  const approxLen =
+    (params.originalFormat.pdfDataUrl?.length ?? 0) +
+    (params.originalFormat.srcDoc?.length ?? 0) +
+    (params.originalFormat.rawText?.length ?? 0);
+
+  if (approxLen > 2_500_000) return;
+
   try {
     const raw = window.localStorage.getItem(ORIGINAL_FORMAT_STORE_KEY);
     const map: Record<string, UploadedOriginalFormat> = raw
@@ -511,7 +611,7 @@ export function saveUploadedOriginalFormatRecord(params: {
     }
     window.localStorage.setItem(ORIGINAL_FORMAT_STORE_KEY, JSON.stringify(map));
   } catch {
-    // ignore quota errors
+    // Large payloads remain safely stored in IndexedDB & memoryOriginalCache
   }
 }
 
@@ -519,12 +619,25 @@ export function getUploadedOriginalFormatRecord(
   idOrSlug?: string | null,
 ): UploadedOriginalFormat | null {
   if (!idOrSlug || typeof window === "undefined") return null;
+  const cached = memoryOriginalCache.get(idOrSlug);
+  if (cached) return cached;
   try {
     const raw = window.localStorage.getItem(ORIGINAL_FORMAT_STORE_KEY);
     if (!raw) return null;
     const map = JSON.parse(raw) as Record<string, UploadedOriginalFormat>;
-    return map[idOrSlug] ?? null;
+    const found = map[idOrSlug] ?? null;
+    if (found) memoryOriginalCache.set(idOrSlug, found);
+    return found;
   } catch {
     return null;
   }
+}
+
+export async function loadUploadedOriginalFormatRecordAsync(
+  idOrSlug?: string | null,
+): Promise<UploadedOriginalFormat | null> {
+  if (!idOrSlug || typeof window === "undefined") return null;
+  const sync = getUploadedOriginalFormatRecord(idOrSlug);
+  if (sync) return sync;
+  return readOriginalIdb(idOrSlug);
 }

@@ -16,6 +16,7 @@ import {
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
+  Loader2,
   Settings,
   SlidersHorizontal,
   Tags,
@@ -23,6 +24,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import { ADMIN_SIDEBAR_LINKS } from "@/lib/nav-data";
 
 function AdminNavIcon({
@@ -37,10 +39,10 @@ function AdminNavIcon({
   const iconProps = {
     className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
       active
-        ? "scale-105 text-[#A9C78B] lg:text-[#245A1F]"
+        ? "scale-105 text-[#DCEBCA]"
         : highlighted
-          ? "scale-105 text-[#245A1F]"
-          : "text-[#3F7A2E]"
+          ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
+          : "text-[#3F7A2E] dark:text-[#8BD97C]"
     }`,
     strokeWidth: 1.9,
     "aria-hidden": true as const,
@@ -66,10 +68,12 @@ function AdminNavIcon({
 }
 
 function AdminSidebarInner({ pathname }: { pathname: string }) {
+  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const [entered, setEntered] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
-  const glidePillRef = useRef<HTMLSpanElement | null>(null);
+  const activePillRef = useRef<HTMLSpanElement | null>(null);
+  const hoverPillRef = useRef<HTMLSpanElement | null>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const hoverEnterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hoverLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -77,11 +81,12 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
   const activeIdx = useMemo(() => {
     const found = ADMIN_SIDEBAR_LINKS.findIndex((item) =>
       item.exact
-        ? pathname === item.href
-        : pathname === item.href || pathname.startsWith(`${item.href}/`),
+        ? effectivePathname === item.href
+        : effectivePathname === item.href ||
+          effectivePathname.startsWith(`${item.href}/`),
     );
     return found >= 0 ? found : 0;
-  }, [pathname]);
+  }, [effectivePathname]);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setEntered(true));
@@ -95,13 +100,11 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     };
   }, []);
 
-  const targetIdx = hoverIdx !== null ? hoverIdx : activeIdx;
-
-  // Hardware-accelerated gliding highlight pill (matches Profile UserMenu)
+  // Gliding solid active page highlight pill
   useLayoutEffect(() => {
-    const pill = glidePillRef.current;
+    const pill = activePillRef.current;
     if (!pill) return;
-    const el = itemRefs.current[targetIdx];
+    const el = itemRefs.current[activeIdx];
     if (!el) {
       pill.style.opacity = "0";
       return;
@@ -109,7 +112,25 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     pill.style.opacity = "1";
     pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
-  }, [targetIdx, entered]);
+  }, [activeIdx, entered]);
+
+  // Secondary hover preview pill
+  useLayoutEffect(() => {
+    const pill = hoverPillRef.current;
+    if (!pill) return;
+    if (hoverIdx === null || hoverIdx === activeIdx) {
+      pill.style.opacity = "0";
+      return;
+    }
+    const el = itemRefs.current[hoverIdx];
+    if (!el) {
+      pill.style.opacity = "0";
+      return;
+    }
+    pill.style.opacity = "1";
+    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    pill.style.height = `${el.offsetHeight}px`;
+  }, [hoverIdx, activeIdx, entered]);
 
   const handleItemEnter = (idx: number) => {
     if (hoverLeaveTimerRef.current) {
@@ -119,7 +140,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     if (hoverEnterTimerRef.current) clearTimeout(hoverEnterTimerRef.current);
     hoverEnterTimerRef.current = setTimeout(() => {
       setHoverIdx(idx);
-    }, 35);
+    }, 30);
   };
 
   const handleListLeave = () => {
@@ -130,36 +151,52 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     if (hoverLeaveTimerRef.current) clearTimeout(hoverLeaveTimerRef.current);
     hoverLeaveTimerRef.current = setTimeout(() => {
       setHoverIdx(null);
-    }, 135);
+    }, 120);
   };
 
   return (
     <>
-      {/* Mobile-first Scroll-Snap pill bar with custom botanical scrollbar (< lg) */}
+      {/* Mobile-first Scroll-Snap pill bar (< lg) */}
       <nav
         aria-label="Admin sections"
         className="pq-scroll-x pq-snap-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
       >
         {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
           const active = idx === activeIdx;
+          const isLoadingItem =
+            pendingPath !== null &&
+            pendingPath !== pathname &&
+            (item.exact
+              ? pendingPath === item.href
+              : pendingPath === item.href ||
+                pendingPath.startsWith(`${item.href}/`));
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? "bg-[#0F2E12] text-white"
+                  ? "bg-[#245A1F] text-white shadow-2xs"
                   : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
               }`}
             >
-              <AdminNavIcon href={item.href} active={active} />
+              {isLoadingItem ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin text-[#DCEBCA]"
+                  strokeWidth={2.2}
+                  aria-hidden="true"
+                />
+              ) : (
+                <AdminNavIcon href={item.href} active={active} />
+              )}
               <span>{item.name}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* Desktop (lg+) floating "Admin Console" card with Profile-menu gliding & delayed hover */}
+      {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
       <aside
         data-sr="left"
         className="hidden overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:block"
@@ -177,17 +214,33 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
           onMouseLeave={handleListLeave}
           className="relative space-y-0.5 p-2"
         >
-          {/* Gliding highlight pill */}
+          {/* Hover preview pill */}
           <span
-            ref={glidePillRef}
+            ref={hoverPillRef}
             aria-hidden="true"
             style={{ opacity: 0, height: 0 }}
-            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#b3cf99]/80 bg-[#EEF3E9] transition-[transform,height,opacity] duration-220 ease-[var(--pq-ease-out)]"
+            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#b3cf99]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
+          />
+
+          {/* Solid gliding active page highlight pill */}
+          <span
+            ref={activePillRef}
+            aria-hidden="true"
+            style={{ opacity: 0, height: 0 }}
+            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl bg-[#245A1F] shadow-2xs transition-[transform,height,opacity] duration-240 ease-[var(--pq-ease-out)]"
           />
 
           {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
             const active = idx === activeIdx;
-            const isHighlighted = idx === targetIdx;
+            const isHovered = idx === hoverIdx && !active;
+            const isLoadingItem =
+              pendingPath !== null &&
+              pendingPath !== pathname &&
+              (item.exact
+                ? pendingPath === item.href
+                : pendingPath === item.href ||
+                  pendingPath.startsWith(`${item.href}/`));
+
             return (
               <li key={item.href} className="relative z-10">
                 <Link
@@ -195,11 +248,12 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                     itemRefs.current[idx] = el;
                   }}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   onMouseEnter={() => handleItemEnter(idx)}
                   onFocus={() => setHoverIdx(idx)}
                   onBlur={handleListLeave}
                   style={{
-                    transitionDelay: entered ? `${20 + idx * 26}ms` : "0ms",
+                    transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
                   }}
                   className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm ${
                     entered
@@ -207,30 +261,40 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                       : "translate-y-1.5 opacity-0"
                   } ${
                     active
-                      ? "font-semibold text-[#0F2E12]"
-                      : isHighlighted
-                        ? "font-medium text-[#0F2E12]"
-                        : "text-[#4b6043]"
+                      ? "font-semibold text-white"
+                      : isHovered
+                        ? "font-medium text-[#0F2E12] dark:text-white"
+                        : "text-[#4b6043] dark:text-[#C4D7B6]"
                   }`}
                 >
                   <span className="flex items-center gap-3">
                     <AdminNavIcon
                       href={item.href}
                       active={active}
-                      highlighted={isHighlighted}
+                      highlighted={isHovered}
                     />
                     <span>{item.name}</span>
                   </span>
 
-                  <ChevronRight
-                    className={`h-4 w-4 shrink-0 text-[#728359] transition-all duration-200 ${
-                      isHighlighted
-                        ? "translate-x-0.5 opacity-100"
-                        : "opacity-0 group-hover:opacity-70"
-                    }`}
-                    strokeWidth={1.9}
-                    aria-hidden="true"
-                  />
+                  {isLoadingItem ? (
+                    <Loader2
+                      className="h-4 w-4 shrink-0 animate-spin text-[#DCEBCA]"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ChevronRight
+                      className={`h-4 w-4 shrink-0 transition-all duration-200 ${
+                        active
+                          ? "translate-x-0.5 text-[#DCEBCA] opacity-100"
+                          : isHovered
+                            ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
+                            : "text-[#728359] opacity-0 group-hover:opacity-70"
+                      }`}
+                      strokeWidth={1.9}
+                      aria-hidden="true"
+                    />
+                  )}
                 </Link>
               </li>
             );

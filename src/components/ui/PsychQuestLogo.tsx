@@ -19,8 +19,7 @@ const SIZE_MAP: Record<LogoSize, string> = {
 };
 
 const POST_LOGIN_SESSION_KEY = "pq_post_login_logo";
-const INITIAL_LOGIN_SEEN_KEY = "pq_initial_login_done";
-const SIGNED_OUT_KEY = "pq_signed_out";
+const SESSION_ANIMATED_KEY = "pq_login_session_animated";
 const POST_LOGIN_COOKIE = "pq_post_login_logo";
 
 function readCookieFlag(name: string): boolean {
@@ -36,15 +35,16 @@ function clearCookieFlag(name: string) {
 }
 
 /**
- * Call right when a user initiates or completes login / re-login
+ * Call right when a user initiates or completes login
  * (LoginForm, RegisterForm immediate session, Preview Dashboard entry).
+ * Guarantees the logo structural + white-bg build runs on EVERY login.
  */
 export function markPostLoginLogoPending() {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(POST_LOGIN_SESSION_KEY, "pending");
-    window.localStorage.removeItem(SIGNED_OUT_KEY);
-    document.cookie = `${POST_LOGIN_COOKIE}=1; Path=/; Max-Age=90; SameSite=Lax`;
+    window.sessionStorage.removeItem(SESSION_ANIMATED_KEY);
+    document.cookie = `${POST_LOGIN_COOKIE}=1; Path=/; Max-Age=120; SameSite=Lax`;
   } catch {
     // ignore storage errors
   }
@@ -64,14 +64,13 @@ export function clearPostLoginLogoPending() {
 }
 
 /**
- * Call when signing out so logging back in triggers the post-login logo build again.
+ * Call when signing out so the next login always plays the logo animation.
  */
 export function markSignedOutForRelogin() {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(POST_LOGIN_SESSION_KEY);
-    window.localStorage.removeItem(INITIAL_LOGIN_SEEN_KEY);
-    window.localStorage.setItem(SIGNED_OUT_KEY, "1");
+    window.sessionStorage.removeItem(SESSION_ANIMATED_KEY);
     clearCookieFlag(POST_LOGIN_COOKIE);
   } catch {
     // ignore storage errors
@@ -79,13 +78,12 @@ export function markSignedOutForRelogin() {
 }
 
 /**
- * Official Infinite-Resolution Vector PsychQuest Logo Mark (`without bg`):
- * Renders all 49 exact Bezier `<path>` elements from `public/PscyeQuest Logo.svg`
- * with the white background rects omitted.
+ * Official Vector PsychQuest Logo Mark WITH its crisp White Rounded-Square Background:
+ * Renders `public/PscyeQuest Logo.svg` (`viewBox="0 0 40 40"`, `<rect rx="10" fill="white" />`
+ * + all 49 official vector `<path>` elements) so the white background is visible everywhere.
  */
 export function PsychQuestLogoMark({
   size = "sm",
-  tone = "auto",
   className = "",
 }: {
   size?: LogoSize;
@@ -94,23 +92,34 @@ export function PsychQuestLogoMark({
   priority?: boolean;
   className?: string;
 }) {
-  const isOnLight = tone === "on-light";
-
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center bg-transparent select-none transition-transform duration-300 ease-[var(--pq-ease-out)] group-hover:scale-[1.04] ${SIZE_MAP[size]} ${className}`}
+      data-pq-logo-mark=""
+      className={`relative inline-flex shrink-0 items-center justify-center select-none drop-shadow-[0_2px_6px_rgba(15,46,18,0.16)] transition-transform duration-300 ease-[var(--pq-ease-out)] group-hover:scale-[1.04] ${SIZE_MAP[size]} ${className}`}
     >
       <svg
         viewBox={OFFICIAL_LOGO_VIEWBOX}
         fill="none"
         role="img"
         aria-label="PsychQuest logo"
-        className={`h-full w-full overflow-visible ${
-          isOnLight
-            ? ""
-            : "brightness-[1.52] saturate-[1.14] drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]"
-        }`}
+        className="h-full w-full overflow-visible"
       >
+        <rect
+          data-pq-logo-bg=""
+          width="40"
+          height="40"
+          rx="10"
+          fill="#FFFFFF"
+        />
+        <rect
+          x="0.5"
+          y="0.5"
+          width="39"
+          height="39"
+          rx="9.5"
+          stroke="rgba(15, 46, 18, 0.12)"
+          strokeWidth="1"
+        />
         {OFFICIAL_LOGO_PATHS.map((p) => (
           <path
             key={p.index}
@@ -133,21 +142,21 @@ const STAGE_LAYERS: readonly {
   delayMs: number;
   durMs: number;
 }[] = [
-  { stage: "book", animClass: "pq-svg-wipe-out", delayMs: 130, durMs: 640 },
-  { stage: "psi", animClass: "pq-svg-wipe-up", delayMs: 640, durMs: 720 },
+  { stage: "book", animClass: "pq-svg-wipe-out", delayMs: 110, durMs: 580 },
+  { stage: "psi", animClass: "pq-svg-wipe-up", delayMs: 560, durMs: 660 },
   {
     stage: "lower-arrows",
     animClass: "pq-svg-wipe-out",
-    delayMs: 1240,
-    durMs: 620,
+    delayMs: 1100,
+    durMs: 560,
   },
   {
     stage: "upper-arrows",
     animClass: "pq-svg-wipe-out",
-    delayMs: 1640,
-    durMs: 580,
+    delayMs: 1480,
+    durMs: 520,
   },
-  { stage: "flame", animClass: "pq-svg-wipe-up", delayMs: 1980, durMs: 540 },
+  { stage: "flame", animClass: "pq-svg-wipe-up", delayMs: 1800, durMs: 480 },
 ];
 
 const TRACE_OUTLINES: readonly {
@@ -158,32 +167,28 @@ const TRACE_OUTLINES: readonly {
   durMs: number;
 }[] = [
   // Stage 1: Open Book Right & Left Covers + Mid Pages
-  { index: 3, stroke: "#143D17", strokeWidth: 0.24, delayMs: 20, durMs: 840 },
-  { index: 6, stroke: "#163418", strokeWidth: 0.24, delayMs: 20, durMs: 840 },
-  { index: 4, stroke: "#407737", strokeWidth: 0.2, delayMs: 120, durMs: 760 },
-  { index: 7, stroke: "#437939", strokeWidth: 0.2, delayMs: 120, durMs: 760 },
+  { index: 3, stroke: "#143D17", strokeWidth: 0.24, delayMs: 20, durMs: 760 },
+  { index: 6, stroke: "#163418", strokeWidth: 0.24, delayMs: 20, durMs: 760 },
+  { index: 4, stroke: "#407737", strokeWidth: 0.2, delayMs: 100, durMs: 700 },
+  { index: 7, stroke: "#437939", strokeWidth: 0.2, delayMs: 100, durMs: 700 },
   // Stage 2: Sculpted Two-Tone Serif Greek Psi (Ψ)
-  { index: 0, stroke: "#1C471E", strokeWidth: 0.26, delayMs: 500, durMs: 920 },
-  { index: 1, stroke: "#58883C", strokeWidth: 0.22, delayMs: 620, durMs: 840 },
+  { index: 0, stroke: "#1C471E", strokeWidth: 0.26, delayMs: 440, durMs: 840 },
+  { index: 1, stroke: "#58883C", strokeWidth: 0.22, delayMs: 540, durMs: 780 },
   // Stage 3: Lower-Outer Wide Diagonal Growth Arrows
-  { index: 8, stroke: "#407737", strokeWidth: 0.22, delayMs: 1120, durMs: 780 },
-  { index: 9, stroke: "#407737", strokeWidth: 0.22, delayMs: 1120, durMs: 780 },
+  { index: 8, stroke: "#407737", strokeWidth: 0.22, delayMs: 1000, durMs: 720 },
+  { index: 9, stroke: "#407737", strokeWidth: 0.22, delayMs: 1000, durMs: 720 },
   // Stage 4: Upper-Inner Two-Tone Diagonal Growth Arrows
-  { index: 13, stroke: "#5E9545", strokeWidth: 0.22, delayMs: 1520, durMs: 740 },
-  { index: 15, stroke: "#5E9545", strokeWidth: 0.22, delayMs: 1520, durMs: 740 },
+  { index: 13, stroke: "#5E9545", strokeWidth: 0.22, delayMs: 1380, durMs: 680 },
+  { index: 15, stroke: "#5E9545", strokeWidth: 0.22, delayMs: 1380, durMs: 680 },
   // Stage 5: Top Botanical Flame Crown
-  { index: 10, stroke: "#7FAA4D", strokeWidth: 0.22, delayMs: 1880, durMs: 680 },
+  { index: 10, stroke: "#7FAA4D", strokeWidth: 0.22, delayMs: 1700, durMs: 620 },
 ];
 
 /**
- * Custom Background-Free (`without bg`) Structural Build of `public/PscyeQuest Logo.svg`:
- * Draws the exact official vector Bezier outlines (`pathLength={1}`) and progressively
- * constructs all 49 official vector `<path>` elements across 5 stages:
- *   1. Open Book Covers & Layered Pages
- *   2. Sculpted Two-Tone Serif Greek Psi (Ψ)
- *   3. Lower-Outer Diagonal Growth Arrows & Leaf Accents
- *   4. Upper-Inner Two-Tone Diagonal Growth Arrows
- *   5. Top Botanical Flame Crown -> Complete Official Vector Logo
+ * Custom Structural + White-BG Build of `public/PscyeQuest Logo.svg`:
+ * Progressively constructs all 49 official vector `<path>` elements across 5 stages,
+ * and as the structure completes, the crisp white `rx="10"` rounded-square background
+ * materializes behind the emblem so it finishes as the exact full official PsychQuest logo.
  */
 export function PsychQuestStructuralBuild({
   className = "h-32 w-32 sm:h-36 sm:w-36",
@@ -192,9 +197,34 @@ export function PsychQuestStructuralBuild({
 }) {
   return (
     <div
-      className={`relative inline-flex items-center justify-center bg-transparent select-none ${className}`}
+      className={`relative inline-flex items-center justify-center select-none ${className}`}
     >
-      {/* 5 progressive structural vector fill layers */}
+      {/* Stage 6 (1960ms - 2560ms): Official White Rounded-Square Background appears behind the built structure */}
+      <svg
+        viewBox={OFFICIAL_LOGO_VIEWBOX}
+        fill="none"
+        aria-hidden="true"
+        className="pq-logo-white-bg-appear absolute inset-0 h-full w-full overflow-visible"
+      >
+        <rect
+          data-pq-logo-bg=""
+          width="40"
+          height="40"
+          rx="10"
+          fill="#FFFFFF"
+        />
+        <rect
+          x="0.5"
+          y="0.5"
+          width="39"
+          height="39"
+          rx="9.5"
+          stroke="rgba(15, 46, 18, 0.14)"
+          strokeWidth="0.9"
+        />
+      </svg>
+
+      {/* Stages 1-5: Progressive structural vector fill layers */}
       {STAGE_LAYERS.map((layer) => {
         const paths = OFFICIAL_LOGO_PATHS.filter(
           (p) => p.stage === layer.stage,
@@ -284,8 +314,8 @@ export function PsychQuestStructuralBuild({
 }
 
 /**
- * Post-Login-Only Structural Original-Logo Gate:
- * Plays ONLY right after initial login or logging back in to the web.
+ * Post-Login Structural + White-BG Logo Gate:
+ * Runs on EVERY login (explicit login pending flag, server login cookie, or fresh tab login session).
  * Strict Mode–safe (`pendingLatchRef`) so React 19 dev double-mount never drops it.
  */
 export function PostLoginLogoGate() {
@@ -297,8 +327,7 @@ export function PostLoginLogoGate() {
   const consumeStorageFlags = useCallback(() => {
     try {
       window.sessionStorage.removeItem(POST_LOGIN_SESSION_KEY);
-      window.localStorage.removeItem(SIGNED_OUT_KEY);
-      window.localStorage.setItem(INITIAL_LOGIN_SEEN_KEY, "1");
+      window.sessionStorage.setItem(SESSION_ANIMATED_KEY, "1");
       clearCookieFlag(POST_LOGIN_COOKIE);
     } catch {
       // ignore storage errors
@@ -324,16 +353,11 @@ export function PostLoginLogoGate() {
         const pendingSession =
           window.sessionStorage.getItem(POST_LOGIN_SESSION_KEY) === "pending";
         const pendingCookie = readCookieFlag(POST_LOGIN_COOKIE);
-        const reloginAfterSignout =
-          window.localStorage.getItem(SIGNED_OUT_KEY) === "1";
-        const firstInitialEntry =
-          !window.localStorage.getItem(INITIAL_LOGIN_SEEN_KEY);
+        const freshLoginSession =
+          !window.sessionStorage.getItem(SESSION_ANIMATED_KEY);
 
         pendingLatchRef.current =
-          pendingSession ||
-          pendingCookie ||
-          reloginAfterSignout ||
-          firstInitialEntry;
+          pendingSession || pendingCookie || freshLoginSession;
       } catch {
         pendingLatchRef.current = false;
       }
@@ -353,14 +377,14 @@ export function PostLoginLogoGate() {
     }, 0);
     const completeTimer = window.setTimeout(() => {
       setPhase("complete");
-    }, 2560);
+    }, 2620);
     const exitTimer = window.setTimeout(() => {
       pendingLatchRef.current = false;
       setPhase("exiting");
-    }, 3040);
+    }, 3120);
     const hideTimer = window.setTimeout(() => {
       setPhase("hidden");
-    }, 3400);
+    }, 3480);
 
     return () => {
       window.clearTimeout(startTimer);
@@ -377,22 +401,18 @@ export function PostLoginLogoGate() {
       role="status"
       aria-live="polite"
       aria-label="Signing in to PsychQuest"
-      style={{
-        background:
-          "radial-gradient(circle at 50% 42%, rgba(252, 254, 250, 0.96) 0%, rgba(241, 246, 237, 0.98) 64%, rgba(231, 240, 225, 0.99) 100%)",
-      }}
-      className={`fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-350 ease-[var(--pq-ease-out)] ${
+      className={`pq-login-gate-backdrop fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-350 ease-[var(--pq-ease-out)] ${
         phase === "exiting" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* Background-free vector structural construction of `public/PscyeQuest Logo.svg` */}
+      {/* Structural build of official vector logo + white rounded-square background reveal */}
       <PsychQuestStructuralBuild />
 
       <div className="mt-5 space-y-1">
-        <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] uppercase sm:text-lg">
+        <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] dark:text-[#ECF5E6] uppercase sm:text-lg">
           PSYCHQUEST
         </p>
-        <p className="text-xs font-medium text-[#4b6043] transition-opacity duration-300">
+        <p className="text-xs font-medium text-[#4b6043] dark:text-[#B5C99A] transition-opacity duration-300">
           {phase === "complete"
             ? "Study workspace ready"
             : "Preparing your academic workspace"}
@@ -402,10 +422,10 @@ export function PostLoginLogoGate() {
       {/* Subtle botanical structural progress indicator */}
       <div
         aria-hidden="true"
-        className="mt-4 h-1 w-40 overflow-hidden rounded-full bg-[#ddead1]"
+        className="mt-4 h-1 w-40 overflow-hidden rounded-full bg-[#ddead1] dark:bg-white/12"
       >
         <div
-          className="h-full rounded-full bg-[#245A1F] transition-all duration-[2560ms] ease-[var(--pq-ease-out)]"
+          className="h-full rounded-full bg-[#245A1F] dark:bg-[#8BD97C] transition-all duration-[2600ms] ease-[var(--pq-ease-out)]"
           style={{
             width:
               phase === "complete" || phase === "exiting" ? "100%" : "88%",
@@ -416,7 +436,7 @@ export function PostLoginLogoGate() {
       <button
         type="button"
         onClick={finishAndDismiss}
-        className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white/80 px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245A1F] cursor-pointer"
+        className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white/85 px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-white dark:border-white/15 dark:bg-white/10 dark:text-[#DCEBCA] dark:hover:bg-white/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245A1F] cursor-pointer"
       >
         Continue to workspace
       </button>

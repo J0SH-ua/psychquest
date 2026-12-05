@@ -8,7 +8,7 @@ import React, {
   useTransition,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -23,6 +23,7 @@ import {
   User,
 } from "lucide-react";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import {
   changePassword,
   changeUsername,
@@ -88,6 +89,8 @@ export function AccountClient({
   activeView?: "overview" | "progress" | "security";
 }) {
   const router = useRouter();
+  const pathname = usePathname() || "/account";
+  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const hydrated = useHydrated();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
@@ -383,18 +386,31 @@ export function AccountClient({
                 { id: "security", label: "Security", href: "/account/security" },
               ] as const
             ).map((tab) => {
-              const active = activeView === tab.id;
+              const active =
+                tab.href === "/account"
+                  ? effectivePathname === "/account"
+                  : effectivePathname === tab.href ||
+                    effectivePathname.startsWith(`${tab.href}/`);
+              const loadingThis = pendingPath === tab.href;
               return (
                 <Link
                   key={tab.id}
                   href={tab.href}
-                  className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
                     active
-                      ? "bg-[#E6F0DF] text-[#0F2E12]"
+                      ? "bg-[#E6F0DF] text-[#0F2E12] shadow-2xs"
                       : "border border-[#3F7A2E]/70 bg-[#163B19]/80 text-[#DCEBCA] hover:bg-[#245A1F]"
                   }`}
                 >
-                  {tab.label}
+                  {loadingThis && (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin"
+                      strokeWidth={2.2}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{tab.label}</span>
                 </Link>
               );
             })}

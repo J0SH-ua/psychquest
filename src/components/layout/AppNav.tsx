@@ -8,16 +8,39 @@ import {
   BookOpen,
   Layers,
   LayoutGrid,
+  Loader2,
+  Moon,
   Search,
+  Sun,
   Timer,
   Trophy,
 } from "lucide-react";
+import {
+  notifyWorking,
+  useOptimisticPathname,
+} from "@/components/ui/NavigationFeedback";
 import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 import { STUDENT_NAV_TABS } from "@/lib/nav-data";
 import type { Profile } from "@/types/db";
+import { useTheme } from "./ThemeProvider";
 import { UserMenu } from "./UserMenu";
 
-function MobileTabIcon({ name }: { name: string }) {
+function MobileTabIcon({
+  name,
+  loading,
+}: {
+  name: string;
+  loading?: boolean;
+}) {
+  if (loading) {
+    return (
+      <Loader2
+        className="h-[18px] w-[18px] animate-spin text-[#9BE086]"
+        strokeWidth={2.1}
+        aria-hidden="true"
+      />
+    );
+  }
   const iconProps = {
     className: "h-[18px] w-[18px]",
     strokeWidth: 1.9,
@@ -37,6 +60,47 @@ function MobileTabIcon({ name }: { name: string }) {
   }
 }
 
+function MainNavThemeToggle() {
+  const { dark, toggleDark } = useTheme();
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const nextDark = !dark;
+        toggleDark();
+        notifyWorking(
+          nextDark ? "Switched to dark mode" : "Switched to light mode",
+          260,
+        );
+      }}
+      aria-pressed={dark}
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:h-10 sm:px-3 cursor-pointer ${
+        dark
+          ? "border-[#8BD97C]/35 bg-[#1B431E] text-[#E9F7E1] hover:bg-[#235427]"
+          : "border-white/12 bg-white/[0.06] text-[#DCEBCA] hover:bg-white/12 hover:text-white"
+      }`}
+    >
+      {dark ? (
+        <Sun
+          className="h-4 w-4 shrink-0 text-[#B4F0A7]"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
+      ) : (
+        <Moon
+          className="h-4 w-4 shrink-0 text-[#CFE1B9]"
+          strokeWidth={1.9}
+          aria-hidden="true"
+        />
+      )}
+      <span className="hidden lg:inline">{dark ? "Light" : "Dark"}</span>
+    </button>
+  );
+}
+
 function AppNavInner({
   pathname,
   profile,
@@ -48,6 +112,7 @@ function AppNavInner({
   dueFlashcardsCount?: number;
   isPreviewMode?: boolean;
 }) {
+  const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const [hiddenOnPath, setHiddenOnPath] = useState<string | null>(null);
   const mobileNavShown = hiddenOnPath !== pathname;
 
@@ -88,13 +153,13 @@ function AppNavInner({
 
   return (
     <>
-      {/* Mobile-First Top App Bar (Deep Moss #0F2E12 with low-contrast dark border; full un-ellipsed brand text on mobile) */}
+      {/* Mobile-First Top App Bar */}
       <header
         data-pq-header=""
         className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
         <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2 px-3.5 py-1.5 sm:px-6 md:h-16 md:py-0 lg:px-8">
-          {/* Brand Identity: Official PsychQuest Logo + PSYCHQUEST + College of Arts & Sciences (full text shown on mobile) */}
+          {/* Brand Identity: Official PsychQuest Logo (with white rounded-square bg) + PSYCHQUEST */}
           <Link
             href={profile ? "/" : "/login"}
             className="group flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:flex-initial sm:gap-2.5"
@@ -110,29 +175,46 @@ function AppNavInner({
             </span>
           </Link>
 
-          {/* Desktop/Tablet Center Primary Tabs (md+): ONLY the 5 main student tabs */}
+          {/* Desktop/Tablet Center Primary Tabs (md+): Dynamic active highlight + loading spinner */}
           {profile && (
             <nav
               aria-label="Primary"
-              className="hidden h-16 items-center gap-5 md:flex lg:gap-7"
+              className="hidden h-16 items-center gap-4 md:flex lg:gap-6"
             >
               {STUDENT_NAV_TABS.map((tab) => {
-                const active = tab.activeMatch(pathname);
+                const active = tab.activeMatch(effectivePathname);
+                const isLoadingTab =
+                  pendingPath !== null &&
+                  pendingPath !== pathname &&
+                  tab.activeMatch(pendingPath);
                 return (
                   <Link
                     key={tab.href}
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex h-full items-center px-1 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] ${
+                    className={`relative flex h-full items-center gap-1.5 px-2 text-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] ${
                       active
                         ? "font-semibold text-white"
                         : "font-medium text-[#CFE1B9]/75 hover:text-white"
                     }`}
                   >
-                    <span>{tab.name}</span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors duration-200 ${
+                        active ? "bg-white/10" : ""
+                      }`}
+                    >
+                      <span>{tab.name}</span>
+                      {isLoadingTab && (
+                        <Loader2
+                          className="h-3.5 w-3.5 animate-spin text-[#9BE086]"
+                          strokeWidth={2.2}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
                     <span
                       aria-hidden="true"
-                      className={`absolute bottom-2.5 left-0 right-0 h-[2px] rounded-full bg-[#A9C78B] transition-all duration-200 ${
+                      className={`absolute bottom-2 left-2 right-2 h-[2.5px] rounded-full bg-[#A9C78B] transition-all duration-200 ${
                         active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
                       }`}
                     />
@@ -142,19 +224,34 @@ function AppNavInner({
             </nav>
           )}
 
-          {/* Right Touch Controls */}
+          {/* Right Touch Controls (including Global Light / Dark Mode Toggle!) */}
           {profile ? (
-            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <MainNavThemeToggle />
+
               <Link
                 href="/search"
                 aria-label="Search modules and key terms"
+                aria-current={effectivePathname === "/search" ? "page" : undefined}
                 className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:h-10 sm:w-10 ${
-                  pathname === "/search"
-                    ? "bg-[#163B19] text-white"
+                  effectivePathname === "/search"
+                    ? "bg-[#245A1F] text-white ring-1 ring-[#A9C78B]/50"
                     : "text-[#CFE1B9] hover:bg-white/8 hover:text-white"
                 }`}
               >
-                <Search className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+                {pendingPath === "/search" && pathname !== "/search" ? (
+                  <Loader2
+                    className="h-[18px] w-[18px] animate-spin text-[#9BE086]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Search
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
 
               <Link
@@ -164,9 +261,31 @@ function AppNavInner({
                     ? `${dueFlashcardsCount} due flashcards`
                     : "Flashcards"
                 }
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl text-[#CFE1B9] transition-colors duration-150 active:scale-95 hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:h-10 sm:w-10"
+                aria-current={
+                  effectivePathname === "/practice/flashcards"
+                    ? "page"
+                    : undefined
+                }
+                className={`relative flex h-9 w-9 items-center justify-center rounded-xl transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:h-10 sm:w-10 ${
+                  effectivePathname === "/practice/flashcards"
+                    ? "bg-[#245A1F] text-white ring-1 ring-[#A9C78B]/50"
+                    : "text-[#CFE1B9] hover:bg-white/8 hover:text-white"
+                }`}
               >
-                <Bell className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+                {pendingPath === "/practice/flashcards" &&
+                pathname !== "/practice/flashcards" ? (
+                  <Loader2
+                    className="h-[18px] w-[18px] animate-spin text-[#9BE086]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Bell
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
+                )}
                 {dueFlashcardsCount > 0 && (
                   <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6E9A47] px-1 text-[9px] font-bold text-[#0F2E12] ring-2 ring-[#0F2E12] sm:right-1 sm:top-1">
                     {dueFlashcardsCount > 99 ? "99+" : dueFlashcardsCount}
@@ -179,31 +298,49 @@ function AppNavInner({
           ) : (
             /* Guest Auth Header Actions (/login, /signup, /forgot-password, /reset-password) */
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+              <MainNavThemeToggle />
+
               <Link
                 href="/login"
-                className={`inline-flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-                  pathname === "/login"
-                    ? "bg-[#1B461B] text-white"
+                aria-current={effectivePathname === "/login" ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                  effectivePathname === "/login"
+                    ? "bg-[#245A1F] text-white ring-1 ring-[#A9C78B]/40"
                     : "text-[#DCEBCA] hover:bg-white/8 hover:text-white"
                 }`}
               >
-                Sign In
+                <span>Sign In</span>
+                {pendingPath === "/login" && pathname !== "/login" && (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
               <Link
                 href="/signup"
-                className={`inline-flex min-h-9 items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-                  pathname === "/signup"
+                aria-current={effectivePathname === "/signup" ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                  effectivePathname === "/signup"
                     ? "bg-[#6E9A47] text-[#0F2E12]"
                     : "border border-white/15 bg-[#163B19] text-[#DCEBCA] hover:bg-[#245A1F] hover:text-white"
                 }`}
               >
-                Register
+                <span>Register</span>
+                {pendingPath === "/signup" && pathname !== "/signup" && (
+                  <Loader2
+                    className="h-3.5 w-3.5 animate-spin"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
             </div>
           )}
         </div>
 
-        {/* Preview-mode 1-tap screen switcher (shown ONLY when Supabase env is unconfigured in local/sandbox preview) */}
+        {/* Preview-mode 1-tap screen switcher */}
         {isPreviewMode && (
           <div className="w-full max-w-full border-t border-white/10 bg-[#143517] px-3.5 py-1.5 text-[11px] text-[#CFE1B9] sm:px-4">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
@@ -240,7 +377,7 @@ function AppNavInner({
         </div>
       </header>
 
-      {/* Mobile-First Fixed Bottom Thumb-Zone Bar (ONLY the 5 main student tabs, md:hidden; full tab names with zero ellipsis) */}
+      {/* Mobile-First Fixed Bottom Thumb-Zone Bar */}
       {profile && (
         <nav
           aria-label="Mobile primary navigation"
@@ -250,7 +387,11 @@ function AppNavInner({
         >
           <ul className="grid w-full grid-cols-5 px-1 py-1">
             {STUDENT_NAV_TABS.map((tab, index) => {
-              const active = tab.activeMatch(pathname);
+              const active = tab.activeMatch(effectivePathname);
+              const isLoadingTab =
+                pendingPath !== null &&
+                pendingPath !== pathname &&
+                tab.activeMatch(pendingPath);
               return (
                 <li
                   key={tab.href}
@@ -272,10 +413,12 @@ function AppNavInner({
                   >
                     <span
                       className={`flex h-7 w-10 max-w-full items-center justify-center rounded-full transition-colors duration-200 ${
-                        active ? "bg-[#1B461B] text-[#DCEBCA]" : "text-current"
+                        active
+                          ? "bg-[#245A1F] text-white ring-1 ring-[#A9C78B]/45"
+                          : "text-current"
                       }`}
                     >
-                      <MobileTabIcon name={tab.name} />
+                      <MobileTabIcon name={tab.name} loading={isLoadingTab} />
                     </span>
                     <span className="whitespace-nowrap leading-none">
                       {tab.name}

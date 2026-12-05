@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
@@ -20,6 +21,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
 import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
@@ -42,6 +44,12 @@ export function UserMenu({
   profile: Profile;
   isPreviewMode?: boolean;
 }) {
+  const pathname = usePathname() || "/";
+  const { effectivePathname } = useOptimisticPathname(pathname);
+  const isInsideAccountOrAdmin =
+    effectivePathname.startsWith("/account") ||
+    effectivePathname.startsWith("/admin");
+
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -193,31 +201,41 @@ export function UserMenu({
 
               {/* Account Navigation Links */}
               <div className="mt-2.5 space-y-1">
-                {STUDENT_ACCOUNT_LINKS.map((link, idx) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={closeMenu}
-                    style={{
-                      transitionDelay: visible ? `${35 + idx * 30}ms` : "0ms",
-                    }}
-                    className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] transition-all duration-220 ease-[var(--pq-ease-out)] active:bg-[#ddead1] hover:bg-[#F4F7F1] ${
-                      visible
-                        ? "translate-y-0 opacity-100"
-                        : "translate-y-2 opacity-0"
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <AccountLinkIcon href={link.href} />
-                      <span>{link.name}</span>
-                    </span>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-[#728359]"
-                      strokeWidth={1.9}
-                      aria-hidden="true"
-                    />
-                  </Link>
-                ))}
+                {STUDENT_ACCOUNT_LINKS.map((link, idx) => {
+                  const linkActive = effectivePathname === link.href;
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      aria-current={linkActive ? "page" : undefined}
+                      onClick={closeMenu}
+                      style={{
+                        transitionDelay: visible ? `${35 + idx * 30}ms` : "0ms",
+                      }}
+                      className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] ${
+                        visible
+                          ? "translate-y-0 opacity-100"
+                          : "translate-y-2 opacity-0"
+                      } ${
+                        linkActive
+                          ? "bg-[#245A1F] font-semibold text-white"
+                          : "font-medium text-[#0F2E12] active:bg-[#ddead1] hover:bg-[#F4F7F1]"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <AccountLinkIcon href={link.href} />
+                        <span>{link.name}</span>
+                      </span>
+                      <ChevronRight
+                        className={`h-4 w-4 shrink-0 ${
+                          linkActive ? "text-[#DCEBCA]" : "text-[#728359]"
+                        }`}
+                        strokeWidth={1.9}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                })}
 
                 {/* Strictly rendered ONLY for verified admins */}
                 {isAdmin && (
@@ -291,7 +309,11 @@ export function UserMenu({
         aria-expanded={visible}
         aria-haspopup="menu"
         aria-label={`Account menu for ${profile.display_name}`}
-        className="flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-[#163B19] px-2 py-1 text-left text-white transition-all duration-200 ease-[var(--pq-ease-out)] active:scale-95 hover:bg-[#1B461B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:min-h-10 sm:gap-2 sm:px-2.5 cursor-pointer"
+        className={`flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-left text-white transition-all duration-200 ease-[var(--pq-ease-out)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:min-h-10 sm:gap-2 sm:px-2.5 cursor-pointer ${
+          isInsideAccountOrAdmin
+            ? "border-[#A9C78B]/60 bg-[#245A1F] shadow-2xs"
+            : "border-white/12 bg-[#163B19] hover:bg-[#1B461B]"
+        }`}
       >
         <CircleUser
           className="h-[18px] w-[18px] shrink-0 text-[#DCEBCA]"
@@ -356,35 +378,45 @@ export function UserMenu({
               className="pointer-events-none absolute inset-x-0 top-0 rounded-xl bg-[#EEF3E9] transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
             />
 
-            {STUDENT_ACCOUNT_LINKS.map((link, idx) => (
-              <Link
-                key={link.href}
-                ref={(el) => {
-                  itemRefs.current[idx] = el;
-                }}
-                href={link.href}
-                onMouseEnter={() => setHoverIdx(idx)}
-                onClick={closeMenu}
-                style={{
-                  transitionDelay: visible ? `${20 + idx * 24}ms` : "0ms",
-                }}
-                className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-[#0F2E12] transition-all duration-200 ${
-                  visible
-                    ? "translate-y-0 opacity-100"
-                    : "translate-y-1 opacity-0"
-                }`}
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <AccountLinkIcon href={link.href} />
-                  <span>{link.name}</span>
-                </span>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-[#728359]"
-                  strokeWidth={1.9}
-                  aria-hidden="true"
-                />
-              </Link>
-            ))}
+            {STUDENT_ACCOUNT_LINKS.map((link, idx) => {
+              const linkActive = effectivePathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  href={link.href}
+                  aria-current={linkActive ? "page" : undefined}
+                  onMouseEnter={() => setHoverIdx(idx)}
+                  onClick={closeMenu}
+                  style={{
+                    transitionDelay: visible ? `${20 + idx * 24}ms` : "0ms",
+                  }}
+                  className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 ${
+                    visible
+                      ? "translate-y-0 opacity-100"
+                      : "translate-y-1 opacity-0"
+                  } ${
+                    linkActive
+                      ? "bg-[#245A1F] font-semibold text-white"
+                      : "font-medium text-[#0F2E12]"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <AccountLinkIcon href={link.href} />
+                    <span>{link.name}</span>
+                  </span>
+                  <ChevronRight
+                    className={`h-4 w-4 shrink-0 ${
+                      linkActive ? "text-[#DCEBCA]" : "text-[#728359]"
+                    }`}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
+                </Link>
+              );
+            })}
 
             {isAdmin && (
               <Link
