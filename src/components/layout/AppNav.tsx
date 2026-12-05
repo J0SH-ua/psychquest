@@ -189,12 +189,12 @@ function AppNavInner({
                     aria-current={active ? "page" : undefined}
                     className={`group relative inline-flex min-h-9 items-center justify-center rounded-xl outline-none focus:outline-none focus-visible:outline-none ${
                       active
-                        ? "after:absolute after:inset-x-3.5 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
+                        ? "after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
                         : ""
                     }`}
                   >
                     <span
-                      className={`inline-flex min-h-9 items-center justify-center rounded-xl border px-3.5 py-1.5 text-center text-sm transition-colors duration-200 ${
+                      className={`inline-flex min-h-9 items-center justify-center rounded-xl border px-2.5 py-1.5 text-center text-sm transition-colors duration-200 ${
                         active
                           ? "border-white/25 bg-white/[0.06] font-semibold text-white"
                           : "border-transparent font-medium text-[#CFE1B9]/85 group-hover:border-white/20 group-hover:bg-white/[0.05] group-hover:text-white"

@@ -361,7 +361,7 @@ export function AccountClient({
   return (
     <div className="w-full max-w-full overflow-x-clip">
       {/* ACCOUNT MANAGEMENT HERO (My Account.png + Pattern 6 Parallax) */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"

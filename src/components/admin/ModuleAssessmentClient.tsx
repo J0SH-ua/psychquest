@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   BarChart3,
   Check,
   Eye,
@@ -177,16 +176,8 @@ export function ModuleAssessmentClient({
   return (
     <div className="space-y-5">
       {/* MODULE EDITOR TOP BAR */}
-      <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
-        <Link
-          href="/admin/modules"
-          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>Back to admin workspace</span>
-        </Link>
-
-        <h1 className="mt-3 text-2xl font-bold leading-tight text-white sm:text-3xl">
+      <section data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+        <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {data.moduleTitle}
         </h1>
         <p className="mt-1 text-xs text-[#CFE1B9] sm:text-sm">
@@ -637,16 +628,8 @@ export function ModuleReportClient({
 }) {
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
-        <Link
-          href="/admin/modules"
-          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#CFE1B9] hover:text-[#DCEBCA] sm:text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>Back to admin workspace</span>
-        </Link>
-
-        <h1 className="mt-3 text-2xl font-bold leading-tight text-white sm:text-3xl">
+      <section data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+        <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {moduleTitle}
         </h1>
         <p className="mt-1 text-xs text-[#CFE1B9] sm:text-sm">

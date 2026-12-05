@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   Loader2,
@@ -16,6 +14,7 @@ import {
 import { createModule } from "@/actions/modules";
 import { ModuleUploadWizard } from "@/components/admin/ModuleUploadWizard";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
+import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 
 export function NewModuleClient({
   isPreviewMode,
@@ -29,27 +28,11 @@ export function NewModuleClient({
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [mode, setMode] = useState<"upload" | "blank">(initialMode);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const { isFullscreen, isFallbackFullscreen, toggleFullscreen } =
+    useFullscreenSurface(rootRef);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-
-  React.useEffect(() => {
-    const update = () => setIsFullscreen(document.fullscreenElement === rootRef.current);
-    document.addEventListener("fullscreenchange", update);
-    return () => document.removeEventListener("fullscreenchange", update);
-  }, []);
-
-  async function toggleFullscreen() {
-    const root = rootRef.current;
-    if (!root) return;
-    try {
-      if (document.fullscreenElement === root) await document.exitFullscreen();
-      else await root.requestFullscreen();
-    } catch {
-      setError("Fullscreen is not available in this browser.");
-    }
-  }
 
   function handleCreateBlank(event: React.FormEvent) {
     event.preventDefault();
@@ -73,16 +56,11 @@ export function NewModuleClient({
   }
 
   return (
-    <div ref={rootRef} className="pq-editor-fullscreen-root space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/admin/modules"
-          className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#245A1F] hover:underline sm:text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>Back to admin workspace</span>
-        </Link>
-
+    <div
+      ref={rootRef}
+      className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
+    >
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

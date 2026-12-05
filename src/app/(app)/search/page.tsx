@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { SearchPageClient } from "@/components/study/SearchPageClient";
 import { SearchPageAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadSearchPageData } from "@/lib/data/study";
@@ -21,7 +21,7 @@ async function SearchPageBody({
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-14">
       {/* HERO BANNER - Pattern 6: Parallax */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"
@@ -58,13 +58,6 @@ async function SearchPageBody({
             </p>
           </div>
 
-          <Link
-            href="/study"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>Back to Library</span>
-          </Link>
         </div>
       </section>
 

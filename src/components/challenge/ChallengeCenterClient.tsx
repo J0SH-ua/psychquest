@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Award,
   Clock,
@@ -209,7 +208,7 @@ export function ChallengeCenterClient({
   return (
     <div className="w-full max-w-full overflow-x-clip">
       {/* CHALLENGE CENTER HERO */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -220,18 +219,6 @@ export function ChallengeCenterClient({
           }}
         />
         <div className="relative mx-auto max-w-7xl" data-sr="up">
-          {leaderboardOnly && (
-            <div className="mb-3">
-              <Link
-                href="/challenge"
-                className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-white sm:text-sm"
-              >
-                <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                <span>Back to Challenge Center</span>
-              </Link>
-            </div>
-          )}
-
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9] sm:text-xs">
             Challenge Center
           </p>

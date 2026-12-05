@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsychQuestLogo";
 
 export default function AppTemplate({
   children,
@@ -15,10 +16,31 @@ export default function AppTemplate({
     const route = routeRef.current;
     if (!route) return;
 
-    // Replay the entrance on cached revisits; this never depends on a loading boundary.
-    route.style.animation = "none";
-    void route.offsetHeight;
-    route.style.removeProperty("animation");
+    const replayEntrance = () => {
+      route.style.animation = "none";
+      route.style.removeProperty("opacity");
+      route.style.removeProperty("transform");
+      void route.offsetHeight;
+      route.style.removeProperty("animation");
+    };
+
+    if (document.documentElement.dataset.pqLogoGate === "1") {
+      // Keep the route hidden through the logo's exit, then reveal on its finish event.
+      route.style.animation = "none";
+      route.style.opacity = "0";
+      route.style.transform = "translate3d(0, 0.75rem, 0)";
+      window.addEventListener(POST_LOGIN_LOGO_GATE_FINISHED_EVENT, replayEntrance, {
+        once: true,
+      });
+      return () =>
+        window.removeEventListener(
+          POST_LOGIN_LOGO_GATE_FINISHED_EVENT,
+          replayEntrance,
+        );
+    }
+
+    // Replay on cached revisits and let the page wait behind the login intro.
+    replayEntrance();
   }, [pathname]);
 
   return (
