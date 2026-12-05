@@ -1,43 +1,44 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { QuizPlayHost } from "@/components/quiz/QuizPlayer";
+import { loadQuizPlayData } from "@/lib/data/practice";
 
-async function ChallengePlayContent({
+export const metadata: Metadata = {
+  title: "Timed Challenge",
+};
+
+async function ChallengeAttemptContent({
   params,
 }: {
   params: Promise<{ attemptId: string }>;
 }) {
   const { attemptId } = await params;
+  const data = await loadQuizPlayData(attemptId, "challenge");
+
+  if (data.serverPlay?.attempt.status === "finished") {
+    redirect(`/challenge/${attemptId}/results`);
+  }
+
   return (
-    <InDevelopment
-      sectionLabel="Challenge Center"
-      pageTitle="Timed Challenge Play"
-      routeBadge={`/challenge/${attemptId}`}
-      subRoutes={[
-        { label: "Active Challenges", href: "/challenge" },
-        { label: "Leaderboard", href: "/challenge/leaderboard" },
-        { label: "Challenge Play", href: `/challenge/${attemptId}`, active: true },
-        { label: "Challenge Results", href: `/challenge/${attemptId}/results` },
-      ]}
+    <QuizPlayHost
+      attemptId={data.attemptId}
+      expectedMode="challenge"
+      serverPlay={data.serverPlay}
+      isPreviewMode={data.isPreviewMode}
+      previewTerms={data.previewTerms}
     />
   );
 }
 
-export default function ChallengePlayPage({
+export default function ChallengeAttemptPage({
   params,
 }: {
   params: Promise<{ attemptId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <InDevelopment
-          sectionLabel="Challenge Center"
-          pageTitle="Timed Challenge Play"
-          routeBadge="/challenge/[attemptId]"
-        />
-      }
-    >
-      <ChallengePlayContent params={params} />
+    <Suspense fallback={<div className="min-h-[70dvh] bg-[#0B220E]" />}>
+      <ChallengeAttemptContent params={params} />
     </Suspense>
   );
 }

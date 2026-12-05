@@ -1,0 +1,80 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Plus } from "lucide-react";
+
+const TABS = [
+  { label: "Modules", href: "/admin/modules" },
+  { label: "Categories & tags", href: "/admin/labels" },
+  { label: "Challenges", href: "/admin/challenges" },
+  { label: "Accounts", href: "/admin/users" },
+  { label: "Trash", href: "/admin/trash" },
+  { label: "Settings", href: "/admin/settings" },
+  { label: "Audit", href: "/admin/audit" },
+];
+
+export function AdminWorkspaceTabs({
+  showNewModuleButton = true,
+}: {
+  showNewModuleButton?: boolean;
+}) {
+  const pathname = usePathname() || "/admin";
+
+  return (
+    <div className="mb-5 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#245A1F]">
+            Admin Workspace
+          </p>
+          <h1 className="mt-1 text-xl font-bold text-[#0F2E12] sm:text-2xl">
+            Content management
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-[#606F49] sm:text-sm">
+            Create and maintain the modules powering every study activity.
+          </p>
+        </div>
+
+        {showNewModuleButton && (
+          <Link
+            href="/admin/modules/new"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+            <span>New module</span>
+          </Link>
+        )}
+      </div>
+
+      {/* Underline Tab Strip (Admin Workspace.png) */}
+      <nav
+        aria-label="Workspace tabs"
+        className="pq-scroll-x pq-snap-x mt-5 flex items-center gap-5 border-b border-[#E5EDE0]"
+      >
+        {TABS.map((tab) => {
+          const isModulesRoot =
+            tab.href === "/admin/modules" && pathname === "/admin";
+          const active =
+            isModulesRoot ||
+            pathname === tab.href ||
+            pathname.startsWith(`${tab.href}/`);
+          return (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className={`pq-snap-item min-h-10 shrink-0 border-b-2 pb-2.5 pt-1 text-xs font-semibold transition-colors sm:text-sm ${
+                active
+                  ? "border-[#245A1F] text-[#0F2E12]"
+                  : "border-transparent text-[#606F49] hover:text-[#0F2E12]"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

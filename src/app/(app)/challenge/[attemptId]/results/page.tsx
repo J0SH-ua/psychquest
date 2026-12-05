@@ -1,5 +1,11 @@
 import { Suspense } from "react";
-import { InDevelopment } from "@/components/layout/InDevelopment";
+import type { Metadata } from "next";
+import { QuizResultsHost } from "@/components/quiz/ResultsView";
+import { loadQuizResultsData } from "@/lib/data/practice";
+
+export const metadata: Metadata = {
+  title: "Challenge Results",
+};
 
 async function ChallengeResultsContent({
   params,
@@ -7,17 +13,15 @@ async function ChallengeResultsContent({
   params: Promise<{ attemptId: string }>;
 }) {
   const { attemptId } = await params;
+  const data = await loadQuizResultsData(attemptId, "challenge");
+
   return (
-    <InDevelopment
-      sectionLabel="Challenge Center"
-      pageTitle="Challenge Results"
-      routeBadge={`/challenge/${attemptId}/results`}
-      subRoutes={[
-        { label: "Active Challenges", href: "/challenge" },
-        { label: "Leaderboard", href: "/challenge/leaderboard" },
-        { label: "Challenge Play", href: `/challenge/${attemptId}` },
-        { label: "Challenge Results", href: `/challenge/${attemptId}/results`, active: true },
-      ]}
+    <QuizResultsHost
+      attemptId={data.attemptId}
+      expectedMode="challenge"
+      serverResults={data.serverResults}
+      isPreviewMode={data.isPreviewMode}
+      previewTerms={data.previewTerms}
     />
   );
 }
@@ -28,15 +32,7 @@ export default function ChallengeResultsPage({
   params: Promise<{ attemptId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <InDevelopment
-          sectionLabel="Challenge Center"
-          pageTitle="Challenge Results"
-          routeBadge="/challenge/[attemptId]/results"
-        />
-      }
-    >
+    <Suspense fallback={<div className="min-h-[70dvh] bg-[#0B220E]" />}>
       <ChallengeResultsContent params={params} />
     </Suspense>
   );

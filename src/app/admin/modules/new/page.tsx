@@ -1,14 +1,21 @@
-import { AdminInDevelopment } from "@/components/admin/AdminInDevelopment";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { NewModuleClient } from "@/components/admin/NewModuleClient";
+import { requireAdminViewer } from "@/lib/data/dashboard";
+
+export const metadata: Metadata = {
+  title: "New Module",
+};
+
+async function NewModuleContent() {
+  const viewer = await requireAdminViewer();
+  return <NewModuleClient isPreviewMode={viewer.isPreviewMode} />;
+}
 
 export default function AdminNewModulePage() {
   return (
-    <AdminInDevelopment
-      pageTitle="New Module"
-      routeBadge="/admin/modules/new"
-      subRoutes={[
-        { label: "All Modules", href: "/admin/modules" },
-        { label: "New Module", href: "/admin/modules/new", active: true },
-      ]}
-    />
+    <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}>
+      <NewModuleContent />
+    </Suspense>
   );
 }

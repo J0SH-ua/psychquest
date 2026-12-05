@@ -12,7 +12,7 @@ async function StudyReaderContent({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ s?: string }>;
+  searchParams: Promise<{ s?: string; view?: string }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const { module, isPreviewMode } = await loadReaderModuleData(slug);
@@ -21,6 +21,7 @@ async function StudyReaderContent({
     <ModuleReaderClient
       module={module}
       initialSectionId={query.s}
+      initialViewMode={query.view === "cards" ? "cards" : "full"}
       isPreviewMode={isPreviewMode}
     />
   );
@@ -47,7 +48,7 @@ export default function StudyReaderPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ s?: string }>;
+  searchParams: Promise<{ s?: string; view?: string }>;
 }) {
   return (
     <Suspense fallback={<StudyReaderSkeleton />}>

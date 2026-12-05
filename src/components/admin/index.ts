@@ -1,2 +1,15 @@
-// Admin tables & forms — scheduled for future milestone (Dashboard-only scope).
-export {};
+export { AdminWorkspaceTabs } from "./AdminWorkspaceTabs";
+export { AdminModulesClient } from "./AdminModulesClient";
+export { NewModuleClient } from "./NewModuleClient";
+export {
+  ModuleAssessmentClient,
+  ModuleReportClient,
+} from "./ModuleAssessmentClient";
+export {
+  AdminLabelsClient,
+  AdminChallengesClient,
+  AdminUsersClient,
+  AdminTrashClient,
+  AdminSettingsClient,
+  AdminAuditClient,
+} from "./AdminManagementClients";

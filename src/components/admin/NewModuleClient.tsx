@@ -1,0 +1,145 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  FileUp,
+  Loader2,
+} from "lucide-react";
+import { createModule } from "@/actions/modules";
+import { DocxImport } from "@/components/editor/DocxImport";
+
+export function NewModuleClient({ isPreviewMode }: { isPreviewMode: boolean }) {
+  const router = useRouter();
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function handleCreateBlank(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setError(null);
+
+    startTransition(async () => {
+      if (isPreviewMode) {
+        router.push("/admin/modules/theories-of-personality/edit");
+        return;
+      }
+
+      const res = await createModule({ title: title.trim() });
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      router.push(`/admin/modules/${res.data.id}/edit`);
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link
+          href="/admin/modules"
+          className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#245A1F] hover:underline sm:text-sm"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          <span>Back to admin workspace</span>
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* PATH 1: CREATE BLANK DRAFT */}
+        <section
+          data-sr="up"
+          className="rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF3E9] text-[#245A1F]">
+              <BookOpen className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            </span>
+            <div>
+              <h1 className="text-lg font-bold text-[#0F2E12]">
+                Start from scratch
+              </h1>
+              <p className="text-xs text-[#606F49]">
+                Create a structured module with sections and bolded key terms.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleCreateBlank} className="mt-5 space-y-4">
+            <div>
+              <label
+                htmlFor="new-mod-title"
+                className="block text-xs font-semibold text-[#4b6043] sm:text-sm"
+              >
+                Module title *
+              </label>
+              <input
+                id="new-mod-title"
+                type="text"
+                required
+                maxLength={160}
+                placeholder="e.g. Theories of Personality"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
+              />
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={pending || !title.trim()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[#3F7A2E] disabled:opacity-45 cursor-pointer"
+            >
+              {pending && (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+              )}
+              <span>Create draft &amp; open editor</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </form>
+        </section>
+
+        {/* PATH 2: IMPORT WORD (.DOCX) */}
+        <section
+          data-sr="up"
+          className="rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF3E9] text-[#245A1F]">
+              <FileUp className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-[#0F2E12]">
+                Import from Word (.docx)
+              </h2>
+              <p className="text-xs text-[#606F49]">
+                Heading 1s split into sections and bold terms extract automatically.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <DocxImport isPreviewMode={isPreviewMode} />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
