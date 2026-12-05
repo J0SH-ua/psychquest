@@ -167,7 +167,7 @@ async function importPdf(file: File): Promise<DocumentImportResult> {
     projectionHtml: null,
     stats: statsFor(doc),
     warnings: [
-      "Web format imports selectable text only; original page layout and images remain in the retained source PDF.",
+      "The study view includes selectable PDF text only; use the retained PDF to check page layout and images.",
     ],
   };
 }
@@ -259,7 +259,7 @@ async function importPptx(file: File): Promise<DocumentImportResult> {
     projectionHtml: originalFormat.srcDoc ?? null,
     stats: statsFor(doc),
     warnings: [
-      "Web format extracts slide text only; slide layouts, images, charts, and animations remain in the retained source PowerPoint.",
+      "The study view keeps slide text only; check layouts, charts, images, and animations in the retained PowerPoint.",
     ],
   };
 }

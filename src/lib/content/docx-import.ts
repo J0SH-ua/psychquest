@@ -5,6 +5,7 @@ import { moduleExtensions } from "@/components/editor/extensions";
 import { compressAndUpload } from "@/lib/images/compress";
 import { createClient } from "@/lib/supabase/client";
 import { extractBoldTerms } from "./extract-terms";
+import { formatMammothWarning } from "./import-warnings";
 import { sanitizeDoc, type BlockNode, type DocNode } from "./schema";
 import { splitSections } from "./split-sections";
 
@@ -60,6 +61,7 @@ export async function importDocx(file: File): Promise<DocxImportResult> {
   const warnings: string[] = [];
   let images = 0;
   let missingAlt = 0;
+  let failedImages = 0;
   const uploadedImagePaths: string[] = [];
 
   try {
@@ -86,7 +88,7 @@ export async function importDocx(file: File): Promise<DocxImportResult> {
             } as unknown as { src: string };
           } catch {
             // Keep figures in the retained source view even if image upload fails.
-            warnings.push("Some images could not be added to web format; they remain in the original document view.");
+            failedImages++;
             const alt = (image as unknown as { altText?: string }).altText?.trim();
             return {
               src: `data:${image.contentType};base64,${base64}`,
@@ -97,9 +99,18 @@ export async function importDocx(file: File): Promise<DocxImportResult> {
       },
     );
 
-    for (const m of result.messages) warnings.push(m.message);
-    if (/<table/i.test(result.value)) warnings.push("Tables were flattened to plain paragraphs.");
-    if (missingAlt) warnings.push(`${missingAlt} image(s) have no alt text; please describe them before publishing.`);
+    for (const m of result.messages) warnings.push(formatMammothWarning(m.message));
+    if (/<table/i.test(result.value)) {
+      warnings.push("Tables appear as reading-order text in the study view; check column relationships before publishing.");
+    }
+    if (missingAlt) {
+      warnings.push(`Add a description for ${missingAlt} imported image${missingAlt === 1 ? "" : "s"} before publishing.`);
+    }
+    if (failedImages) {
+      const imageNoun = failedImages === 1 ? "image" : "images";
+      const pronoun = failedImages === 1 ? "it" : "them";
+      warnings.push(`${failedImages} source ${imageNoun} could not be added to the study view; review ${pronoun} in the original document.`);
+    }
 
     // Keep a clean copy of the raw Mammoth HTML (including data-URL figures & tables) for Original Format projection,
     // while stripping un-uploaded data URLs before TipTap schema validation when required.

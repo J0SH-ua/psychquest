@@ -2173,3 +2173,90 @@ html.dark :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.
     min-height: 100vh;
   }
 }
+
+/* Account menus use responsive `sm:` surfaces, so style the component directly
+   rather than relying on class selectors that only match unprefixed utilities. */
+html.dark .pq-user-menu-surface {
+  border-color: rgba(169, 199, 139, 0.24) !important;
+  background-color: #132516 !important;
+  color: #eaf4e2 !important;
+}
+
+html.dark .pq-user-menu-summary {
+  background-color: #1b3320 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]) {
+  color: #eaf4e2 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]) svg {
+  color: #a9c499 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]):hover {
+  background-color: #1b3320 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]):active {
+  background-color: #234129 !important;
+}
+
+html.dark .pq-user-menu-option:not([aria-current="page"]):focus-visible,
+html.dark .pq-user-menu-appearance-option:focus-visible,
+html.dark .pq-user-menu-close:focus-visible,
+html.dark .pq-user-menu-signout:focus-visible {
+  outline: 2px solid #87ab69 !important;
+  outline-offset: 2px;
+}
+
+html.dark .pq-user-menu-appearance-surface {
+  background-color: #102013 !important;
+}
+
+html.dark .pq-user-menu-appearance-option:not(.pq-nav-active-pill) {
+  color: #eaf4e2 !important;
+}
+
+html.dark .pq-user-menu-appearance-option:not(.pq-nav-active-pill):hover {
+  background-color: #234129 !important;
+}
+
+html.dark .pq-user-menu-close {
+  border-color: rgba(169, 199, 139, 0.3) !important;
+  background-color: #132516 !important;
+  color: #cfe2c0 !important;
+}
+
+html.dark .pq-user-menu-close:hover {
+  background-color: #234129 !important;
+}
+
+html.dark .pq-user-menu-signout {
+  border-color: rgba(248, 113, 113, 0.38) !important;
+  background-color: rgba(127, 29, 29, 0.34) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .pq-user-menu-signout:hover,
+html.dark .pq-user-menu-signout:active {
+  border-color: rgba(248, 113, 113, 0.56) !important;
+  background-color: rgba(127, 29, 29, 0.52) !important;
+}
+
+@media (min-width: 40rem) {
+  html.dark .pq-user-menu-signout {
+    border-color: transparent !important;
+    background-color: transparent !important;
+  }
+
+  html.dark .pq-user-menu-signout:hover {
+    border-color: rgba(248, 113, 113, 0.32) !important;
+    background-color: rgba(127, 29, 29, 0.34) !important;
+  }
+}
+
+html.dark .pq-user-menu-admin-badge {
+  background-color: #245a1f !important;
+  color: #ffffff !important;
+}
