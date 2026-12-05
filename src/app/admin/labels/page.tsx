@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AdminLabelsClient } from "@/components/admin/AdminManagementClients";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminLabelsData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ async function LabelsContent() {
 
 export default function AdminLabelsPage() {
   return (
-    <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-white" />}>
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
       <LabelsContent />
     </Suspense>
   );

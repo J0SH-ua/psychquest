@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ModuleEditor } from "@/components/editor/ModuleEditor";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import type { DocNode } from "@/lib/content/schema";
 import { loadAdminEditorData } from "@/lib/data/admin-loader";
 
@@ -39,7 +40,7 @@ export default function AdminEditModulePage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" />}>
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={3} />}>
       <EditModuleContent params={params} />
     </Suspense>
   );

@@ -259,11 +259,14 @@ export function AdminModulesClient({
         </span>
       </div>
 
-      {/* SEARCH & GLIDING STATUS FILTER BAR */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      {/* PATTERN 1 (STICKY) + PATTERN 2 (SNAP) SEARCH & GLIDING STATUS FILTER BAR */}
+      <div
+        data-sr="up"
+        className="pq-sticky-search flex flex-col gap-2.5 rounded-2xl border border-[#ddead1] bg-white/95 p-3 shadow-news backdrop-blur-md sm:flex-row sm:items-center sm:justify-between"
+      >
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#245A1F]"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -271,8 +274,8 @@ export function AdminModulesClient({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter modules by title or subject..."
-            className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white py-2 pl-10 pr-3.5 text-xs text-[#0F2E12] placeholder:text-[#728359] focus:border-[#245A1F] focus:outline-none sm:text-sm"
+            placeholder="Search modules by title or subject..."
+            className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] py-2 pl-10 pr-3.5 text-xs text-[#0F2E12] placeholder:text-[#728359] focus:border-[#245A1F] focus:bg-white focus:outline-none sm:text-sm"
           />
         </div>
 
@@ -340,7 +343,7 @@ export function AdminModulesClient({
                 <article
                   key={mod.id}
                   data-sr-item
-                  className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6"
+                  className="pq-search-snap-target rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">

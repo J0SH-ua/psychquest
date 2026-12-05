@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ModuleReportClient } from "@/components/admin/ModuleAssessmentClient";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminReportData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
@@ -29,7 +30,7 @@ export default function AdminModuleReportPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}>
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
       <ReportContent params={params} />
     </Suspense>
   );

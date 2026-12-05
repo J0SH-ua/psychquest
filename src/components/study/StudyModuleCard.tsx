@@ -30,7 +30,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
   return (
     <article
       data-sr-item=""
-      className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#87ab69]"
+      className="pq-search-snap-target group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#87ab69]"
     >
       <div>
         {/* Top Botanical Visual Banner with Pattern 5: Zoom on Scroll inside overflow-hidden */}

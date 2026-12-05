@@ -2,18 +2,15 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
   ChevronRight,
   Clock,
   HelpCircle,
   Layers,
-  Library,
-  List,
   Search,
-  Timer,
   Trophy,
 } from "lucide-react";
 import { LeaderboardTable } from "@/components/leaderboard/LeaderboardTable";
+import { DashboardDirectoryNav } from "@/components/module/DashboardDirectoryNav";
 import {
   HeroCrestMedallion,
   MobileStudyZoomBanner,
@@ -25,8 +22,8 @@ import {
 } from "@/components/module/DashboardScrollScenes";
 import { ModuleCard } from "@/components/module/ModuleCard";
 import { ProgressRing } from "@/components/module/ProgressRing";
+import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { Badge } from "@/components/ui/Badge";
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
 import { loadDashboardData } from "@/lib/data/dashboard";
 
 function formatQuestionType(qt: string) {
@@ -39,26 +36,6 @@ function formatQuestionType(qt: string) {
       return "True / False";
     default:
       return qt;
-  }
-}
-
-function DirectoryIcon({ num }: { num: string }) {
-  const iconProps = {
-    className: "h-4 w-4 shrink-0 text-[#3F7A2E]",
-    strokeWidth: 1.9,
-    "aria-hidden": true as const,
-  };
-  switch (num) {
-    case "01":
-      return <BookOpen {...iconProps} />;
-    case "02":
-      return <Layers {...iconProps} />;
-    case "03":
-      return <Timer {...iconProps} />;
-    case "04":
-      return <Trophy {...iconProps} />;
-    default:
-      return <Library {...iconProps} />;
   }
 }
 
@@ -347,83 +324,37 @@ async function DashboardContent() {
 
           {/* TWO-COLUMN WORKSPACE (4.webp Sticky Left Directory + Right Choreographed Sections) */}
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-            {/* LEFT COLUMN (Desktop lg+): Sticky "In this dashboard" Card with full-container active signifier (zero left bolder border) */}
+            {/* LEFT COLUMN (Desktop lg+): Sticky "In this dashboard" Card with Profile-menu gliding & delayed hover */}
             <aside
               data-sr="left"
               className="hidden min-w-0 space-y-5 lg:sticky lg:top-22 lg:col-span-4 lg:block"
             >
-              <div className="overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card">
-                <div className="flex items-center gap-2.5 bg-[#0F2E12] px-5 py-4 text-white">
-                  <List className="h-4 w-4 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />
-                  <span className="text-sm font-semibold">
-                    In this dashboard
-                  </span>
-                </div>
-
-                <ul className="space-y-1 p-2">
-                  {directoryItems.map((item, idx) => (
-                    <li key={item.num}>
-                      <a
-                        href={item.href}
-                        data-sr-spy-link={item.id}
-                        data-active={idx === 0 ? "true" : "false"}
-                        className="flex items-center justify-between gap-2.5 rounded-xl border border-transparent px-3.5 py-2.5 text-sm text-[#4b6043] transition-colors duration-200 hover:bg-[#F8FAF6] hover:text-[#0F2E12] data-[active=true]:border-[#c7ddb5] data-[active=true]:bg-[#EEF3E9] data-[active=true]:font-semibold data-[active=true]:text-[#0F2E12]"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <span className="text-xs font-bold text-[#3F7A2E]">
-                            {item.num}
-                          </span>
-                          <DirectoryIcon num={item.num} />
-                          <span>{item.title}</span>
-                        </span>
-                        <span className="text-[11px] font-medium text-[#606F49]">
-                          {item.meta}
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-5 py-4">
-                  <div className="flex items-center justify-between text-xs font-medium text-[#606F49]">
-                    <span className="font-semibold text-[#0F2E12]">Your progress</span>
-                    <Link
-                      href="/account/progress"
-                      className="font-semibold text-[#245A1F] hover:underline"
-                    >
-                      View history
-                    </Link>
-                  </div>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ddead1]">
-                    <div
-                      className="h-full rounded-full bg-[#3F7A2E] transition-all duration-500"
-                      style={{ width: `${overallProgress}%` }}
-                    />
-                  </div>
-                  <p className="mt-1.5 text-right text-[11px] font-medium text-[#606F49]">
-                    {overallProgress}% complete
-                  </p>
-                </div>
-              </div>
+              <DashboardDirectoryNav
+                items={directoryItems}
+                overallProgress={overallProgress}
+              />
             </aside>
 
-            {/* RIGHT COLUMN: Search + Scroll-Snap Jump Rail + Sticky-Handoff Sections 01-05 */}
+            {/* RIGHT COLUMN: Sticky + Scroll-Snap Search + Jump Rail + Sections 01-05 */}
             <div className="min-w-0 w-full max-w-full space-y-8 lg:col-span-8">
-              {/* Find a topic or term Search Bar */}
-              <div data-sr="up" className="min-w-0">
+              {/* Pattern 1 (Sticky Positioning) + Pattern 2 (Scroll Snap) Quick Search & Section Rail */}
+              <div
+                data-sr="up"
+                className="pq-sticky-search min-w-0 rounded-2xl border border-[#ddead1] bg-white/95 p-3 shadow-news backdrop-blur-md sm:p-3.5"
+              >
                 <label
                   htmlFor="dashboard-search"
-                  className="block text-xs font-semibold text-[#4b6043] sm:text-sm sm:text-[#0F2E12]"
+                  className="sr-only"
                 >
                   Find a topic or term
                 </label>
                 <form
                   action="/search"
                   method="get"
-                  className="mt-1.5 flex h-12 w-full max-w-full items-center gap-2 rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] pl-3.5 pr-1.5 transition-all duration-150 focus-within:border-[#3F7A2E] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#A9C78B]/50 md:h-11"
+                  className="flex h-11 w-full max-w-full items-center gap-2 rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] pl-3.5 pr-1.5 transition-all duration-150 focus-within:border-[#3F7A2E] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#A9C78B]/50"
                 >
                   <Search
-                    className="h-4 w-4 shrink-0 text-[#606F49]"
+                    className="h-4 w-4 shrink-0 text-[#245A1F]"
                     strokeWidth={2}
                     aria-hidden="true"
                   />
@@ -432,26 +363,25 @@ async function DashboardContent() {
                     name="q"
                     type="search"
                     enterKeyHint="search"
-                    placeholder="Search modules or key terms..."
+                    placeholder="Search modules, sections, or key terms..."
                     className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#728359] focus:outline-none md:text-sm"
                   />
                   <button
                     type="submit"
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-colors active:scale-95 hover:bg-[#3F7A2E] md:h-8 cursor-pointer"
+                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-colors active:scale-95 hover:bg-[#3F7A2E] cursor-pointer"
                   >
                     Search
                   </button>
                 </form>
-              </div>
 
-              {/* Pattern 2: Scroll Snap + Pattern 4: Scroll-Spy Jump Rail (< lg) */}
-              <nav
-                aria-label="Dashboard sections"
-                className="pq-scroll-x pq-snap-x flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#EEF3E9] bg-[#F8FAF6] px-2.5 pb-2.5 pt-2 lg:hidden"
-              >
-                {directoryItems.map((item, idx) => (
-                  <a
-                    key={item.num}
+                {/* Pattern 2: Scroll Snap + Pattern 4: Scroll-Spy Jump Rail (< lg) */}
+                <nav
+                  aria-label="Dashboard sections"
+                  className="pq-scroll-x pq-snap-x mt-2.5 flex w-full max-w-full min-w-0 items-center gap-1.5 pb-0.5 lg:hidden"
+                >
+                  {directoryItems.map((item, idx) => (
+                    <a
+                      key={item.num}
                     href={item.href}
                     data-sr-spy-link={item.id}
                     data-active={idx === 0 ? "true" : "false"}
@@ -461,7 +391,8 @@ async function DashboardContent() {
                     <span>{item.shortTitle}</span>
                   </a>
                 ))}
-              </nav>
+                </nav>
+              </div>
 
               {/* SECTION 01: Continue Reading - Pattern 1: Sticky Positioning ("Headers pin, then hand off") */}
               <section
@@ -778,21 +709,9 @@ async function DashboardContent() {
   );
 }
 
-function DashboardSkeleton() {
-  return (
-    <div className="w-full max-w-full overflow-x-clip sm:pb-14">
-      <PsychQuestLogoLoader
-        fullScreen
-        label="Loading Dashboard"
-        sublabel="Fetching your reading progress and weekly rank"
-      />
-    </div>
-  );
-}
-
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<DashboardSkeleton />}>
+    <Suspense fallback={<DashboardPageSkeleton />}>
       <DashboardContent />
     </Suspense>
   );

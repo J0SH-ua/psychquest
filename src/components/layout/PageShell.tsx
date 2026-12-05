@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { initScrollReveal } from "@/lib/scroll-reveal";
 
 export function PageShell({
@@ -10,12 +11,13 @@ export function PageShell({
   children: React.ReactNode;
   className?: string;
 }) {
+  const pathname = usePathname();
   const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const cleanup = initScrollReveal(mainRef.current);
     return () => cleanup();
-  }, []);
+  }, [pathname]);
 
   return (
     <main

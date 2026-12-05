@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AdminChallengesClient } from "@/components/admin/AdminManagementClients";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminChallengesData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ async function ChallengesAdminContent() {
 
 export default function AdminChallengesPage() {
   return (
-    <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-white" />}>
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
       <ChallengesAdminContent />
     </Suspense>
   );

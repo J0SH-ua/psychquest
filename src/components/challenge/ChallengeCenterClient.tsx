@@ -247,12 +247,12 @@ export function ChallengeCenterClient({
               : "grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6"
           }
         >
-          {/* TIMED CHALLENGE LAUNCHER CARD (Challenge Center.png middle card) */}
+          {/* TIMED CHALLENGE LAUNCHER CARD (Pattern 3 Left Reveal + Pattern 5 Zoom Spotlight) */}
           {!leaderboardOnly && (
             <section
-              data-sr="up"
+              data-sr="left"
               aria-labelledby="timed-challenge-heading"
-              className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:sticky lg:top-22 lg:col-span-5"
+              className="pq-section-snap min-w-0 overflow-hidden rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:sticky lg:top-22 lg:col-span-5"
             >
               <div className="flex items-center gap-2.5">
                 <Clock
@@ -387,53 +387,55 @@ export function ChallengeCenterClient({
 
           {/* LEADERBOARD CARD (Challenge Center.png bottom card) */}
           <section
-            data-sr="up"
+            data-sr="right"
             aria-labelledby="leaderboard-card-heading"
-            className={`min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 ${
+            className={`pq-section-snap min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 ${
               leaderboardOnly ? "" : "lg:col-span-7"
             }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Trophy
-                  className="h-5 w-5 shrink-0 text-[#245A1F]"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-                <h2
-                  id="leaderboard-card-heading"
-                  className="text-lg font-bold text-[#0F2E12] sm:text-xl"
-                >
-                  Leaderboard
-                </h2>
+            <div className="pq-sticky-handoff bg-white/95 pb-3 pt-0.5 backdrop-blur-md">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Trophy
+                    className="h-5 w-5 shrink-0 text-[#245A1F]"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <h2
+                    id="leaderboard-card-heading"
+                    className="text-lg font-bold text-[#0F2E12] sm:text-xl"
+                  >
+                    Leaderboard
+                  </h2>
+                </div>
+
+                {!leaderboardOnly && (
+                  <Link
+                    href="/challenge/leaderboard"
+                    className="text-xs font-semibold text-[#245A1F] hover:underline"
+                  >
+                    Full board
+                  </Link>
+                )}
               </div>
 
-              {!leaderboardOnly && (
-                <Link
-                  href="/challenge/leaderboard"
-                  className="text-xs font-semibold text-[#245A1F] hover:underline"
-                >
-                  Full board
-                </Link>
-              )}
-            </div>
-
-            {/* Gliding Tabs: Overall | Selected module | This week */}
-            <div className="mt-4">
-              <GlidingTabs
-                ariaLabel="Leaderboard view"
-                size="sm"
-                variant="moss"
-                items={
-                  [
-                    { id: "overall", label: "Overall" },
-                    { id: "selected", label: "Selected module" },
-                    { id: "weekly", label: "This week" },
-                  ] as const
-                }
-                value={activeTab}
-                onChange={setActiveTab}
-              />
+              {/* Gliding Tabs: Overall | Selected module | This week */}
+              <div className="mt-3.5">
+                <GlidingTabs
+                  ariaLabel="Leaderboard view"
+                  size="sm"
+                  variant="moss"
+                  items={
+                    [
+                      { id: "overall", label: "Overall" },
+                      { id: "selected", label: "Selected module" },
+                      { id: "weekly", label: "This week" },
+                    ] as const
+                  }
+                  value={activeTab}
+                  onChange={setActiveTab}
+                />
+              </div>
             </div>
 
             {leaderboardOnly && data.challenges.length > 0 && activeTab === "selected" && (

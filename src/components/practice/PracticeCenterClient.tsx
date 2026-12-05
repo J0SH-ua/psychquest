@@ -466,11 +466,11 @@ export function PracticeCenterClient({
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* CARD 1: BUILD A PRACTICE QUIZ (Practice Centerpng.png top card) */}
+          {/* CARD 1: BUILD A PRACTICE QUIZ (Pattern 3 Left Reveal + Pattern 2 Section Snap) */}
           <section
-            data-sr="up"
+            data-sr="left"
             aria-labelledby="build-quiz-heading"
-            className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:col-span-7"
+            className="pq-section-snap min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:col-span-7"
           >
             <div className="flex items-center gap-2.5">
               <Layers
@@ -728,12 +728,18 @@ export function PracticeCenterClient({
               </div>
             </section>
 
-            {/* CARD 3: YOUR WEAK SPOTS (Practice Centerpng.png bottom card) */}
+            {/* CARD 3: YOUR WEAK SPOTS (Pattern 5 Zoom-on-Scroll + Pattern 3 Scale Reveal) */}
             <section
-              data-sr="up"
+              data-sr="scale"
               aria-labelledby="weak-spots-heading"
-              className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7"
+              className="pq-section-snap overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card"
             >
+              <div
+                data-sr-zoom=""
+                data-sr-zoom-min="0.97"
+                data-sr-zoom-max="1.015"
+                className="p-5 sm:p-7"
+              >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <Target
@@ -795,6 +801,7 @@ export function PracticeCenterClient({
                 >
                   <span>Practice weak spots</span>
                 </button>
+              </div>
               </div>
             </section>
           </div>

@@ -6,6 +6,7 @@ import {
   StudyLibraryClient,
   type StudyFilterState,
 } from "@/components/study/StudyLibraryClient";
+import { StudyLibraryPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadStudyLibraryData } from "@/lib/data/study";
 import { DIFFICULTIES, EXAM_PERIODS, type DifficultyLevel, type ExamPeriod } from "@/types/db";
 
@@ -71,7 +72,10 @@ async function StudyLibraryBody({
           }}
         />
 
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4">
+        <div
+          data-sr="up"
+          className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4"
+        >
           <div className="min-w-0 max-w-2xl">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A9C78B] sm:text-xs">
               <span>Study Center</span>
@@ -112,29 +116,13 @@ async function StudyLibraryBody({
   );
 }
 
-function StudyLibrarySkeleton() {
-  return (
-    <div className="w-full max-w-full overflow-x-clip sm:pb-14">
-      <div className="h-36 bg-[#0F2E12] sm:h-48" />
-      <div className="-mt-5 rounded-t-[26px] border-t border-[#ddead1] bg-white p-4 sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:rounded-3xl sm:border sm:p-8">
-        <div className="h-44 animate-pulse rounded-2xl bg-[#EEF3E9]" />
-        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-72 animate-pulse rounded-3xl bg-[#EEF3E9]" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function StudyPage({
   searchParams,
 }: {
   searchParams: Promise<RawStudySearchParams>;
 }) {
   return (
-    <Suspense fallback={<StudyLibrarySkeleton />}>
+    <Suspense fallback={<StudyLibraryPageSkeleton />}>
       <StudyLibraryBody searchParams={searchParams} />
     </Suspense>
   );

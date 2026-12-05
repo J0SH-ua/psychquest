@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ModuleReaderClient } from "@/components/study/ModuleReaderClient";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminModulePreviewData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
@@ -37,7 +38,7 @@ export default function AdminModulePreviewPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" />}>
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
       <AdminPreviewContent params={params} searchParams={searchParams} />
     </Suspense>
   );
