@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ModuleReaderClient } from "@/components/study/ModuleReaderClient";
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { ModuleReaderAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadReaderModuleData } from "@/lib/data/study";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ async function StudyReaderContent({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ s?: string; view?: string }>;
+  searchParams: Promise<{ s?: string; view?: string; format?: string }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const { module, peerModules, requestedSlug, isPreviewMode } =
@@ -26,6 +26,7 @@ async function StudyReaderContent({
       requestedSlug={requestedSlug}
       initialSectionId={query.s}
       initialViewMode={query.view === "cards" ? "cards" : "full"}
+      initialFormatMode={query.format === "original" ? "original" : "web"}
       isPreviewMode={isPreviewMode}
     />
   );
@@ -36,18 +37,10 @@ export default function StudyReaderPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ s?: string; view?: string }>;
+  searchParams: Promise<{ s?: string; view?: string; format?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <PsychQuestLogoLoader
-          fullScreen
-          label="Opening module"
-          sublabel="Loading sections and key-term definitions"
-        />
-      }
-    >
+    <Suspense fallback={<ModuleReaderAnimatedSkeleton />}>
       <StudyReaderContent params={params} searchParams={searchParams} />
     </Suspense>
   );

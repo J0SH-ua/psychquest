@@ -24,7 +24,7 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigin} ${supabaseWs}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  "frame-src 'self' blob: data:",
   ...(isDev ? [] : ["frame-ancestors 'none'"]),
   "object-src 'none'",
   "base-uri 'self'",

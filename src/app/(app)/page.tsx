@@ -337,10 +337,10 @@ async function DashboardContent() {
 
             {/* RIGHT COLUMN: Sticky + Scroll-Snap Search + Jump Rail + Sections 01-05 */}
             <div className="min-w-0 w-full max-w-full space-y-8 lg:col-span-8">
-              {/* Pattern 1 (Sticky Positioning) + Pattern 2 (Scroll Snap) Quick Search & Section Rail */}
+              {/* Quick Search & Section Jump Rail (kept non-sticky on Dashboard so section handoff headers & mobile scrollytelling never collide) */}
               <div
                 data-sr="up"
-                className="pq-sticky-search min-w-0 rounded-2xl border border-[#ddead1] bg-white/95 p-3 shadow-news backdrop-blur-md sm:p-3.5"
+                className="min-w-0 rounded-2xl border border-[#ddead1] bg-white p-3 shadow-news sm:p-3.5"
               >
                 <label
                   htmlFor="dashboard-search"

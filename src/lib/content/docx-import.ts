@@ -13,6 +13,8 @@ export type DocxImportResult = {
   moduleId: string;
   title: string;
   doc: DocNode;
+  /** Raw Word HTML from Mammoth (preserving tables, original spacing & inline images) for Original Format iframe projection */
+  originalHtml: string;
   stats: { sections: number; images: number; terms: number };
   warnings: string[];
 };
@@ -79,8 +81,12 @@ export async function importDocx(file: File): Promise<DocxImportResult> {
             height: String(uploaded.height),
           } as unknown as { src: string };
         } catch {
-          warnings.push("An image could not be imported and was skipped.");
-          return { src: "" };
+          // Preserve inline data URL for Original Format preview & local preview mode
+          const alt = (image as unknown as { altText?: string }).altText?.trim();
+          return {
+            src: `data:${image.contentType};base64,${base64}`,
+            alt: alt || "Imported document figure",
+          } as unknown as { src: string };
         }
       }),
     },
@@ -90,9 +96,11 @@ export async function importDocx(file: File): Promise<DocxImportResult> {
   if (/<table/i.test(result.value)) warnings.push("Tables were flattened to plain paragraphs.");
   if (missingAlt) warnings.push(`${missingAlt} image(s) have no alt text; please describe them before publishing.`);
 
-  // drop images that failed to upload
-  const html = result.value.replace(/<img[^>]*src=""[^>]*>/g, "");
-  const json = stripUnsupported(generateJSON(html, moduleExtensions()));
+  // Keep a clean copy of the raw Mammoth HTML (including data-URL figures & tables) for Original Format projection,
+  // while stripping un-uploaded data URLs before TipTap schema validation when required.
+  const originalHtml = result.value.replace(/<img[^>]*src=""[^>]*>/g, "");
+  const tiptapHtml = originalHtml.replace(/<img[^>]*src="data:[^"]*"[^>]*>/g, "");
+  const json = stripUnsupported(generateJSON(tiptapHtml, moduleExtensions()));
   const doc = promoteHeadings(sanitizeDoc(json, { profile: "module", moduleId }));
 
   const sections = splitSections(doc);
@@ -101,6 +109,7 @@ export async function importDocx(file: File): Promise<DocxImportResult> {
     moduleId,
     title: file.name.replace(/\.docx$/i, "").slice(0, 160) || "Untitled module",
     doc,
+    originalHtml,
     stats: { sections: sections.length, images, terms: terms.length },
     warnings: Array.from(new Set(warnings)),
   };

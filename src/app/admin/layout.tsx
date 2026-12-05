@@ -6,7 +6,10 @@ import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
 import {
-  PsychQuestLogoLoader,
+  AdminWorkspaceSkeleton,
+} from "@/components/ui/AnimatedSkeleton";
+import {
+  PostLoginLogoGate,
   PsychQuestLogoMark,
 } from "@/components/ui/PsychQuestLogo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
@@ -15,6 +18,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
   const viewer = await requireAdminViewer();
   return (
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
+      <PostLoginLogoGate />
       <AppNav
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}
@@ -73,11 +77,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <Suspense
       fallback={
-        <PsychQuestLogoLoader
-          fullScreen
-          label="Loading Admin Console"
-          sublabel="Preparing curriculum & assessment workspace"
-        />
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <AdminWorkspaceSkeleton rows={4} />
+        </div>
       }
     >
       <AdminChrome>{children}</AdminChrome>

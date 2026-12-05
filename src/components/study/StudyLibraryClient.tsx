@@ -224,22 +224,22 @@ export function StudyLibraryClient({
 
   return (
     <div className="space-y-5 sm:space-y-7">
-      {/* PATTERN 1 (STICKY) + PATTERN 2 (SCROLL SNAP) SEARCH & EXAM QUICK BAR */}
+      {/* STICKY STUDY SEARCH + CATEGORIES, SUBJECTS, TAGS, LEVELS & EXAM BAR */}
       <div
         data-sr="up"
-        className={`pq-sticky-search rounded-2xl border p-3 backdrop-blur-md sm:rounded-3xl sm:p-4 ${
+        className={`pq-sticky-search rounded-2xl border p-3 backdrop-blur-md transition-all duration-220 sm:rounded-3xl sm:p-4 ${
           searchPinned
             ? "border-[#95bb72] bg-white/95 shadow-adjusted"
             : "border-[#ddead1] bg-[#F8FAF6]/95 shadow-news"
         }`}
       >
-        {/* Search Input */}
+        {/* Row 1: Search Input */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             applyFilters({ q: searchText });
           }}
-          className="relative flex h-12 w-full items-center gap-2 rounded-xl border border-[#ddead1] bg-white px-3.5 transition-all duration-150 focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/50 sm:h-11"
+          className="relative flex h-11 w-full items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3.5 transition-all duration-150 hover:border-[#97A97C] focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/50"
         >
           <Search
             className="h-4 w-4 shrink-0 text-[#245A1F]"
@@ -255,7 +255,7 @@ export function StudyLibraryClient({
             enterKeyHint="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search titles or module text..."
+            placeholder="Search titles, topics, or module text..."
             className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#728359] focus:outline-none sm:text-sm"
           />
           {isPending && (
@@ -280,12 +280,63 @@ export function StudyLibraryClient({
           )}
         </form>
 
-        {/* Scroll-Snap Exam Period Pills + Gliding Sort Switcher */}
+        {/* Row 2: Sticky Categories, Subjects, Tags, and Levels Selectors */}
+        <div
+          aria-label="Taxonomy filters"
+          className="mt-2.5 grid grid-cols-2 gap-2 lg:grid-cols-4"
+        >
+          <AnimatedSelect
+            id="study-filter-category"
+            size="sm"
+            ariaLabel="Filter by category"
+            value={initialFilters.category}
+            onChange={(category) => applyFilters({ category, subject: "" })}
+            options={[
+              { value: "", label: "All categories" },
+              ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
+            ]}
+          />
+
+          <AnimatedSelect
+            id="study-filter-subject"
+            size="sm"
+            ariaLabel="Filter by subject"
+            value={initialFilters.subject}
+            onChange={(subject) => applyFilters({ subject })}
+            options={[
+              { value: "", label: "All subjects" },
+              ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+          />
+
+          <AnimatedSelect
+            id="study-filter-tag"
+            size="sm"
+            ariaLabel="Filter by tag"
+            value={initialFilters.tag}
+            onChange={(tag) => applyFilters({ tag })}
+            options={[
+              { value: "", label: "All tags" },
+              ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
+            ]}
+          />
+
+          <AnimatedSelect
+            id="study-filter-level"
+            size="sm"
+            ariaLabel="Filter by difficulty level"
+            value={initialFilters.difficulty}
+            onChange={(difficulty) => applyFilters({ difficulty })}
+            options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
+          />
+        </div>
+
+        {/* Row 3: Scroll-Snap Exam Period Pills + Reset + Gliding Sort Switcher */}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label="Exam period filter"
-            className="pq-scroll-x pq-snap-x flex max-w-full min-w-0 items-center gap-1.5 pb-1 sm:pb-0"
+            className="pq-scroll-x pq-snap-x flex max-w-full min-w-0 items-center gap-1.5 pb-0.5 sm:pb-0"
           >
             {EXAM_OPTIONS.map((ep) => {
               const active = initialFilters.exam === ep.value;
@@ -297,7 +348,7 @@ export function StudyLibraryClient({
                   className={`pq-snap-item inline-flex min-h-8 shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                     active
                       ? "bg-[#245A1F] text-white shadow-2xs"
-                      : "border border-[#ddead1] bg-white text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
+                      : "border border-[#ddead1] bg-white text-[#4b6043] hover:border-[#95bb72] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
                   }`}
                 >
                   {ep.label}
@@ -306,62 +357,32 @@ export function StudyLibraryClient({
             })}
           </div>
 
-          <GlidingTabs
-            ariaLabel="Sort modules"
-            size="sm"
-            variant="moss"
-            items={SORT_TABS}
-            value={initialFilters.sort}
-            onChange={(sort) => applyFilters({ sort })}
-          />
+          <div className="flex items-center gap-2">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#245A1F] transition-all active:scale-[0.97] hover:bg-[#EEF3E9] cursor-pointer"
+              >
+                <RotateCcw
+                  className="h-3 w-3"
+                  strokeWidth={2.1}
+                  aria-hidden="true"
+                />
+                <span>Reset</span>
+              </button>
+            )}
+
+            <GlidingTabs
+              ariaLabel="Sort modules"
+              size="sm"
+              variant="moss"
+              items={SORT_TABS}
+              value={initialFilters.sort}
+              onChange={(sort) => applyFilters({ sort })}
+            />
+          </div>
         </div>
-      </div>
-
-      {/* 4 Animated Taxonomy Dropdowns (GlideSelect + StaggeredMenu) */}
-      <div
-        data-sr="up"
-        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <AnimatedSelect
-          id="study-filter-category"
-          ariaLabel="Filter by category"
-          value={initialFilters.category}
-          onChange={(category) => applyFilters({ category, subject: "" })}
-          options={[
-            { value: "", label: "All categories" },
-            ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
-          ]}
-        />
-
-        <AnimatedSelect
-          id="study-filter-subject"
-          ariaLabel="Filter by subject"
-          value={initialFilters.subject}
-          onChange={(subject) => applyFilters({ subject })}
-          options={[
-            { value: "", label: "All subjects" },
-            ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
-          ]}
-        />
-
-        <AnimatedSelect
-          id="study-filter-tag"
-          ariaLabel="Filter by tag"
-          value={initialFilters.tag}
-          onChange={(tag) => applyFilters({ tag })}
-          options={[
-            { value: "", label: "All tags" },
-            ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
-          ]}
-        />
-
-        <AnimatedSelect
-          id="study-filter-level"
-          ariaLabel="Filter by difficulty level"
-          value={initialFilters.difficulty}
-          onChange={(difficulty) => applyFilters({ difficulty })}
-          options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
-        />
       </div>
 
       {/* DEEP SECTION & KEY-TERM MATCHES (Snap-aligned beneath sticky search) */}
@@ -433,7 +454,7 @@ export function StudyLibraryClient({
 
       {/* MODULE LIBRARY RESULTS SECTION */}
       <section aria-label="Module library results" className="space-y-4">
-        <div className="pq-sticky-handoff flex flex-wrap items-end justify-between gap-3 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#EEF3E9] pb-2.5 pt-1">
           <div>
             <BlurText
               as="h2"

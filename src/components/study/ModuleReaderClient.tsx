@@ -15,14 +15,25 @@ import {
   ArrowLeft,
   ArrowRight,
   BookMarked,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Download,
+  FileText,
+  Globe,
   Layers,
   LayoutGrid,
+  Link2,
   List,
+  Maximize2,
+  Minimize2,
+  Moon,
+  Sun,
   Tag,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
 import { RichText } from "@/components/module/RichText";
@@ -33,6 +44,12 @@ import {
   CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
+import {
+  applyOriginalProjectionViewOptions,
+  buildFallbackOriginalFormatFromDoc,
+  getUploadedOriginalFormatRecord,
+  type UploadedOriginalFormat,
+} from "@/lib/content/original-format";
 import type { DocNode } from "@/lib/content/schema";
 import type {
   EnrichedReaderModule,
@@ -75,6 +92,7 @@ export function ModuleReaderClient({
   requestedSlug,
   initialSectionId,
   initialViewMode = "full",
+  initialFormatMode = "web",
   isPreviewMode,
   adminPreviewBackHref,
 }: {
@@ -83,6 +101,7 @@ export function ModuleReaderClient({
   requestedSlug?: string;
   initialSectionId?: string;
   initialViewMode?: "full" | "cards";
+  initialFormatMode?: "web" | "original";
   isPreviewMode: boolean;
   adminPreviewBackHref?: string;
 }) {
@@ -95,13 +114,19 @@ export function ModuleReaderClient({
     [hydrated, isPreviewMode],
   );
 
-  const effectiveModule = useMemo<EnrichedReaderModule>(() => {
-    if (!isPreviewMode || !hydrated) return serverModule;
+  const matchedUploadedEntry = useMemo(() => {
+    if (!hydrated) return null;
     const slugToCheck = requestedSlug ?? serverModule.slug;
-    const uploaded = customUploadedList.find(
-      (u) => u.slug === slugToCheck || u.id === serverModule.id,
+    return (
+      customUploadedList.find(
+        (u) => u.slug === slugToCheck || u.id === serverModule.id,
+      ) ?? null
     );
-    if (!uploaded) return serverModule;
+  }, [customUploadedList, hydrated, requestedSlug, serverModule.id, serverModule.slug]);
+
+  const effectiveModule = useMemo<EnrichedReaderModule>(() => {
+    if (!isPreviewMode || !hydrated || !matchedUploadedEntry) return serverModule;
+    const uploaded = matchedUploadedEntry;
 
     return {
       id: uploaded.id,
@@ -138,7 +163,37 @@ export function ModuleReaderClient({
       progress: { percent: 0, last_section_id: null },
       keyTerms: uploaded.terms,
     };
-  }, [customUploadedList, hydrated, isPreviewMode, requestedSlug, serverModule]);
+  }, [hydrated, isPreviewMode, matchedUploadedEntry, serverModule]);
+
+  // Resolve Original Uploaded Document Format (from uploaded entry, localStorage registry, or doc fallback)
+  const uploadedOriginalFormat = useMemo<UploadedOriginalFormat | null>(() => {
+    if (!hydrated) return null;
+    if (matchedUploadedEntry?.originalFormat) {
+      return matchedUploadedEntry.originalFormat;
+    }
+    const stored =
+      getUploadedOriginalFormatRecord(effectiveModule.id) ??
+      getUploadedOriginalFormatRecord(effectiveModule.slug) ??
+      getUploadedOriginalFormatRecord(requestedSlug);
+    if (stored) return stored;
+
+    if (matchedUploadedEntry) {
+      return buildFallbackOriginalFormatFromDoc({
+        title: matchedUploadedEntry.title,
+        fileName: `${matchedUploadedEntry.slug}.docx`,
+        doc: matchedUploadedEntry.doc,
+      });
+    }
+    return null;
+  }, [
+    effectiveModule.id,
+    effectiveModule.slug,
+    hydrated,
+    matchedUploadedEntry,
+    requestedSlug,
+  ]);
+
+  const isUploadedModule = Boolean(uploadedOriginalFormat);
 
   const effectivePeerModules = useMemo<ReaderPeerModule[]>(() => {
     if (!isPreviewMode || !hydrated || customUploadedList.length === 0) {
@@ -170,6 +225,13 @@ export function ModuleReaderClient({
   }, [effectiveModule.progress?.last_section_id, initialSectionId, sections]);
 
   const [viewMode, setViewMode] = useState<"full" | "cards">(initialViewMode);
+  const [formatMode, setFormatMode] = useState<"web" | "original">(
+    initialFormatMode,
+  );
+  const [originalZoom, setOriginalZoom] = useState<number>(100);
+  const [originalPaperSheet, setOriginalPaperSheet] = useState<boolean>(true);
+  const [darkReader, setDarkReader] = useState<boolean>(false);
+  const [microNotice, setMicroNotice] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(initialIndex);
   const [swapDirection, setSwapDirection] = useState<"forward" | "backward">(
     "forward",
@@ -364,8 +426,89 @@ export function ModuleReaderClient({
     [],
   );
 
+  const formatTabs = useMemo(
+    () => [
+      {
+        id: "web" as const,
+        label: "Web format",
+        icon: <Globe className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
+      },
+      {
+        id: "original" as const,
+        label: "Original format",
+        icon: (
+          <FileText className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        ),
+      },
+    ],
+    [],
+  );
+
+  const triggerMicroNotice = useCallback((msg: string) => {
+    setMicroNotice(msg);
+    window.setTimeout(() => {
+      setMicroNotice((prev) => (prev === msg ? null : prev));
+    }, 2200);
+  }, []);
+
+  const handleCopySectionLink = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (activeSectionId) url.searchParams.set("s", activeSectionId);
+    navigator.clipboard?.writeText(url.toString()).catch(() => {});
+    triggerMicroNotice("Section link copied");
+  }, [activeSectionId, triggerMicroNotice]);
+
+  const handleDownloadOriginal = useCallback(() => {
+    if (!uploadedOriginalFormat || typeof document === "undefined") return;
+    if (uploadedOriginalFormat.pdfDataUrl) {
+      const a = document.createElement("a");
+      a.href = uploadedOriginalFormat.pdfDataUrl;
+      a.download = uploadedOriginalFormat.fileName || `${effectiveModule.slug}.pdf`;
+      a.click();
+      triggerMicroNotice("Original PDF downloaded");
+      return;
+    }
+    const content =
+      uploadedOriginalFormat.rawText ?? uploadedOriginalFormat.srcDoc ?? "";
+    const mime =
+      uploadedOriginalFormat.kind === "json"
+        ? "application/json"
+        : uploadedOriginalFormat.kind === "markdown"
+          ? "text/markdown"
+          : uploadedOriginalFormat.kind === "text"
+            ? "text/plain"
+            : "text/html";
+    const ext =
+      uploadedOriginalFormat.kind === "docx"
+        ? `${uploadedOriginalFormat.fileName.replace(/\.docx$/i, "")}.html`
+        : uploadedOriginalFormat.fileName;
+    const blob = new Blob([content], { type: mime });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = ext;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    triggerMicroNotice("Original document downloaded");
+  }, [effectiveModule.slug, triggerMicroNotice, uploadedOriginalFormat]);
+
+  const projectedOriginalSrcDoc = useMemo(() => {
+    if (!uploadedOriginalFormat?.srcDoc) return "";
+    return applyOriginalProjectionViewOptions(uploadedOriginalFormat.srcDoc, {
+      zoomPercent: originalZoom,
+      paperLayout: originalPaperSheet,
+    });
+  }, [originalPaperSheet, originalZoom, uploadedOriginalFormat]);
+
+  const activeFormatMode = isUploadedModule ? formatMode : "web";
+
   return (
-    <div className="w-full max-w-full overflow-x-clip bg-[#EEF3E9]/55 pb-10 sm:pb-16">
+    <div
+      className={`w-full max-w-full overflow-x-clip pb-10 transition-colors duration-250 sm:pb-16 ${
+        darkReader ? "bg-[#0D1A0F]" : "bg-[#EEF3E9]/55"
+      }`}
+    >
       {sections.length > 0 && (
         <ReadingTracker
           moduleId={effectiveModule.id}
@@ -436,11 +579,36 @@ export function ModuleReaderClient({
           {/* Rounded Elevated Dark Module Identity Card */}
           <div
             data-sr="up"
-            className="rounded-3xl border border-[#3F7A2E]/55 bg-[#163B19] p-5 shadow-card sm:p-8"
+            className="rounded-3xl border border-white/12 bg-[#163B19] p-5 shadow-card sm:p-8"
           >
-            <span className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]">
-              {subjectBadge}
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]">
+                  {subjectBadge}
+                </span>
+                {isUploadedModule && uploadedOriginalFormat && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8BD97C]/35 bg-[#204D24] px-3 py-1 text-xs font-semibold text-[#DCEBCA]">
+                    <FileText
+                      className="h-3.5 w-3.5 text-[#9BE086]"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    <span>Uploaded module · {uploadedOriginalFormat.fileName}</span>
+                  </span>
+                )}
+              </div>
+
+              {isUploadedModule && (
+                <GlidingTabs
+                  ariaLabel="Module display format"
+                  size="sm"
+                  variant="dark"
+                  items={formatTabs}
+                  value={activeFormatMode}
+                  onChange={setFormatMode}
+                />
+              )}
+            </div>
 
             <BlurText
               as="h1"
@@ -510,20 +678,36 @@ export function ModuleReaderClient({
           <aside
             data-sr="left"
             aria-label="Module sections"
-            className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 lg:sticky lg:top-22 lg:col-span-4"
+            className={`min-w-0 rounded-3xl border p-4 shadow-card transition-colors duration-250 sm:p-5 lg:sticky lg:top-22 lg:col-span-4 ${
+              darkReader
+                ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
+                : "border-[#ddead1] bg-white text-[#0F2E12]"
+            }`}
           >
             <div className="flex items-center justify-between gap-2 px-1">
-              <h2 className="text-sm font-bold text-[#0F2E12]">
+              <h2
+                className={`text-sm font-bold ${
+                  darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                }`}
+              >
                 In this module
               </h2>
-              <span className="text-[11px] font-semibold text-[#606F49]">
+              <span
+                className={`text-[11px] font-semibold ${
+                  darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
+                }`}
+              >
                 {sections.length}{" "}
                 {sections.length === 1 ? "section" : "sections"}
               </span>
             </div>
 
             {sections.length === 0 ? (
-              <p className="mt-3 px-1 text-xs text-[#606F49]">
+              <p
+                className={`mt-3 px-1 text-xs ${
+                  darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
+                }`}
+              >
                 No sections published yet.
               </p>
             ) : (
@@ -536,7 +720,11 @@ export function ModuleReaderClient({
                   ref={tocGlidePillRef}
                   aria-hidden="true"
                   style={{ opacity: 0, height: 0 }}
-                  className="pointer-events-none absolute inset-x-0 top-0 rounded-xl border border-[#c7ddb5]/75 bg-[#EEF3E9] transition-[transform,height,opacity] duration-220 ease-[var(--pq-ease-out)]"
+                  className={`pointer-events-none absolute inset-x-0 top-0 rounded-xl border transition-[transform,height,opacity] duration-220 ease-[var(--pq-ease-out)] ${
+                    darkReader
+                      ? "border-white/10 bg-[#1E3622]"
+                      : "border-[#c7ddb5]/75 bg-[#EEF3E9]"
+                  }`}
                 />
 
                 {sections.map((sec, idx) => {
@@ -550,7 +738,12 @@ export function ModuleReaderClient({
                           tocItemRefs.current[idx] = el;
                         }}
                         type="button"
-                        onClick={() => jumpToSection(idx)}
+                        onClick={() => {
+                          if (activeFormatMode === "original") {
+                            setFormatMode("web");
+                          }
+                          jumpToSection(idx);
+                        }}
                         onMouseEnter={() => handleTocEnter(idx)}
                         onFocus={() => setTocHoverIdx(idx)}
                         onBlur={handleTocLeave}
@@ -568,13 +761,21 @@ export function ModuleReaderClient({
                           isActive
                             ? "bg-[#245A1F] font-semibold text-white shadow-2xs"
                             : isHovered
-                              ? "font-medium text-[#0F2E12]"
-                              : "font-medium text-[#4b6043]"
+                              ? darkReader
+                                ? "font-medium text-white"
+                                : "font-medium text-[#0F2E12]"
+                              : darkReader
+                                ? "font-medium text-[#C5D8B5]"
+                                : "font-medium text-[#4b6043]"
                         }`}
                       >
                         <span
                           className={`shrink-0 text-xs font-bold ${
-                            isActive ? "text-[#DCEBCA]" : "text-[#3F7A2E]"
+                            isActive
+                              ? "text-[#DCEBCA]"
+                              : darkReader
+                                ? "text-[#8BD97C]"
+                                : "text-[#3F7A2E]"
                           }`}
                         >
                           {num}
@@ -587,7 +788,7 @@ export function ModuleReaderClient({
                             isActive
                               ? "text-[#DCEBCA] opacity-100"
                               : isHovered
-                                ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
+                                ? "translate-x-0.5 text-[#6E9A47] opacity-100"
                                 : "text-[#728359] opacity-0 group-hover:opacity-70"
                           }`}
                           strokeWidth={1.9}
@@ -602,12 +803,20 @@ export function ModuleReaderClient({
 
             {/* Quick Key-Terms Count & Animated Toggle */}
             {effectiveModule.keyTerms.length > 0 && (
-              <div className="mt-4 border-t border-[#EEF3E9] pt-3.5">
+              <div
+                className={`mt-4 border-t pt-3.5 ${
+                  darkReader ? "border-white/10" : "border-[#EEF3E9]"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => setShowGlossary((v) => !v)}
                   aria-expanded={showGlossary}
-                  className="flex min-h-10 w-full items-center justify-between rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3.5 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                  className={`flex min-h-10 w-full items-center justify-between rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    darkReader
+                      ? "border-white/10 bg-[#1B311F] text-[#DCEBCA] hover:bg-[#223D27]"
+                      : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
+                  }`}
                 >
                   <span className="inline-flex items-center gap-2">
                     <BookMarked
@@ -622,7 +831,7 @@ export function ModuleReaderClient({
                       {effectiveModule.keyTerms.length}
                     </span>
                     <ChevronDown
-                      className={`h-3.5 w-3.5 text-[#245A1F] transition-transform duration-250 ease-[var(--pq-ease-out)] ${
+                      className={`h-3.5 w-3.5 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
                         showGlossary ? "rotate-180" : ""
                       }`}
                       strokeWidth={2}
@@ -635,37 +844,129 @@ export function ModuleReaderClient({
           </aside>
 
           {/* MAIN READING SURFACE CARD */}
-          <div className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-8 lg:col-span-8">
-            {/* Sticky Reading Progress + Gliding View Mode Switcher */}
-            <div className="pq-sticky-handoff border-b border-[#EEF3E9] bg-white/95 pb-4 pt-1 backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-medium text-[#606F49] sm:text-sm">
-                  Reading progress
-                </span>
-                <div className="h-2 max-w-44 flex-1 overflow-hidden rounded-full bg-[#EEF3E9]">
+          <div
+            className={`min-w-0 rounded-3xl border p-5 shadow-card transition-colors duration-250 sm:p-8 lg:col-span-8 ${
+              darkReader
+                ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
+                : "border-[#ddead1] bg-white text-[#0F2E12]"
+            }`}
+          >
+            {/* Sticky Reading Progress + Format Switcher + Dark Mode & Micro-Interaction Controls */}
+            <div
+              className={`pq-sticky-handoff border-b pb-4 pt-1 backdrop-blur-md ${
+                darkReader
+                  ? "border-white/10 bg-[#142517]/95"
+                  : "border-[#EEF3E9] bg-white/95"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    className={`text-xs font-medium sm:text-sm ${
+                      darkReader ? "text-[#A8C293]" : "text-[#606F49]"
+                    }`}
+                  >
+                    Reading progress
+                  </span>
                   <div
-                    className="h-full rounded-full bg-[#3F7A2E] transition-all duration-350 ease-[var(--pq-ease-out)]"
-                    style={{ width: `${computedPercent}%` }}
+                    className={`h-2 max-w-44 flex-1 overflow-hidden rounded-full ${
+                      darkReader ? "bg-white/10" : "bg-[#EEF3E9]"
+                    }`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-[#4CA644] transition-all duration-350 ease-[var(--pq-ease-out)]"
+                      style={{ width: `${computedPercent}%` }}
+                    />
+                  </div>
+                  <CountUp
+                    value={computedPercent}
+                    suffix="%"
+                    className={`text-xs font-bold sm:text-sm ${
+                      darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                    }`}
                   />
                 </div>
-                <CountUp
-                  value={computedPercent}
-                  suffix="%"
-                  className="text-xs font-bold text-[#0F2E12] sm:text-sm"
-                />
+
+                {/* Quick Reader Utility Buttons: Copy Section Link + Dark Mode Toggle */}
+                <div className="flex items-center gap-1.5">
+                  {microNotice && (
+                    <span
+                      role="status"
+                      className="pq-micro-chip inline-flex items-center gap-1 rounded-full bg-[#245A1F] px-2.5 py-1 text-[11px] font-semibold text-white shadow-2xs"
+                    >
+                      <Check className="h-3 w-3 text-[#9BE086]" strokeWidth={2.3} aria-hidden="true" />
+                      <span>{microNotice}</span>
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleCopySectionLink}
+                    title="Copy link to current section"
+                    aria-label="Copy link to current section"
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                      darkReader
+                        ? "border-white/10 bg-[#1B311F] text-[#CFE1B9] hover:bg-[#233E28] hover:text-white"
+                        : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
+                    }`}
+                  >
+                    <Link2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDarkReader((v) => !v)}
+                    aria-pressed={darkReader}
+                    title={darkReader ? "Switch to light reading surface" : "Switch to dark reading surface"}
+                    aria-label={darkReader ? "Switch to light reading surface" : "Switch to dark reading surface"}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.96] cursor-pointer ${
+                      darkReader
+                        ? "border-[#6CC25E]/35 bg-[#204225] text-[#E6F5DE] hover:bg-[#28522E]"
+                        : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
+                    }`}
+                  >
+                    {darkReader ? (
+                      <Sun className="h-4 w-4 text-[#A9E89C]" strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {darkReader ? "Light" : "Dark"}
+                    </span>
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-                <GlidingTabs
-                  ariaLabel="Reading layout mode"
-                  variant="light"
-                  items={viewTabs}
-                  value={viewMode}
-                  onChange={setViewMode}
-                />
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Uploaded Module Format Switcher: Web format vs Original format */}
+                  {isUploadedModule && (
+                    <GlidingTabs
+                      ariaLabel="Switch between web format and original uploaded format"
+                      variant={darkReader ? "dark" : "moss"}
+                      items={formatTabs}
+                      value={activeFormatMode}
+                      onChange={setFormatMode}
+                    />
+                  )}
 
-                {effectiveModule.keyTerms.length > 0 && (
-                  <span className="text-[11px] font-medium text-[#606F49]">
+                  {activeFormatMode === "web" && (
+                    <GlidingTabs
+                      ariaLabel="Reading layout mode"
+                      variant={darkReader ? "dark" : "light"}
+                      items={viewTabs}
+                      value={viewMode}
+                      onChange={setViewMode}
+                    />
+                  )}
+                </div>
+
+                {activeFormatMode === "web" && effectiveModule.keyTerms.length > 0 && (
+                  <span
+                    className={`text-[11px] font-medium ${
+                      darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
+                    }`}
+                  >
                     Tap any highlighted term for its study note
                   </span>
                 )}
@@ -677,11 +978,19 @@ export function ModuleReaderClient({
               <AnimatedContentSwap
                 swapKey={selectedTerm.normalized}
                 direction="fade"
-                className="mt-5 rounded-2xl border border-[#b3cf99] bg-[#EEF3E9] p-4"
+                className={`mt-5 rounded-2xl border p-4 ${
+                  darkReader
+                    ? "border-white/12 bg-[#1D3521] text-[#E6F5DE]"
+                    : "border-[#b3cf99] bg-[#EEF3E9] text-[#0F2E12]"
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#245A1F]">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
+                        darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
+                      }`}
+                    >
                       <BookMarked
                         className="h-3.5 w-3.5"
                         strokeWidth={2}
@@ -693,19 +1002,29 @@ export function ModuleReaderClient({
                       as="h3"
                       text={selectedTerm.term}
                       triggerKey={selectedTerm.normalized}
-                      className="mt-1 block text-base font-bold text-[#0F2E12]"
+                      className={`mt-1 block text-base font-bold ${
+                        darkReader ? "text-white" : "text-[#0F2E12]"
+                      }`}
                     />
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedTerm(null)}
                     aria-label="Close key term note"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#c7ddb5] bg-white text-[#4b6043] transition-colors hover:bg-[#F4F7F1] cursor-pointer"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                      darkReader
+                        ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#234027]"
+                        : "border-[#c7ddb5] bg-white text-[#4b6043] hover:bg-[#F4F7F1]"
+                    }`}
                   >
                     <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                   </button>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#2F3E2B] sm:text-sm">
+                <p
+                  className={`mt-2 text-xs leading-relaxed sm:text-sm ${
+                    darkReader ? "text-[#D2E4C2]" : "text-[#2F3E2B]"
+                  }`}
+                >
                   {selectedTerm.definition ??
                     selectedTerm.sentence ??
                     "Included in your module Leitner flashcard deck and practice pool."}
@@ -720,15 +1039,27 @@ export function ModuleReaderClient({
                 className="pq-collapse-grid"
               >
                 <div className="pq-collapse-inner">
-                  <div className="mt-5 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 sm:p-5">
+                  <div
+                    className={`mt-5 rounded-2xl border p-4 sm:p-5 ${
+                      darkReader
+                        ? "border-white/10 bg-[#1A2F1D]"
+                        : "border-[#ddead1] bg-[#F8FAF6]"
+                    }`}
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-[#0F2E12]">
+                      <h3
+                        className={`text-sm font-bold ${
+                          darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                        }`}
+                      >
                         Module Key Terms ({effectiveModule.keyTerms.length})
                       </h3>
                       <button
                         type="button"
                         onClick={() => setShowGlossary(false)}
-                        className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
+                        className={`text-xs font-semibold hover:underline cursor-pointer ${
+                          darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
+                        }`}
                       >
                         Hide list
                       </button>
@@ -737,13 +1068,25 @@ export function ModuleReaderClient({
                       {effectiveModule.keyTerms.map((kt) => (
                         <div
                           key={kt.id}
-                          className="rounded-xl border border-[#ddead1] bg-white p-3"
+                          className={`rounded-xl border p-3 ${
+                            darkReader
+                              ? "border-white/10 bg-[#142517]"
+                              : "border-[#ddead1] bg-white"
+                          }`}
                         >
-                          <p className="text-xs font-bold text-[#0F2E12]">
+                          <p
+                            className={`text-xs font-bold ${
+                              darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                            }`}
+                          >
                             {kt.term}
                           </p>
                           {(kt.definition || kt.sentence) && (
-                            <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
+                            <p
+                              className={`mt-1 text-xs leading-relaxed ${
+                                darkReader ? "text-[#A8C293]" : "text-[#606F49]"
+                              }`}
+                            >
                               {kt.definition ?? kt.sentence}
                             </p>
                           )}
@@ -755,17 +1098,137 @@ export function ModuleReaderClient({
               </div>
             )}
 
-            {/* READING BODY: Animated swap between Full Page & Section Cards */}
+            {/* READING BODY: Animated swap between Original Format Panel, Full Page & Section Cards */}
             <AnimatedContentSwap
-              swapKey={`${effectiveModule.id}::${viewMode}`}
+              swapKey={`${effectiveModule.id}::${activeFormatMode}::${viewMode}`}
               direction="fade"
             >
-              {sections.length === 0 ? (
-                <div className="py-12 text-center text-sm text-[#606F49]">
+              {activeFormatMode === "original" && uploadedOriginalFormat ? (
+                <div className="py-5 space-y-3.5">
+                  {/* Original Document Projection Panel Header Bar */}
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 ${
+                      darkReader
+                        ? "border-white/10 bg-[#1B311F] text-[#DCEBCA]"
+                        : "border-[#ddead1] bg-[#F6F9F3] text-[#0F2E12]"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <FileText
+                        className={`h-4 w-4 shrink-0 ${
+                          darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
+                        }`}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate text-xs font-bold sm:text-sm">
+                        {uploadedOriginalFormat.fileName}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {uploadedOriginalFormat.kind !== "pdf" && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOriginalZoom((z) => Math.max(80, z - 10))
+                            }
+                            aria-label="Zoom out original document"
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                              darkReader
+                                ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#223D27]"
+                                : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
+                            }`}
+                          >
+                            <ZoomOut className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                          </button>
+                          <span className="min-w-11 text-center text-xs font-semibold tabular-nums">
+                            {originalZoom}%
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOriginalZoom((z) => Math.min(130, z + 10))
+                            }
+                            aria-label="Zoom in original document"
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                              darkReader
+                                ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#223D27]"
+                                : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
+                            }`}
+                          >
+                            <ZoomIn className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setOriginalPaperSheet((v) => !v)}
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              darkReader
+                                ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#223D27]"
+                                : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
+                            }`}
+                          >
+                            {originalPaperSheet ? (
+                              <>
+                                <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                                <span>Fit width</span>
+                              </>
+                            ) : (
+                              <>
+                                <Minimize2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                                <span>Paper view</span>
+                              </>
+                            )}
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={handleDownloadOriginal}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                        <span>Download</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Sandboxed iframe projecting the uploaded module's original document */}
+                  <div className="overflow-hidden rounded-2xl border border-[#c7ddb5] bg-[#EDF2E9] shadow-news">
+                    {uploadedOriginalFormat.kind === "pdf" &&
+                    uploadedOriginalFormat.pdfDataUrl ? (
+                      <iframe
+                        title={`Original uploaded module: ${effectiveModule.title}`}
+                        src={uploadedOriginalFormat.pdfDataUrl}
+                        className="h-[68dvh] min-h-[480px] w-full border-0 bg-white sm:h-[74dvh]"
+                      />
+                    ) : (
+                      <iframe
+                        title={`Original uploaded module: ${effectiveModule.title}`}
+                        sandbox=""
+                        srcDoc={projectedOriginalSrcDoc}
+                        className="h-[68dvh] min-h-[480px] w-full border-0 bg-[#EDF2E9] sm:h-[74dvh]"
+                      />
+                    )}
+                  </div>
+                </div>
+              ) : sections.length === 0 ? (
+                <div
+                  className={`py-12 text-center text-sm ${
+                    darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
+                  }`}
+                >
                   This module does not have any published reading sections yet.
                 </div>
               ) : viewMode === "full" ? (
-                <div className="divide-y divide-[#EEF3E9]">
+                <div
+                  className={`divide-y ${
+                    darkReader ? "divide-white/10" : "divide-[#EEF3E9]"
+                  }`}
+                >
                   {sections.map((sec, idx) => {
                     const num = String(idx + 1).padStart(2, "0");
                     return (
@@ -773,13 +1236,19 @@ export function ModuleReaderClient({
                         key={sec.id}
                         className="scroll-mt-36 py-7 first:pt-6 last:pb-6 sm:py-8"
                       >
-                        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
+                        <p
+                          className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
+                            darkReader ? "text-[#8BD97C]" : "text-[#245A1F]"
+                          }`}
+                        >
                           Section {num}
                         </p>
                         <h2
                           id={`section-${sec.id}`}
                           data-section-id={sec.id}
-                          className="mt-1.5 text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+                          className={`mt-1.5 text-xl font-bold leading-snug sm:text-2xl ${
+                            darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                          }`}
                         >
                           {sec.title ?? `Section ${idx + 1}`}
                         </h2>
@@ -789,6 +1258,7 @@ export function ModuleReaderClient({
                             doc={sec.content}
                             termSet={termSet}
                             skipLeadingH1
+                            darkSurface={darkReader}
                             onTermSelect={handleTermSelect}
                           />
                         </div>
@@ -806,11 +1276,21 @@ export function ModuleReaderClient({
                     >
                       <article>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#245A1F]">
+                          <p
+                            className={`text-[11px] font-bold uppercase tracking-[0.12em] ${
+                              darkReader ? "text-[#8BD97C]" : "text-[#245A1F]"
+                            }`}
+                          >
                             Section {String(activeIndex + 1).padStart(2, "0")}
                           </p>
                           {activeIndex === sections.length - 1 && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3E9] px-2.5 py-0.5 text-[11px] font-semibold text-[#245A1F]">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                darkReader
+                                  ? "bg-[#204225] text-[#DCEBCA]"
+                                  : "bg-[#EEF3E9] text-[#245A1F]"
+                              }`}
+                            >
                               <CheckCircle2
                                 className="h-3.5 w-3.5"
                                 strokeWidth={2}
@@ -828,7 +1308,9 @@ export function ModuleReaderClient({
                             `Section ${activeIndex + 1}`
                           }
                           triggerKey={currentCardSection.id}
-                          className="mt-2 block text-xl font-bold leading-snug text-[#0F2E12] sm:text-2xl"
+                          className={`mt-2 block text-xl font-bold leading-snug sm:text-2xl ${
+                            darkReader ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+                          }`}
                         />
 
                         <div className="mt-4">
@@ -836,6 +1318,7 @@ export function ModuleReaderClient({
                             doc={currentCardSection.content}
                             termSet={termSet}
                             skipLeadingH1
+                            darkSurface={darkReader}
                             onTermSelect={handleTermSelect}
                           />
                         </div>
@@ -849,7 +1332,11 @@ export function ModuleReaderClient({
                       type="button"
                       onClick={() => jumpToSection(Math.max(0, activeIndex - 1))}
                       disabled={activeIndex === 0}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:bg-[#EEF3E9] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer ${
+                        darkReader
+                          ? "border-white/12 bg-[#1B311F] text-[#E6F5DE] hover:bg-[#244029]"
+                          : "border-[#c7ddb5] bg-white text-[#0F2E12] hover:bg-[#EEF3E9]"
+                      }`}
                     >
                       <ArrowLeft
                         className="h-4 w-4"
@@ -859,7 +1346,11 @@ export function ModuleReaderClient({
                       <span>Back</span>
                     </button>
 
-                    <span className="text-xs font-semibold tabular-nums text-[#606F49] sm:text-sm">
+                    <span
+                      className={`text-xs font-semibold tabular-nums sm:text-sm ${
+                        darkReader ? "text-[#A8C293]" : "text-[#606F49]"
+                      }`}
+                    >
                       Card {activeIndex + 1} of {sections.length}
                     </span>
 
@@ -871,7 +1362,7 @@ export function ModuleReaderClient({
                         )
                       }
                       disabled={activeIndex >= sections.length - 1}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] disabled:pointer-events-none disabled:opacity-45 sm:text-sm cursor-pointer"
                     >
                       <span>Next</span>
                       <ArrowRight
@@ -886,11 +1377,23 @@ export function ModuleReaderClient({
             </AnimatedContentSwap>
 
             {/* FOOTER NOTE & MODULE PRACTICE / FLASHCARDS CTAs */}
-            <div className="border-t border-[#EEF3E9] pt-6">
+            <div
+              className={`border-t pt-6 ${
+                darkReader ? "border-white/10" : "border-[#EEF3E9]"
+              }`}
+            >
               {hasFooterBlocks(effectiveModule.footer) ? (
-                <RichText doc={effectiveModule.footer} variant="footer" />
+                <RichText
+                  doc={effectiveModule.footer}
+                  variant="footer"
+                  darkSurface={darkReader}
+                />
               ) : (
-                <p className="text-xs leading-relaxed text-[#606F49] sm:text-sm">
+                <p
+                  className={`text-xs leading-relaxed sm:text-sm ${
+                    darkReader ? "text-[#A8C293]" : "text-[#606F49]"
+                  }`}
+                >
                   For study and review. Consult your course materials for
                   further reading.
                 </p>

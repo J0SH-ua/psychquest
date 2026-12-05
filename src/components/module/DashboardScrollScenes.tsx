@@ -71,29 +71,39 @@ export function MasteryScrollytelling({
     },
   ];
 
-  // Dynamically measure the pinned scene height so mobile scroll-snap aligns right beneath it
+  // Dynamically measure both the section's sticky handoff bar and the pinned scene cradle
+  // so mobile storytelling panels never tuck or clip above under the sticky stack.
   useEffect(() => {
     const container = containerRef.current;
     const scene = sceneCardRef.current;
     if (!container || !scene) return;
 
-    const updateSceneHeight = () => {
+    const handoffEl = container
+      .closest("section")
+      ?.querySelector<HTMLElement>(".pq-sticky-handoff");
+
+    const updateOffsets = () => {
+      const handoffH = handoffEl ? handoffEl.offsetHeight : 46;
+      const sceneH = scene.offsetHeight;
+      container.style.setProperty("--pq-handoff-h", `${handoffH}px`);
+      container.style.setProperty("--pq-scrolly-scene-h", `${sceneH}px`);
       container.style.setProperty(
-        "--pq-scrolly-scene-h",
-        `${scene.offsetHeight}px`,
+        "--pq-scrolly-offset-top",
+        `${handoffH + sceneH + 14}px`,
       );
     };
 
-    updateSceneHeight();
+    updateOffsets();
 
     if (typeof ResizeObserver !== "undefined") {
-      const ro = new ResizeObserver(updateSceneHeight);
+      const ro = new ResizeObserver(updateOffsets);
       ro.observe(scene);
+      if (handoffEl) ro.observe(handoffEl);
       return () => ro.disconnect();
     }
 
-    window.addEventListener("resize", updateSceneHeight, { passive: true });
-    return () => window.removeEventListener("resize", updateSceneHeight);
+    window.addEventListener("resize", updateOffsets, { passive: true });
+    return () => window.removeEventListener("resize", updateOffsets);
   }, []);
 
   // Observe step panels for smooth staggered element/text entrance + active stage tracking
@@ -135,6 +145,10 @@ export function MasteryScrollytelling({
     let programmaticSnap = false;
 
     const computeSnapAnchor = (el: HTMLElement) => {
+      if (window.innerWidth < 640 && sceneCardRef.current) {
+        const sceneBottom = sceneCardRef.current.getBoundingClientRect().bottom;
+        if (sceneBottom > 0) return sceneBottom + 14;
+      }
       const marginTop =
         parseFloat(window.getComputedStyle(el).scrollMarginTop) || 140;
       return marginTop;
@@ -143,14 +157,17 @@ export function MasteryScrollytelling({
     const syncActiveStageFromScroll = () => {
       const anchorY = computeSnapAnchor(nodes[0]);
       const vh = window.innerHeight || 1;
-      const readingFocusY = Math.min(vh * 0.56, anchorY + 64);
+      const readingFocusY =
+        window.innerWidth < 640
+          ? Math.min(vh * 0.72, anchorY + 76)
+          : Math.min(vh * 0.56, anchorY + 64);
 
       let bestIdx = 0;
       let bestDist = Number.POSITIVE_INFINITY;
 
       nodes.forEach((node, i) => {
         const rect = node.getBoundingClientRect();
-        const centerDist = Math.abs(rect.top + rect.height * 0.28 - readingFocusY);
+        const centerDist = Math.abs(rect.top + rect.height * 0.25 - readingFocusY);
         if (centerDist < bestDist) {
           bestDist = centerDist;
           bestIdx = i;
@@ -167,7 +184,8 @@ export function MasteryScrollytelling({
     };
 
     const settleSnapIfInRange = () => {
-      if (touching || programmaticSnap) return;
+      // Never auto-yank touch scroll on mobile (< 640px) where the scene is stacked above panels
+      if (touching || programmaticSnap || window.innerWidth < 640) return;
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
@@ -245,23 +263,41 @@ export function MasteryScrollytelling({
       return next;
     });
     const el = stepRefs.current[idx];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!el || typeof window === "undefined") return;
+
+    if (window.innerWidth < 640 && sceneCardRef.current) {
+      const container = containerRef.current;
+      const headerH =
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--pq-header-h",
+          ),
+        ) || 56;
+      const handoffH = container
+        ? parseFloat(container.style.getPropertyValue("--pq-handoff-h")) || 46
+        : 46;
+      const pinnedTotal = headerH + handoffH + sceneCardRef.current.offsetHeight + 12;
+      const targetY =
+        window.scrollY + el.getBoundingClientRect().top - pinnedTotal;
+      window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+      return;
     }
+
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
   return (
     <div
       ref={containerRef}
       data-sr-scrolly=""
-      className="grid min-w-0 grid-cols-1 items-start gap-4 sm:grid-cols-12 sm:gap-6"
+      className="grid min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-12 sm:gap-6"
     >
-      {/* PINNED SCENE ("Scene stays put" on mobile & desktop; dark surface uses lighter elevated inner card + low-contrast border) */}
+      {/* PINNED SCENE ("Scene stays put" on mobile & desktop; opaque mobile cradle prevents any panel text bleed or top cutoff) */}
       <div
         ref={sceneCardRef}
-        className="sticky top-[calc(var(--pq-header-h,56px)+2.85rem)] z-10 min-w-0 sm:col-span-5 sm:top-[calc(var(--pq-header-h,64px)+3.5rem)]"
+        className="sticky top-[calc(var(--pq-header-h,56px)+var(--pq-handoff-h,44px))] z-15 -mx-1 min-w-0 border-b border-[#EEF3E9] bg-white/98 px-1 pb-2.5 pt-1.5 backdrop-blur-md sm:col-span-5 sm:top-[calc(var(--pq-header-h,64px)+3.5rem)] sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"
       >
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0F2E12] p-4 text-white shadow-card sm:p-5">
+        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0F2E12] p-3.5 text-white shadow-card sm:p-5">
           {/* Smooth Animated Title Header + Interactive Snap Dots (title only) */}
           <div className="relative flex items-center justify-between gap-3">
             <div className="grid min-w-0 flex-1 grid-cols-1 overflow-hidden">
@@ -304,7 +340,7 @@ export function MasteryScrollytelling({
           </div>
 
           {/* Elevated lighter dark card (#153818) for clean dark-mode depth without harsh borders */}
-          <div className="relative mt-3.5 grid grid-cols-1 overflow-hidden rounded-xl border border-white/10 bg-[#153818] p-3.5 sm:p-4">
+          <div className="relative mt-2.5 grid grid-cols-1 overflow-hidden rounded-xl border border-white/10 bg-[#153818] p-2.5 sm:mt-3.5 sm:p-4">
             {/* SCENE 1: 5-Box Leitner Spaced-Repetition Queue */}
             <div
               data-scene-active={activeStep === 0 ? "true" : "false"}

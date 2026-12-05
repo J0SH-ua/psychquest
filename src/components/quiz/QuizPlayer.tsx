@@ -324,7 +324,7 @@ export function QuizPlayer({
                 type="button"
                 disabled={pending}
                 onClick={finalizeAndRedirect}
-                className="rounded-lg border border-[#3F7A2E]/60 bg-[#163B19] px-2.5 py-1 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
+                className="rounded-lg border border-white/12 bg-[#163B19] px-3 py-1.5 text-xs font-semibold text-[#DCEBCA] transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               >
                 Finish early
               </button>

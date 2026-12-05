@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 import { initScrollReveal } from "@/lib/scroll-reveal";
 
 /**
@@ -38,12 +37,23 @@ export function SkeletonRevealScope({
 export function SkeletonBlock({
   dark = false,
   delayMs = 0,
+  motion = "none",
   className = "",
 }: {
   dark?: boolean;
   delayMs?: number;
+  motion?: "none" | "drift-x" | "stretch" | "sway";
   className?: string;
 }) {
+  const motionClass =
+    motion === "drift-x"
+      ? "pq-skeleton-move-x"
+      : motion === "stretch"
+        ? "pq-skeleton-stretch"
+        : motion === "sway"
+          ? "pq-skeleton-sway"
+          : "";
+
   return (
     <div
       aria-hidden="true"
@@ -52,8 +62,38 @@ export function SkeletonBlock({
           "--sk-delay": `${delayMs}ms`,
         } as React.CSSProperties
       }
-      className={`${dark ? "pq-skeleton-dark" : "pq-skeleton"} ${className}`}
+      className={`${dark ? "pq-skeleton-dark" : "pq-skeleton"} ${motionClass} ${className}`}
     />
+  );
+}
+
+/**
+ * Kinetic gliding bar inside idle skeleton progress/tab tracks so
+ * loading states have purposeful horizontal motion alongside shimmer.
+ */
+export function SkeletonTrackRunner({
+  dark = false,
+  delayMs = 0,
+  className = "h-1.5 w-full",
+}: {
+  dark?: boolean;
+  delayMs?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative overflow-hidden rounded-full ${
+        dark ? "bg-white/10" : "bg-[#E7F0E1]"
+      } ${className}`}
+    >
+      <span
+        style={{ "--sk-delay": `${delayMs}ms` } as React.CSSProperties}
+        className={`pq-skeleton-runner block h-full w-1/3 rounded-full ${
+          dark ? "bg-[#9BE086]/65" : "bg-[#6E9A47]/55"
+        }`}
+      />
+    </div>
   );
 }
 
@@ -68,16 +108,22 @@ export function SkeletonIdleStatusPill({
     <div
       className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${
         dark
-          ? "border-white/15 bg-[#163B19]/85 text-[#DCEBCA]"
+          ? "border-white/12 bg-[#163B19]/85 text-[#DCEBCA]"
           : "border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]"
       }`}
     >
-      <PsychQuestLogoMark size="xs" mode="loop" />
+      <span aria-hidden="true" className="inline-flex items-center gap-1">
+        {[0, 140, 280].map((delay) => (
+          <span
+            key={delay}
+            style={{ "--sk-delay": `${delay}ms` } as React.CSSProperties}
+            className={`pq-skeleton-dot h-1.5 w-1.5 rounded-full ${
+              dark ? "bg-[#9BE086]" : "bg-[#3F7A2E]"
+            }`}
+          />
+        ))}
+      </span>
       <span>{label}</span>
-      <span
-        aria-hidden="true"
-        className="h-1.5 w-1.5 animate-ping rounded-full bg-[#A9C78B]"
-      />
     </div>
   );
 }
@@ -102,10 +148,10 @@ export function DashboardPageSkeleton() {
         >
           <div className="space-y-2.5">
             <SkeletonIdleStatusPill label="Loading dashboard" />
-            <SkeletonBlock dark delayMs={60} className="h-8 w-64 rounded-xl sm:h-10 sm:w-80" />
-            <SkeletonBlock dark delayMs={120} className="h-4 w-52 rounded-lg sm:w-72" />
+            <SkeletonBlock dark delayMs={60} motion="stretch" className="h-8 w-64 rounded-xl sm:h-10 sm:w-80" />
+            <SkeletonBlock dark delayMs={120} motion="drift-x" className="h-4 w-52 rounded-lg sm:w-72" />
           </div>
-          <SkeletonBlock dark delayMs={160} className="h-10 w-36 rounded-xl" />
+          <SkeletonBlock dark delayMs={160} motion="sway" className="h-10 w-36 rounded-xl" />
         </div>
       </section>
 
@@ -114,8 +160,9 @@ export function DashboardPageSkeleton() {
           {/* Hero KPI Grid + Zoom Preview Skeleton */}
           <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
             <div data-sr="up" className="space-y-4 md:col-span-7">
-              <SkeletonBlock delayMs={40} className="h-7 w-3/4 rounded-xl" />
+              <SkeletonBlock delayMs={40} motion="stretch" className="h-7 w-3/4 rounded-xl" />
               <SkeletonBlock delayMs={90} className="h-4 w-full rounded-lg" />
+              <SkeletonTrackRunner delayMs={110} />
               <div
                 data-sr-group=""
                 data-sr="up"
@@ -126,10 +173,10 @@ export function DashboardPageSkeleton() {
                   <div
                     key={i}
                     data-sr-item=""
-                    className="pq-skeleton-idle-card rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] p-3"
+                    className={`${i % 2 === 0 ? "pq-skeleton-idle-card" : "pq-skeleton-sway"} rounded-xl border border-[#EEF3E9] bg-[#F8FAF6] p-3`}
                     style={{ "--sk-delay": `${i * 120}ms` } as React.CSSProperties}
                   >
-                    <SkeletonBlock delayMs={i * 80} className="h-3 w-12 rounded" />
+                    <SkeletonBlock delayMs={i * 80} motion="drift-x" className="h-3 w-12 rounded" />
                     <SkeletonBlock delayMs={i * 80 + 50} className="mt-2 h-6 w-10 rounded-lg" />
                   </div>
                 ))}
@@ -139,7 +186,7 @@ export function DashboardPageSkeleton() {
             <div data-sr="right" className="hidden md:col-span-5 md:block">
               <div
                 data-sr-zoom=""
-                className="pq-skeleton-idle-card rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-5"
+                className="pq-skeleton-sway rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-5"
               >
                 <SkeletonBlock delayMs={140} className="h-36 w-full rounded-xl" />
               </div>
@@ -157,6 +204,7 @@ export function DashboardPageSkeleton() {
                   <SkeletonBlock
                     key={i}
                     delayMs={100 + i * 65}
+                    motion={i % 2 === 1 ? "drift-x" : "stretch"}
                     className="h-9 w-full rounded-xl"
                   />
                 ))}
@@ -176,11 +224,12 @@ export function DashboardPageSkeleton() {
                 <div
                   key={i}
                   data-sr-item=""
-                  className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-[#FAFDF8] p-5 space-y-3"
+                  className={`${i === 1 ? "pq-skeleton-sway" : "pq-skeleton-idle-card"} rounded-3xl border border-[#ddead1] bg-[#FAFDF8] p-5 space-y-3`}
                   style={{ "--sk-delay": `${i * 150}ms` } as React.CSSProperties}
                 >
-                  <SkeletonBlock delayMs={i * 90} className="h-5 w-48 rounded-lg" />
+                  <SkeletonBlock delayMs={i * 90} motion="stretch" className="h-5 w-48 rounded-lg" />
                   <SkeletonBlock delayMs={i * 90 + 60} className="h-24 w-full rounded-2xl" />
+                  <SkeletonTrackRunner delayMs={i * 140} />
                 </div>
               ))}
             </div>
@@ -219,15 +268,17 @@ export function StudyLibraryPageSkeleton() {
             className="rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4 space-y-3 sm:rounded-3xl sm:p-5"
           >
             <SkeletonBlock delayMs={40} className="h-11 w-full rounded-xl" />
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
                 <SkeletonBlock
                   key={i}
                   delayMs={80 + i * 50}
-                  className="h-11 w-full rounded-xl"
+                  motion={i % 2 === 0 ? "drift-x" : "none"}
+                  className="h-10 w-full rounded-xl"
                 />
               ))}
             </div>
+            <SkeletonTrackRunner delayMs={120} />
           </div>
 
           {/* Staggered Module Cards Skeleton Grid */}
@@ -241,18 +292,19 @@ export function StudyLibraryPageSkeleton() {
               <div
                 key={i}
                 data-sr-item=""
-                className="pq-skeleton-idle-card overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news"
+                className={`${i % 2 === 1 ? "pq-skeleton-sway" : "pq-skeleton-idle-card"} overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news`}
                 style={{ "--sk-delay": `${i * 110}ms` } as React.CSSProperties}
               >
                 <SkeletonBlock delayMs={i * 75} className="h-24 w-full sm:h-28" />
                 <div className="p-5 space-y-3">
-                  <SkeletonBlock delayMs={i * 75 + 40} className="h-3.5 w-28 rounded" />
-                  <SkeletonBlock delayMs={i * 75 + 70} className="h-6 w-4/5 rounded-lg" />
+                  <SkeletonBlock delayMs={i * 75 + 40} motion="drift-x" className="h-3.5 w-28 rounded" />
+                  <SkeletonBlock delayMs={i * 75 + 70} motion="stretch" className="h-6 w-4/5 rounded-lg" />
                   <SkeletonBlock delayMs={i * 75 + 100} className="h-4 w-full rounded" />
                   <div className="flex gap-2 pt-1">
-                    <SkeletonBlock delayMs={i * 75 + 130} className="h-6 w-16 rounded-full" />
+                    <SkeletonBlock delayMs={i * 75 + 130} motion="drift-x" className="h-6 w-16 rounded-full" />
                     <SkeletonBlock delayMs={i * 75 + 150} className="h-6 w-20 rounded-full" />
                   </div>
+                  <SkeletonTrackRunner delayMs={i * 95} />
                 </div>
               </div>
             ))}
@@ -295,10 +347,12 @@ export function SearchPageAnimatedSkeleton() {
                 <SkeletonBlock
                   key={i}
                   delayMs={70 + i * 45}
+                  motion="drift-x"
                   className="h-7 w-24 shrink-0 rounded-full"
                 />
               ))}
             </div>
+            <SkeletonTrackRunner delayMs={90} />
           </div>
 
           <div
@@ -311,12 +365,12 @@ export function SearchPageAnimatedSkeleton() {
               <div
                 key={i}
                 data-sr-item=""
-                className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-5 shadow-news space-y-3"
+                className={`${i === 1 ? "pq-skeleton-sway" : "pq-skeleton-idle-card"} rounded-3xl border border-[#ddead1] bg-white p-5 shadow-news space-y-3`}
                 style={{ "--sk-delay": `${i * 120}ms` } as React.CSSProperties}
               >
-                <SkeletonBlock delayMs={i * 80} className="h-5 w-52 rounded-lg" />
+                <SkeletonBlock delayMs={i * 80} motion="stretch" className="h-5 w-52 rounded-lg" />
                 <SkeletonBlock delayMs={i * 80 + 50} className="h-14 w-full rounded-xl" />
-                <SkeletonBlock delayMs={i * 80 + 90} className="h-14 w-full rounded-xl" />
+                <SkeletonBlock delayMs={i * 80 + 90} motion="stretch" className="h-14 w-full rounded-xl" />
               </div>
             ))}
           </div>
@@ -351,10 +405,11 @@ export function PracticeCenterAnimatedSkeleton() {
           data-sr="left"
           className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-4 lg:col-span-7"
         >
-          <SkeletonBlock delayMs={40} className="h-6 w-48 rounded-lg" />
+          <SkeletonBlock delayMs={40} motion="stretch" className="h-6 w-48 rounded-lg" />
           <SkeletonBlock delayMs={90} className="h-32 w-full rounded-2xl" />
+          <SkeletonTrackRunner delayMs={115} />
           <SkeletonBlock delayMs={140} className="h-24 w-full rounded-2xl" />
-          <SkeletonBlock delayMs={190} className="h-12 w-44 rounded-xl" />
+          <SkeletonBlock delayMs={190} motion="drift-x" className="h-12 w-44 rounded-xl" />
         </div>
 
         <div
@@ -365,9 +420,9 @@ export function PracticeCenterAnimatedSkeleton() {
         >
           <div
             data-sr-item=""
-            className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3"
+            className="pq-skeleton-sway rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3"
           >
-            <SkeletonBlock delayMs={80} className="h-6 w-44 rounded-lg" />
+            <SkeletonBlock delayMs={80} motion="stretch" className="h-6 w-44 rounded-lg" />
             <SkeletonBlock delayMs={130} className="h-24 w-full rounded-2xl" />
             <SkeletonBlock delayMs={180} className="h-11 w-full rounded-xl" />
           </div>
@@ -375,7 +430,7 @@ export function PracticeCenterAnimatedSkeleton() {
             data-sr-item=""
             className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3"
           >
-            <SkeletonBlock delayMs={140} className="h-6 w-40 rounded-lg" />
+            <SkeletonBlock delayMs={140} motion="drift-x" className="h-6 w-40 rounded-lg" />
             <SkeletonBlock delayMs={190} className="h-20 w-full rounded-2xl" />
           </div>
         </div>
@@ -417,13 +472,15 @@ export function ChallengeAnimatedSkeleton() {
 
         <div
           data-sr="right"
-          className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3 lg:col-span-6"
+          className="pq-skeleton-sway rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3 lg:col-span-6"
         >
-          <SkeletonBlock delayMs={70} className="h-6 w-48 rounded-lg" />
+          <SkeletonBlock delayMs={70} motion="stretch" className="h-6 w-48 rounded-lg" />
+          <SkeletonTrackRunner delayMs={95} />
           {[0, 1, 2, 3, 4].map((i) => (
             <SkeletonBlock
               key={i}
               delayMs={110 + i * 55}
+              motion={i % 2 === 1 ? "drift-x" : "none"}
               className="h-12 w-full rounded-xl"
             />
           ))}
@@ -534,13 +591,93 @@ export function AdminWorkspaceSkeleton({
             </div>
             <SkeletonBlock delayMs={i * 75 + 70} className="h-4 w-72 max-w-full rounded" />
             <div className="flex flex-wrap gap-2 pt-1">
-              <SkeletonBlock delayMs={i * 75 + 100} className="h-9 w-20 rounded-xl" />
+              <SkeletonBlock delayMs={i * 75 + 100} motion="drift-x" className="h-9 w-20 rounded-xl" />
               <SkeletonBlock delayMs={i * 75 + 120} className="h-9 w-24 rounded-xl" />
-              <SkeletonBlock delayMs={i * 75 + 140} className="h-9 w-24 rounded-xl" />
+              <SkeletonBlock delayMs={i * 75 + 140} motion="drift-x" className="h-9 w-24 rounded-xl" />
             </div>
           </div>
         ))}
       </div>
     </SkeletonRevealScope>
+  );
+}
+
+/**
+ * Non-logo kinetic skeletons for internal Suspense boundaries (reader, quiz,
+ * flashcards, auth form hydration, file parsing) so logo loading ONLY occurs post-login.
+ */
+export function ModuleReaderAnimatedSkeleton() {
+  return (
+    <SkeletonRevealScope className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div className="space-y-5">
+        <div className="pq-skeleton-idle-card rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card space-y-3 sm:p-7">
+          <SkeletonIdleStatusPill dark={false} label="Opening study module" />
+          <SkeletonBlock delayMs={50} motion="stretch" className="h-8 w-3/4 rounded-xl" />
+          <SkeletonBlock delayMs={95} motion="drift-x" className="h-4 w-1/2 rounded-lg" />
+          <SkeletonTrackRunner delayMs={130} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="hidden space-y-2.5 rounded-3xl border border-[#ddead1] bg-white p-4 shadow-news lg:col-span-3 lg:block">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <SkeletonBlock
+                key={i}
+                delayMs={70 + i * 55}
+                motion={i % 2 === 0 ? "drift-x" : "stretch"}
+                className="h-9 w-full rounded-xl"
+              />
+            ))}
+          </div>
+
+          <div className="pq-skeleton-sway rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-4 lg:col-span-9 sm:p-8">
+            <SkeletonBlock delayMs={60} motion="stretch" className="h-6 w-56 rounded-lg" />
+            <SkeletonBlock delayMs={100} className="h-4 w-full rounded" />
+            <SkeletonBlock delayMs={130} motion="stretch" className="h-4 w-11/12 rounded" />
+            <SkeletonBlock delayMs={160} className="h-4 w-4/5 rounded" />
+            <SkeletonBlock delayMs={200} className="h-32 w-full rounded-2xl" />
+          </div>
+        </div>
+      </div>
+    </SkeletonRevealScope>
+  );
+}
+
+export function CompactStatusSkeleton({
+  label = "Loading workspace",
+  sublabel,
+  compact = false,
+  fullScreen = false,
+}: {
+  label?: string;
+  sublabel?: string;
+  compact?: boolean;
+  fullScreen?: boolean;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`mx-auto flex w-full max-w-xl flex-col items-center justify-center text-center ${
+        fullScreen
+          ? "min-h-[60dvh] px-4 py-14"
+          : compact
+            ? "px-4 py-6"
+            : "px-4 py-10"
+      }`}
+    >
+      <div className="pq-skeleton-idle-card w-full rounded-3xl border border-[#ddead1] bg-white/95 p-5 shadow-card space-y-3.5 sm:p-6">
+        <div className="flex justify-center">
+          <SkeletonIdleStatusPill dark={false} label={label} />
+        </div>
+        {sublabel && (
+          <p className="text-xs leading-relaxed text-[#606F49]">{sublabel}</p>
+        )}
+        <SkeletonTrackRunner delayMs={40} className="h-2 w-full" />
+        <div className="space-y-2 pt-1">
+          <SkeletonBlock delayMs={60} motion="stretch" className="h-3.5 w-4/5 mx-auto rounded-lg" />
+          <SkeletonBlock delayMs={120} motion="drift-x" className="h-3.5 w-3/5 mx-auto rounded-lg" />
+        </div>
+      </div>
+    </div>
   );
 }

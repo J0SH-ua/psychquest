@@ -27,10 +27,12 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
     "Core Psychology";
   const difficultyLabel = formatDifficulty(module.difficulty);
 
+  const isUploaded = module.slug.startsWith("uploaded-");
+
   return (
     <article
       data-sr-item=""
-      className="pq-search-snap-target group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#87ab69]"
+      className="pq-search-snap-target group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69]"
     >
       <div>
         {/* Top Botanical Visual Banner with Pattern 5: Zoom on Scroll inside overflow-hidden */}
@@ -65,16 +67,23 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
           )}
 
           <div className="pointer-events-none absolute inset-x-4 top-3.5 flex items-center justify-between gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#0F2E12]/35 text-[#DCEBCA] backdrop-blur-[2px]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#0F2E12]/40 text-[#DCEBCA] backdrop-blur-xs">
               <BookOpen className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
             </span>
 
-            {isCompleted && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0F2E12]/55 px-2.5 py-1 text-[11px] font-semibold text-[#DCEBCA] backdrop-blur-[2px]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />
-                <span>Completed</span>
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {isUploaded && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0F2E12]/60 px-2.5 py-1 text-[11px] font-semibold text-[#DCEBCA] backdrop-blur-xs">
+                  <span>Web + Original</span>
+                </span>
+              )}
+              {isCompleted && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0F2E12]/60 px-2.5 py-1 text-[11px] font-semibold text-[#DCEBCA] backdrop-blur-xs">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />
+                  <span>Completed</span>
+                </span>
+              )}
+            </div>
           </div>
         </Link>
 

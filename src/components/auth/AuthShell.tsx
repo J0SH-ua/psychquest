@@ -3,10 +3,7 @@ import Link from "next/link";
 import { BookOpen, ChevronRight, Layers, ShieldCheck, Timer } from "lucide-react";
 import { HeroCrestMedallion } from "@/components/module/DashboardIllustrations";
 import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
-import {
-  PsychQuestAuthIntro,
-  PsychQuestLogoMark,
-} from "@/components/ui/PsychQuestLogo";
+import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 
 export function AuthShell({
   activeTab,
@@ -30,9 +27,6 @@ export function AuthShell({
 
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
-      {/* Smooth initial web login logo reveal (runs once per session, instant skip on click/key) */}
-      {activeTab === "login" && <PsychQuestAuthIntro />}
-
       {/* Mobile-First Compact Deep Moss Header with Pattern 6 - Parallax backdrop */}
       <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
