@@ -173,6 +173,7 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   let earlyObserver: IntersectionObserver | null = null;
   let revealRaf1 = 0;
   let revealRaf2 = 0;
+  let fallbackRevealTimer: ReturnType<typeof setTimeout> | null = null;
 
   const observeTarget = (target: HTMLElement) => {
     if (target.dataset.srEarly === "true") {
@@ -220,42 +221,52 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       collectSingleReveals(mainContent, newlyPrepared, isMobile);
       collectAutoReveals(mainContent, newlyPrepared, isMobile);
 
-      if (newlyPrepared.length > 0) {
+      const pendingNow = mainContent.querySelectorAll<HTMLElement>(
+        '[data-sr-ready="true"]:not(.sr-visible)',
+      );
+
+      if (newlyPrepared.length > 0 || pendingNow.length > 0) {
         // Force initial `.sr-reveal` style calculation BEFORE scheduling `.sr-visible`
         // so above-the-fold elements genuinely animate in right after page/skeleton load!
         void mainContent.offsetHeight;
 
         if (revealRaf1) window.cancelAnimationFrame(revealRaf1);
         if (revealRaf2) window.cancelAnimationFrame(revealRaf2);
+        if (fallbackRevealTimer) clearTimeout(fallbackRevealTimer);
+
+        const flushPendingReveals = () => {
+          const vh = window.innerHeight || root.clientHeight || 800;
+          let aboveFoldCascadeIdx = 0;
+
+          const pending = mainContent.querySelectorAll<HTMLElement>(
+            '[data-sr-ready="true"]:not(.sr-visible)',
+          );
+
+          pending.forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            const isAboveFold = rect.top < vh * 0.94 && rect.bottom > -24;
+
+            if (isAboveFold) {
+              if (el.dataset.srExplicitDelay !== "true") {
+                const autoDelay = Math.min(aboveFoldCascadeIdx * 55, 330);
+                el.style.setProperty("--sr-delay", `${autoDelay}ms`);
+                aboveFoldCascadeIdx += 1;
+              }
+              el.classList.add("sr-visible");
+              defaultObserver?.unobserve(el);
+              earlyObserver?.unobserve(el);
+            } else {
+              observeTarget(el);
+            }
+          });
+        };
 
         revealRaf1 = window.requestAnimationFrame(() => {
-          revealRaf2 = window.requestAnimationFrame(() => {
-            const vh = window.innerHeight || root.clientHeight || 800;
-            let aboveFoldCascadeIdx = 0;
-
-            const pending = mainContent.querySelectorAll<HTMLElement>(
-              '[data-sr-ready="true"]:not(.sr-visible)',
-            );
-
-            pending.forEach((el) => {
-              const rect = el.getBoundingClientRect();
-              const isAboveFold = rect.top < vh * 0.94 && rect.bottom > -24;
-
-              if (isAboveFold) {
-                if (el.dataset.srExplicitDelay !== "true") {
-                  const autoDelay = Math.min(aboveFoldCascadeIdx * 55, 330);
-                  el.style.setProperty("--sr-delay", `${autoDelay}ms`);
-                  aboveFoldCascadeIdx += 1;
-                }
-                el.classList.add("sr-visible");
-                defaultObserver?.unobserve(el);
-                earlyObserver?.unobserve(el);
-              } else {
-                observeTarget(el);
-              }
-            });
-          });
+          revealRaf2 = window.requestAnimationFrame(flushPendingReveals);
         });
+
+        // Failsafe if rAF is throttled in a background tab or embedded preview iframe
+        fallbackRevealTimer = setTimeout(flushPendingReveals, 420);
       }
     }
 
@@ -397,8 +408,16 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     earlyObserver?.disconnect();
     domObserver?.disconnect();
     if (mutationTimer) clearTimeout(mutationTimer);
+    if (fallbackRevealTimer) clearTimeout(fallbackRevealTimer);
     if (revealRaf1) window.cancelAnimationFrame(revealRaf1);
     if (revealRaf2) window.cancelAnimationFrame(revealRaf2);
+    // Reset any unrevealed nodes so a Strict Mode remount or route swap never leaves elements at opacity: 0
+    mainContent
+      .querySelectorAll<HTMLElement>(".sr-reveal:not(.sr-visible)")
+      .forEach((el) => {
+        el.classList.remove("sr-reveal");
+        delete el.dataset.srReady;
+      });
     window.removeEventListener("scroll", requestTick);
     window.removeEventListener("resize", handleResize);
     if (rafId) window.cancelAnimationFrame(rafId);

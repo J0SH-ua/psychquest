@@ -15,6 +15,10 @@ import {
 import { checkUsername, signUp } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import {
+  clearPostLoginLogoPending,
+  markPostLoginLogoPending,
+} from "@/components/ui/PsychQuestLogo";
 import { toast } from "@/components/ui/Toaster";
 import { username as usernameSchema } from "@/lib/validation/common";
 import { signUpSchema } from "@/lib/validation/schemas";
@@ -151,14 +155,18 @@ export function RegisterForm({
     if (!parsed.success) return;
 
     startTransition(async () => {
+      markPostLoginLogoPending();
       const res = await signUp(parsed.data);
       if (res.ok) {
         if (res.data.needsConfirmation) {
+          clearPostLoginLogoPending();
           setConfirmationSentTo(parsed.data.email);
           toast.success("Account created! Check your email to verify.");
         }
         return;
       }
+
+      clearPostLoginLogoPending();
 
       const mappedFieldErrors: Record<string, string> = {
         ...(res.fieldErrors ?? {}),
@@ -226,6 +234,7 @@ export function RegisterForm({
           </span>
           <Link
             href="/"
+            onClick={() => markPostLoginLogoPending()}
             className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline"
           >
             <span>Open Dashboard</span>
