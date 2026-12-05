@@ -1104,11 +1104,11 @@ textarea,
     opacity: 0;
   }
   12% {
-    opacity: 0.85;
+    opacity: 0.9;
   }
-  72% {
+  74% {
     stroke-dashoffset: 0;
-    opacity: 0.7;
+    opacity: 0.72;
   }
   100% {
     stroke-dashoffset: 0;
@@ -1116,12 +1116,12 @@ textarea,
   }
 }
 
-@keyframes pqOrigExpandOut {
+@keyframes pqSvgWipeOut {
   0% {
     opacity: 0;
     clip-path: inset(0% 50% 0% 50%);
   }
-  15% {
+  12% {
     opacity: 1;
   }
   100% {
@@ -1130,12 +1130,12 @@ textarea,
   }
 }
 
-@keyframes pqOrigGrowUp {
+@keyframes pqSvgWipeUp {
   0% {
     opacity: 0;
     clip-path: inset(100% 0% 0% 0%);
   }
-  15% {
+  12% {
     opacity: 1;
   }
   100% {
@@ -1144,14 +1144,12 @@ textarea,
   }
 }
 
-@keyframes pqFillSolidify {
+@keyframes pqSvgLockIn {
   0% {
     opacity: 0;
-    transform: scale(0.992);
   }
   100% {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -1163,25 +1161,25 @@ textarea,
     cubic-bezier(0.22, 1, 0.36, 1) var(--trace-delay, 0ms) forwards;
 }
 
-.pq-orig-expand-out {
+.pq-svg-wipe-out {
   opacity: 0;
   clip-path: inset(0% 50% 0% 50%);
-  animation: pqOrigExpandOut var(--part-dur, 620ms)
+  will-change: clip-path, opacity;
+  animation: pqSvgWipeOut var(--part-dur, 640ms)
     cubic-bezier(0.22, 1, 0.36, 1) var(--part-delay, 0ms) forwards;
 }
 
-.pq-orig-grow-up {
+.pq-svg-wipe-up {
   opacity: 0;
   clip-path: inset(100% 0% 0% 0%);
-  animation: pqOrigGrowUp var(--part-dur, 640ms)
+  will-change: clip-path, opacity;
+  animation: pqSvgWipeUp var(--part-dur, 680ms)
     cubic-bezier(0.22, 1, 0.36, 1) var(--part-delay, 0ms) forwards;
 }
 
-.pq-struct-fill {
+.pq-svg-lock-in {
   opacity: 0;
-  transform-origin: 50% 54%;
-  animation: pqFillSolidify var(--fill-dur, 580ms)
-    cubic-bezier(0.22, 1, 0.36, 1) var(--fill-delay, 2050ms) forwards;
+  animation: pqSvgLockIn 440ms cubic-bezier(0.22, 1, 0.36, 1) 2160ms forwards;
 }
 
 .pq-sidenav-item {
@@ -1220,9 +1218,9 @@ textarea,
   .pq-skeleton-runner,
   .pq-skeleton-dot,
   .pq-struct-trace,
-  .pq-orig-expand-out,
-  .pq-orig-grow-up,
-  .pq-struct-fill {
+  .pq-svg-wipe-out,
+  .pq-svg-wipe-up,
+  .pq-svg-lock-in {
     animation: none !important;
     stroke-dashoffset: 0 !important;
     clip-path: none !important;
