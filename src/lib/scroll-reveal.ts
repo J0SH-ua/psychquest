@@ -45,7 +45,7 @@ function prepareReveal(
   isMobile = true,
 ) {
   if (!target || target.dataset.srReady === "true") {
-    return;
+    return false;
   }
 
   const { x, y } = getOffset(direction, distance, isMobile);
@@ -54,6 +54,7 @@ function prepareReveal(
   target.style.setProperty("--sr-delay", `${delay}ms`);
   target.classList.add("sr-reveal");
   target.dataset.srReady = "true";
+  return true;
 }
 
 function setupGroupedReveal(
@@ -80,8 +81,9 @@ function setupGroupedReveal(
       if (useEarlyObserver && item.dataset.srEarly !== "true") {
         item.dataset.srEarly = "true";
       }
-      prepareReveal(item, itemDirection, itemDelay, distance, isMobile);
-      observeTarget(item);
+      if (prepareReveal(item, itemDirection, itemDelay, distance, isMobile)) {
+        observeTarget(item);
+      }
     });
   });
 }
@@ -94,15 +96,16 @@ function setupSingleReveal(
   const singles = mainContent.querySelectorAll<HTMLElement>("[data-sr]");
 
   singles.forEach((item) => {
-    if (item.hasAttribute("data-sr-item")) {
+    if (item.hasAttribute("data-sr-item") || item.hasAttribute("data-sr-group")) {
       return;
     }
 
     const direction = item.dataset.sr || "up";
     const delay = Number(item.dataset.srDelay || 0);
     const distance = isMobile ? 16 : Number(item.dataset.srDistance || 24);
-    prepareReveal(item, direction, delay, distance, isMobile);
-    observeTarget(item);
+    if (prepareReveal(item, direction, delay, distance, isMobile)) {
+      observeTarget(item);
+    }
   });
 }
 
@@ -124,8 +127,9 @@ function setupAutoReveal(
       ? "up"
       : revealDirections[index % revealDirections.length];
     const delay = index * (isMobile ? 55 : 85);
-    prepareReveal(item, direction, delay, isMobile ? 14 : 22, isMobile);
-    observeTarget(item);
+    if (prepareReveal(item, direction, delay, isMobile ? 14 : 22, isMobile)) {
+      observeTarget(item);
+    }
   });
 }
 
@@ -153,6 +157,14 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   let defaultObserver: IntersectionObserver | null = null;
   let earlyObserver: IntersectionObserver | null = null;
 
+  const observeTarget = (target: HTMLElement) => {
+    if (target.dataset.srEarly === "true") {
+      earlyObserver?.observe(target);
+    } else {
+      defaultObserver?.observe(target);
+    }
+  };
+
   if (!reducedMotion) {
     const createObserver = (rootMargin: string) =>
       new IntersectionObserver(
@@ -173,50 +185,54 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       isMobile ? "0px 0px 4% 0px" : "0px 0px -2% 0px",
     );
     earlyObserver = createObserver("16% 0px 20% 0px");
-
-    const observeTarget = (target: HTMLElement) => {
-      if (target.dataset.srEarly === "true") {
-        earlyObserver?.observe(target);
-      } else {
-        defaultObserver?.observe(target);
-      }
-    };
-
-    setupGroupedReveal(mainContent, observeTarget, isMobile);
-    setupSingleReveal(mainContent, observeTarget, isMobile);
-    setupAutoReveal(mainContent, observeTarget, isMobile);
-
-    requestAnimationFrame(() => {
-      const vh = window.innerHeight || root.clientHeight;
-      mainContent
-        .querySelectorAll<HTMLElement>('[data-sr-ready="true"]')
-        .forEach((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.top < vh * 0.96 && rect.bottom > 0) {
-            el.classList.add("sr-visible");
-            defaultObserver?.unobserve(el);
-            earlyObserver?.unobserve(el);
-          }
-        });
-    });
   }
 
-  // Query continuous scroll-choreography targets
-  const parallaxItems = reducedMotion
-    ? []
-    : Array.from(document.querySelectorAll<HTMLElement>("[data-sr-parallax]"));
-  const zoomItems = reducedMotion
-    ? []
-    : Array.from(mainContent.querySelectorAll<HTMLElement>("[data-sr-zoom]"));
-  const hscrollStages = reducedMotion
-    ? []
-    : Array.from(mainContent.querySelectorAll<HTMLElement>("[data-sr-hscroll]"));
-  const spySections = Array.from(
-    mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-section]"),
-  );
-  const spyLinks = Array.from(
-    mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"),
-  );
+  // Dynamic target lists refreshed on route/filter/stream updates
+  let parallaxItems: HTMLElement[] = [];
+  let zoomItems: HTMLElement[] = [];
+  let hscrollStages: HTMLElement[] = [];
+  let spySections: HTMLElement[] = [];
+  let spyLinks: HTMLElement[] = [];
+
+  const scanTargets = () => {
+    syncHeaderHeight();
+
+    if (!reducedMotion) {
+      setupGroupedReveal(mainContent, observeTarget, isMobile);
+      setupSingleReveal(mainContent, observeTarget, isMobile);
+      setupAutoReveal(mainContent, observeTarget, isMobile);
+
+      requestAnimationFrame(() => {
+        const vh = window.innerHeight || root.clientHeight;
+        mainContent
+          .querySelectorAll<HTMLElement>('[data-sr-ready="true"]:not(.sr-visible)')
+          .forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < vh * 0.96 && rect.bottom > 0) {
+              el.classList.add("sr-visible");
+              defaultObserver?.unobserve(el);
+              earlyObserver?.unobserve(el);
+            }
+          });
+      });
+    }
+
+    parallaxItems = reducedMotion
+      ? []
+      : Array.from(document.querySelectorAll<HTMLElement>("[data-sr-parallax]"));
+    zoomItems = reducedMotion
+      ? []
+      : Array.from(mainContent.querySelectorAll<HTMLElement>("[data-sr-zoom]"));
+    hscrollStages = reducedMotion
+      ? []
+      : Array.from(mainContent.querySelectorAll<HTMLElement>("[data-sr-hscroll]"));
+    spySections = Array.from(
+      mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-section]"),
+    );
+    spyLinks = Array.from(
+      mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"),
+    );
+  };
 
   let rafId = 0;
   let ticking = false;
@@ -266,10 +282,8 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       if (rect.bottom < -60 || rect.top > vh + 60) continue;
       const minScale = Number(el.dataset.srZoomMin || 0.92);
       const maxScale = Number(el.dataset.srZoomMax || 1.04);
-      // Progress from bottom-entry (0) -> center-pass (1)
       const raw = (vh - rect.top) / (vh + rect.height * 0.65);
       const progress = clamp(raw, 0, 1);
-      // Smooth ease-out curve peaking gently as it passes
       const eased = Math.sin(progress * Math.PI * 0.72);
       const scale = minScale + (maxScale - minScale) * clamp(eased, 0, 1);
       el.style.setProperty("--pq-zoom", scale.toFixed(4));
@@ -311,6 +325,23 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     }
   };
 
+  scanTargets();
+  requestTick();
+
+  // Re-scan cleanly when Next.js Suspense streams or client-side navigation/filtering updates children
+  let mutationTimer: ReturnType<typeof setTimeout> | null = null;
+  let domObserver: MutationObserver | null = null;
+  if (typeof MutationObserver !== "undefined") {
+    domObserver = new MutationObserver(() => {
+      if (mutationTimer) clearTimeout(mutationTimer);
+      mutationTimer = setTimeout(() => {
+        scanTargets();
+        requestTick();
+      }, 45);
+    });
+    domObserver.observe(mainContent, { childList: true, subtree: true });
+  }
+
   const handleResize = () => {
     syncHeaderHeight();
     requestTick();
@@ -318,11 +349,12 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
 
   window.addEventListener("scroll", requestTick, { passive: true });
   window.addEventListener("resize", handleResize, { passive: true });
-  requestTick();
 
   return () => {
     defaultObserver?.disconnect();
     earlyObserver?.disconnect();
+    domObserver?.disconnect();
+    if (mutationTimer) clearTimeout(mutationTimer);
     window.removeEventListener("scroll", requestTick);
     window.removeEventListener("resize", handleResize);
     if (rafId) window.cancelAnimationFrame(rafId);
