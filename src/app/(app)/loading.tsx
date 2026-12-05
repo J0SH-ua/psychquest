@@ -1,11 +1,5 @@
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 
 export default function AppRouteLoading() {
-  return (
-    <PsychQuestLogoLoader
-      fullScreen
-      label="Loading study space"
-      sublabel="Syncing modules, flashcards, and progress"
-    />
-  );
+  return <DashboardPageSkeleton />;
 }

@@ -3,7 +3,9 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -15,6 +17,7 @@ import {
   BookMarked,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Layers,
   LayoutGrid,
   List,
@@ -175,6 +178,64 @@ export function ModuleReaderClient({
   const [selectedTerm, setSelectedTerm] = useState<ReaderKeyTerm | null>(null);
   const [showGlossary, setShowGlossary] = useState(false);
 
+  // Left-side TOC gliding & delayed hover state (matches Profile UserMenu)
+  const [tocEntered, setTocEntered] = useState(false);
+  const [tocHoverIdx, setTocHoverIdx] = useState<number | null>(null);
+  const tocGlidePillRef = useRef<HTMLSpanElement | null>(null);
+  const tocItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tocEnterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tocLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setTocEntered(true));
+    return () => {
+      cancelAnimationFrame(raf);
+      if (tocEnterTimerRef.current) clearTimeout(tocEnterTimerRef.current);
+      if (tocLeaveTimerRef.current) clearTimeout(tocLeaveTimerRef.current);
+    };
+  }, []);
+
+  const tocTargetIdx = tocHoverIdx !== null ? tocHoverIdx : activeIndex;
+
+  useLayoutEffect(() => {
+    const pill = tocGlidePillRef.current;
+    if (!pill) return;
+    if (tocHoverIdx === null || tocHoverIdx === activeIndex) {
+      pill.style.opacity = "0";
+      return;
+    }
+    const el = tocItemRefs.current[tocHoverIdx];
+    if (!el) {
+      pill.style.opacity = "0";
+      return;
+    }
+    pill.style.opacity = "1";
+    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    pill.style.height = `${el.offsetHeight}px`;
+  }, [tocHoverIdx, activeIndex, tocEntered, sections.length]);
+
+  const handleTocEnter = (idx: number) => {
+    if (tocLeaveTimerRef.current) {
+      clearTimeout(tocLeaveTimerRef.current);
+      tocLeaveTimerRef.current = null;
+    }
+    if (tocEnterTimerRef.current) clearTimeout(tocEnterTimerRef.current);
+    tocEnterTimerRef.current = setTimeout(() => {
+      setTocHoverIdx(idx);
+    }, 35);
+  };
+
+  const handleTocLeave = () => {
+    if (tocEnterTimerRef.current) {
+      clearTimeout(tocEnterTimerRef.current);
+      tocEnterTimerRef.current = null;
+    }
+    if (tocLeaveTimerRef.current) clearTimeout(tocLeaveTimerRef.current);
+    tocLeaveTimerRef.current = setTimeout(() => {
+      setTocHoverIdx(null);
+    }, 135);
+  };
+
   const termSet = useMemo(
     () => new Set(effectiveModule.termNormalized),
     [effectiveModule.termNormalized],
@@ -326,7 +387,10 @@ export function ModuleReaderClient({
           }}
         />
 
-        <div className="relative mx-auto max-w-6xl space-y-4">
+        <div
+          data-sr="up"
+          className="relative mx-auto max-w-6xl space-y-4"
+        >
           {/* Top Navigation Bar + Animated Module Switcher Dropdown */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
@@ -442,9 +506,9 @@ export function ModuleReaderClient({
       {/* READER WORKSPACE */}
       <div className="relative z-10 mx-auto mt-4 max-w-6xl px-4 sm:-mt-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
-          {/* "IN THIS MODULE" CARD */}
+          {/* "IN THIS MODULE" CARD — Left-Side Navigation with Gliding & Delayed Hover */}
           <aside
-            data-sr="up"
+            data-sr="left"
             aria-label="Module sections"
             className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 lg:sticky lg:top-22 lg:col-span-4"
           >
@@ -463,20 +527,49 @@ export function ModuleReaderClient({
                 No sections published yet.
               </p>
             ) : (
-              <ol className="mt-3 space-y-1">
+              <ol
+                onMouseLeave={handleTocLeave}
+                className="relative mt-3 space-y-1"
+              >
+                {/* Gliding hover highlight pill */}
+                <span
+                  ref={tocGlidePillRef}
+                  aria-hidden="true"
+                  style={{ opacity: 0, height: 0 }}
+                  className="pointer-events-none absolute inset-x-0 top-0 rounded-xl border border-[#c7ddb5]/75 bg-[#EEF3E9] transition-[transform,height,opacity] duration-220 ease-[var(--pq-ease-out)]"
+                />
+
                 {sections.map((sec, idx) => {
                   const isActive = idx === activeIndex;
+                  const isHovered = tocTargetIdx === idx && !isActive;
                   const num = String(idx + 1).padStart(2, "0");
                   return (
-                    <li key={sec.id}>
+                    <li key={sec.id} className="relative z-10">
                       <button
+                        ref={(el) => {
+                          tocItemRefs.current[idx] = el;
+                        }}
                         type="button"
                         onClick={() => jumpToSection(idx)}
+                        onMouseEnter={() => handleTocEnter(idx)}
+                        onFocus={() => setTocHoverIdx(idx)}
+                        onBlur={handleTocLeave}
                         aria-current={isActive ? "step" : undefined}
-                        className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm transition-all duration-220 ease-[var(--pq-ease-out)] cursor-pointer ${
+                        style={{
+                          transitionDelay: tocEntered
+                            ? `${20 + idx * 24}ms`
+                            : "0ms",
+                        }}
+                        className={`pq-sidenav-item group flex min-h-11 w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm cursor-pointer ${
+                          tocEntered
+                            ? "translate-y-0 opacity-100"
+                            : "translate-y-1.5 opacity-0"
+                        } ${
                           isActive
                             ? "bg-[#245A1F] font-semibold text-white shadow-2xs"
-                            : "font-medium text-[#4b6043] hover:bg-[#F4F7F1] hover:text-[#0F2E12]"
+                            : isHovered
+                              ? "font-medium text-[#0F2E12]"
+                              : "font-medium text-[#4b6043]"
                         }`}
                       >
                         <span
@@ -489,6 +582,17 @@ export function ModuleReaderClient({
                         <span className="min-w-0 flex-1 break-words leading-snug">
                           {sec.title ?? `Section ${idx + 1}`}
                         </span>
+                        <ChevronRight
+                          className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 ${
+                            isActive
+                              ? "text-[#DCEBCA] opacity-100"
+                              : isHovered
+                                ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
+                                : "text-[#728359] opacity-0 group-hover:opacity-70"
+                          }`}
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                        />
                       </button>
                     </li>
                   );

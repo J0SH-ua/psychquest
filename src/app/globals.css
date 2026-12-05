@@ -296,14 +296,25 @@ textarea,
    8. Scrollytelling      - Steps play, scene stays put ([data-sr-scrolly])
    ========================================================================== */
 
-/* 1. Sticky positioning: Headers pin beneath AppNav, then hand off per section */
+/* 1. Sticky positioning: Headers & Search pin beneath AppNav, then hand off per section */
 .pq-sticky-handoff {
   position: sticky;
   top: var(--pq-header-h, 56px);
   z-index: 20;
 }
 
-/* 2. Scroll snap: Horizontal rails & Vertical Scrollytelling step lock-in */
+.pq-sticky-search {
+  position: sticky;
+  top: calc(var(--pq-header-h, 56px) + 0.5rem);
+  z-index: 30;
+  transition:
+    box-shadow 240ms var(--pq-ease-out),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    transform 240ms var(--pq-ease-out);
+}
+
+/* 2. Scroll snap: Horizontal rails, Search result lock-in & Vertical Scrollytelling step lock-in */
 .pq-snap-x {
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 0.25rem;
@@ -312,6 +323,16 @@ textarea,
 .pq-snap-item {
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+
+.pq-search-snap-target {
+  scroll-snap-align: start;
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 8.75rem);
+}
+
+.pq-section-snap {
+  scroll-snap-align: start;
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 4.5rem);
 }
 
 .pq-scrolly-step {
@@ -477,12 +498,13 @@ textarea,
   transform: translate3d(0, 0, 0);
 }
 
-/* 3. Scroll triggered: Fades in on enter */
+/* 3. Scroll triggered & Post-Load Entrance Reveal */
 .sr-reveal {
   opacity: 0;
-  transform: translate3d(var(--sr-x, 0), var(--sr-y, 14px), 0);
+  transform: translate3d(var(--sr-x, 0px), var(--sr-y, 16px), 0)
+    scale3d(var(--sr-scale, 1), var(--sr-scale, 1), 1);
   transition-property: opacity, transform;
-  transition-duration: 560ms;
+  transition-duration: 580ms;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   transition-delay: var(--sr-delay, 0ms);
   will-change: opacity, transform;
@@ -490,13 +512,13 @@ textarea,
 
 @media (min-width: 768px) {
   .sr-reveal {
-    transition-duration: 720ms;
+    transition-duration: 700ms;
   }
 }
 
 .sr-reveal.sr-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
 }
 
 /* 4. Scroll driven: Progress bar follows scroll position (0 -> 1) */
@@ -823,6 +845,119 @@ textarea,
   overflow: hidden;
 }
 
+/* ==========================================================================
+   Idle + Active Loading Botanical Skeleton System
+   Dual-layer motion: sweeping diagonal shimmer + calm organic idle breathing
+   ========================================================================== */
+@keyframes pqSkeletonWave {
+  0% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  100% {
+    transform: translate3d(130%, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonBreath {
+  0%,
+  100% {
+    opacity: 0.94;
+    background-color: #E7F0E1;
+  }
+  50% {
+    opacity: 0.68;
+    background-color: #D8E8CF;
+  }
+}
+
+@keyframes pqSkeletonBreathDark {
+  0%,
+  100% {
+    opacity: 0.92;
+    background-color: rgba(36, 90, 31, 0.58);
+  }
+  50% {
+    opacity: 0.62;
+    background-color: rgba(63, 122, 46, 0.42);
+  }
+}
+
+@keyframes pqSkeletonFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+.pq-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #E7F0E1;
+  animation: pqSkeletonBreath 2.6s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.72) 48%,
+    rgba(244, 249, 240, 0.85) 52%,
+    transparent 85%
+  );
+  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-dark {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(36, 90, 31, 0.55);
+  animation: pqSkeletonBreathDark 2.6s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-dark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(207, 225, 185, 0.22) 50%,
+    transparent 85%
+  );
+  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-idle-card {
+  animation: pqSkeletonFloat 3.4s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+/* Delayed-hover left-side navigation item micro-interaction (matches UserMenu) */
+.pq-sidenav-item {
+  transition:
+    color 200ms var(--pq-ease-out) 25ms,
+    transform 220ms var(--pq-ease-out) 35ms,
+    opacity 260ms var(--pq-ease-out);
+}
+
+@media (hover: hover) {
+  .pq-sidenav-item:hover {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pq-logo-reveal,
   .pq-logo-loop,
@@ -834,14 +969,20 @@ textarea,
   .pq-swap-forward,
   .pq-swap-backward,
   .pq-swap-fade,
-  .pq-route-enter {
+  .pq-route-enter,
+  .pq-skeleton,
+  .pq-skeleton::after,
+  .pq-skeleton-dark,
+  .pq-skeleton-dark::after,
+  .pq-skeleton-idle-card {
     animation: none !important;
     filter: none !important;
     transform: none !important;
     opacity: 1 !important;
   }
 
-  .pq-collapse-grid {
+  .pq-collapse-grid,
+  .pq-sidenav-item {
     transition: none !important;
   }
 }

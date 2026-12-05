@@ -1,10 +1,5 @@
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 
 export default function AdminRouteLoading() {
-  return (
-    <PsychQuestLogoLoader
-      label="Loading Admin Workspace"
-      sublabel="Fetching modules and curriculum tools"
-    />
-  );
+  return <AdminWorkspaceSkeleton rows={3} />;
 }

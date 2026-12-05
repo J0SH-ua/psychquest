@@ -81,6 +81,15 @@ export function StudyLibraryClient({
   const pathname = usePathname() || "/study";
   const [isPending, startTransition] = useTransition();
   const [searchText, setSearchText] = useState(initialFilters.q);
+  const [searchPinned, setSearchPinned] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onScroll = () => setSearchPinned(window.scrollY > 140);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const applyFilters = useCallback(
     (patch: Partial<StudyFilterState>) => {
@@ -214,11 +223,15 @@ export function StudyLibraryClient({
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* FILTER & SEARCH SURFACE */}
+    <div className="space-y-5 sm:space-y-7">
+      {/* PATTERN 1 (STICKY) + PATTERN 2 (SCROLL SNAP) SEARCH & EXAM QUICK BAR */}
       <div
         data-sr="up"
-        className="rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-3.5 shadow-news sm:rounded-3xl sm:p-5"
+        className={`pq-sticky-search rounded-2xl border p-3 backdrop-blur-md sm:rounded-3xl sm:p-4 ${
+          searchPinned
+            ? "border-[#95bb72] bg-white/95 shadow-adjusted"
+            : "border-[#ddead1] bg-[#F8FAF6]/95 shadow-news"
+        }`}
       >
         {/* Search Input */}
         <form
@@ -229,7 +242,7 @@ export function StudyLibraryClient({
           className="relative flex h-12 w-full items-center gap-2 rounded-xl border border-[#ddead1] bg-white px-3.5 transition-all duration-150 focus-within:border-[#3F7A2E] focus-within:ring-2 focus-within:ring-[#A9C78B]/50 sm:h-11"
         >
           <Search
-            className="h-4 w-4 shrink-0 text-[#606F49]"
+            className="h-4 w-4 shrink-0 text-[#245A1F]"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -267,52 +280,8 @@ export function StudyLibraryClient({
           )}
         </form>
 
-        {/* 4 Animated Taxonomy Dropdowns (GlideSelect + StaggeredMenu) */}
-        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <AnimatedSelect
-            id="study-filter-category"
-            ariaLabel="Filter by category"
-            value={initialFilters.category}
-            onChange={(category) => applyFilters({ category, subject: "" })}
-            options={[
-              { value: "", label: "All categories" },
-              ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
-            ]}
-          />
-
-          <AnimatedSelect
-            id="study-filter-subject"
-            ariaLabel="Filter by subject"
-            value={initialFilters.subject}
-            onChange={(subject) => applyFilters({ subject })}
-            options={[
-              { value: "", label: "All subjects" },
-              ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
-            ]}
-          />
-
-          <AnimatedSelect
-            id="study-filter-tag"
-            ariaLabel="Filter by tag"
-            value={initialFilters.tag}
-            onChange={(tag) => applyFilters({ tag })}
-            options={[
-              { value: "", label: "All tags" },
-              ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
-            ]}
-          />
-
-          <AnimatedSelect
-            id="study-filter-level"
-            ariaLabel="Filter by difficulty level"
-            value={initialFilters.difficulty}
-            onChange={(difficulty) => applyFilters({ difficulty })}
-            options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
-          />
-        </div>
-
-        {/* Exam Period Pills + Gliding Sort Switcher */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6EFE0] pt-3">
+        {/* Scroll-Snap Exam Period Pills + Gliding Sort Switcher */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
             aria-label="Exam period filter"
@@ -348,12 +317,59 @@ export function StudyLibraryClient({
         </div>
       </div>
 
-      {/* DEEP SECTION & KEY-TERM MATCHES */}
+      {/* 4 Animated Taxonomy Dropdowns (GlideSelect + StaggeredMenu) */}
+      <div
+        data-sr="up"
+        className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <AnimatedSelect
+          id="study-filter-category"
+          ariaLabel="Filter by category"
+          value={initialFilters.category}
+          onChange={(category) => applyFilters({ category, subject: "" })}
+          options={[
+            { value: "", label: "All categories" },
+            ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
+          ]}
+        />
+
+        <AnimatedSelect
+          id="study-filter-subject"
+          ariaLabel="Filter by subject"
+          value={initialFilters.subject}
+          onChange={(subject) => applyFilters({ subject })}
+          options={[
+            { value: "", label: "All subjects" },
+            ...visibleSubjects.map((s) => ({ value: s.id, label: s.name })),
+          ]}
+        />
+
+        <AnimatedSelect
+          id="study-filter-tag"
+          ariaLabel="Filter by tag"
+          value={initialFilters.tag}
+          onChange={(tag) => applyFilters({ tag })}
+          options={[
+            { value: "", label: "All tags" },
+            ...data.tags.map((t) => ({ value: t.slug, label: t.name })),
+          ]}
+        />
+
+        <AnimatedSelect
+          id="study-filter-level"
+          ariaLabel="Filter by difficulty level"
+          value={initialFilters.difficulty}
+          onChange={(difficulty) => applyFilters({ difficulty })}
+          options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
+        />
+      </div>
+
+      {/* DEEP SECTION & KEY-TERM MATCHES (Snap-aligned beneath sticky search) */}
       {initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
           data-sr="up"
           aria-label="Matching module sections"
-          className="rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-4 sm:rounded-3xl sm:p-5"
+          className="pq-search-snap-target rounded-2xl border border-[#c7ddb5] bg-[#F4F7F1] p-4 sm:rounded-3xl sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">

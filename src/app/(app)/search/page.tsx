@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { SearchPageClient } from "@/components/study/SearchPageClient";
+import { SearchPageAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadSearchPageData } from "@/lib/data/study";
 
 export const metadata: Metadata = {
@@ -31,7 +32,10 @@ async function SearchPageBody({
           }}
         />
 
-        <div className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4">
+        <div
+          data-sr="up"
+          className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4"
+        >
           <div className="min-w-0 max-w-2xl">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A9C78B] sm:text-xs">
               <Link href="/study" className="hover:underline">
@@ -74,25 +78,13 @@ async function SearchPageBody({
   );
 }
 
-function SearchPageSkeleton() {
-  return (
-    <div className="w-full max-w-full overflow-x-clip sm:pb-14">
-      <div className="h-36 bg-[#0F2E12] sm:h-48" />
-      <div className="-mt-5 rounded-t-[26px] border-t border-[#ddead1] bg-white p-4 sm:mx-auto sm:-mt-12 sm:max-w-7xl sm:rounded-3xl sm:border sm:p-8">
-        <div className="h-28 animate-pulse rounded-2xl bg-[#EEF3E9]" />
-        <div className="mt-6 h-64 animate-pulse rounded-3xl bg-[#EEF3E9]" />
-      </div>
-    </div>
-  );
-}
-
 export default function SearchPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
   return (
-    <Suspense fallback={<SearchPageSkeleton />}>
+    <Suspense fallback={<SearchPageAnimatedSkeleton />}>
       <SearchPageBody searchParams={searchParams} />
     </Suspense>
   );

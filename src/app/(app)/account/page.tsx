@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AccountClient } from "@/components/account/AccountClient";
+import { AccountAnimatedSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAccountPageData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ async function AccountPageContent() {
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<div className="min-h-[70dvh] bg-[#FCFDFB]" />}>
+    <Suspense fallback={<AccountAnimatedSkeleton />}>
       <AccountPageContent />
     </Suspense>
   );

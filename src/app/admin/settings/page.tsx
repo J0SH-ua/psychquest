@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AdminSettingsClient } from "@/components/admin/AdminManagementClients";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminSettingsAndAuditData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ async function SettingsAdminContent() {
 
 export default function AdminSettingsPage() {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}>
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
       <SettingsAdminContent />
     </Suspense>
   );
