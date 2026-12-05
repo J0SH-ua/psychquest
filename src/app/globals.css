@@ -1365,48 +1365,16 @@ html.dark .pq-nav-active-pill .pq-nav-active-icon {
 }
 
 /* ==========================================================================
-   Smooth Whole-Site Theme Changing Animation (`toggleDark`)
+   Smooth, low-cost theme change (`toggleDark`)
+   View Transitions animate the page snapshots; other browsers update directly
+   instead of forcing color/background transitions across every DOM node.
    ========================================================================== */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-html.pq-theme-transitioning,
-html.pq-theme-transitioning body,
-html.pq-theme-transitioning header,
-html.pq-theme-transitioning footer,
-html.pq-theme-transitioning nav,
-html.pq-theme-transitioning main,
-html.pq-theme-transitioning section,
-html.pq-theme-transitioning article,
-html.pq-theme-transitioning aside,
-html.pq-theme-transitioning div,
-html.pq-theme-transitioning span,
-html.pq-theme-transitioning p,
-html.pq-theme-transitioning h1,
-html.pq-theme-transitioning h2,
-html.pq-theme-transitioning h3,
-html.pq-theme-transitioning h4,
-html.pq-theme-transitioning a,
-html.pq-theme-transitioning button,
-html.pq-theme-transitioning input,
-html.pq-theme-transitioning textarea,
-html.pq-theme-transitioning select,
-html.pq-theme-transitioning li,
-html.pq-theme-transitioning tr,
-html.pq-theme-transitioning td,
-html.pq-theme-transitioning th {
-  transition-property:
-    background-color,
-    border-color,
-    color,
-    fill,
-    stroke,
-    box-shadow !important;
-  transition-duration: 380ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 /* ==========================================================================
