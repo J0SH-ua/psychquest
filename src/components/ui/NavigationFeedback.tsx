@@ -45,6 +45,14 @@ export function isRouteAlreadyRendered(pathname: string, search = ""): boolean {
   return renderedRoutes.has(normalizeRouteKey(pathname, search));
 }
 
+/**
+ * Call whenever content (modules, assessments, settings) is created, updated, or deleted
+ * so subsequent navigations fetch freshly updated server data.
+ */
+export function invalidateRenderedRoutes() {
+  renderedRoutes.clear();
+}
+
 const listeners = new Set<() => void>();
 let workingDelayTimer: ReturnType<typeof setTimeout> | null = null;
 let workingClearTimer: ReturnType<typeof setTimeout> | null = null;
@@ -202,8 +210,11 @@ export function setPendingNavigation(
   // Unrendered page: wait 140ms before showing loading UI so prefetched/cached pages
   // that resolve immediately also skip loading animations and just play reveal!
   const anchorEl = options?.anchor ?? null;
+  const isInsideMainNav = Boolean(
+    anchorEl?.closest("[data-pq-header], .pq-mobile-bottom-nav"),
+  );
   navLoadingDelayTimer = setTimeout(() => {
-    if (anchorEl && anchorEl.isConnected) {
+    if (anchorEl && anchorEl.isConnected && !isInsideMainNav) {
       clearDomLoadingMarks();
       anchorEl.dataset.pqLoading = "true";
     }
@@ -306,11 +317,14 @@ export function GlobalNavigationFeedback() {
     const target = event.target as HTMLElement | null;
     if (!target) return;
 
-    // 1. Subtle tactile click ring on interactive buttons/tabs/options (no loading spinner!)
+    // 1. Subtle tactile click ring on interactive buttons/tabs/options — NEVER inside main nav
     const interactiveEl = target.closest<HTMLElement>(
       'button:not(:disabled), [role="tab"], [role="option"], [role="menuitem"], [role="radio"], [role="checkbox"], summary',
     );
-    if (interactiveEl) {
+    if (
+      interactiveEl &&
+      !interactiveEl.closest("[data-pq-header], .pq-mobile-bottom-nav")
+    ) {
       interactiveEl.dataset.pqClicked = "true";
       window.setTimeout(() => {
         if (interactiveEl.isConnected) {

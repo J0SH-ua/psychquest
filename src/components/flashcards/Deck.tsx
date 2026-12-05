@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState, useTransition } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +20,9 @@ import type { DeckCard } from "@/lib/flashcards/leitner";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
   getPreviewFlashcardState,
+  getPreviewModuleMutations,
+  isPreviewModuleHiddenFromStudents,
+  MODULES_MUTATED_EVENT,
   recordPreviewFlashcardReview,
 } from "@/lib/preview-store";
 
@@ -43,16 +46,50 @@ export function Deck({
   isPreviewMode?: boolean;
 }) {
   const router = useRouter();
+  const [mutationTick, setMutationTick] = useState(0);
+
+  useEffect(() => {
+    const onMutated = () => setMutationTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
+
+  const effectiveModules = useMemo(() => {
+    void mutationTick;
+    if (!isPreviewMode || typeof window === "undefined") return modules;
+    const mut = getPreviewModuleMutations();
+    return modules
+      .filter((m) => !isPreviewModuleHiddenFromStudents(m.id))
+      .map((m) => {
+        const edit = mut.editsById[m.id];
+        return edit?.title ? { ...m, title: edit.title } : m;
+      });
+  }, [isPreviewMode, modules, mutationTick]);
+
+  const effectiveDeckTitle = useMemo(() => {
+    if (selectedModuleSlugOrAll === "all") return deckTitle;
+    const found = effectiveModules.find((m) => m.slug === selectedModuleSlugOrAll);
+    return found?.title ?? deckTitle;
+  }, [deckTitle, effectiveModules, selectedModuleSlugOrAll]);
+
   const [queue, setQueue] = useState<EnrichedDeckCard[]>(() => {
-    if (!isPreviewMode || !stillLearningOnly || typeof window === "undefined") {
+    if (!isPreviewMode || typeof window === "undefined") {
       return cards;
     }
+    const visibleCards = cards.filter(
+      (c) => !isPreviewModuleHiddenFromStudents(c.module_id),
+    );
+    if (!stillLearningOnly) return visibleCards;
     const local = getPreviewFlashcardState();
-    const filtered = cards.filter((c) => {
+    const filtered = visibleCards.filter((c) => {
       const st = local[c.key];
       return !st || st.box <= 1;
     });
-    return filtered.length > 0 ? filtered : cards;
+    return filtered.length > 0 ? filtered : visibleCards;
   });
   const [reviewedCount, setReviewedCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -172,12 +209,12 @@ export function Deck({
 
         {/* DECK HEADER CARD */}
         <div className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0">
               <h1 className="text-base font-bold leading-snug text-[#0F2E12] sm:text-lg">
-                {deckTitle}
+                {effectiveDeckTitle}
               </h1>
-              {card?.moduleTitle && deckTitle === "All modules" && (
+              {card?.moduleTitle && effectiveDeckTitle === "All modules" && (
                 <p className="mt-0.5 text-xs font-medium text-[#3F7A2E]">
                   {card.moduleTitle}
                 </p>
@@ -189,7 +226,7 @@ export function Deck({
             </p>
           </div>
 
-          {modules.length > 1 && (
+          {effectiveModules.length > 1 && (
             <div className="mt-3.5 border-t border-[#EEF3E9] pt-3.5">
               <AnimatedSelect
                 size="sm"
@@ -204,7 +241,7 @@ export function Deck({
                 }}
                 options={[
                   { value: "all", label: "All modules" },
-                  ...modules.map((m) => ({
+                  ...effectiveModules.map((m) => ({
                     value: m.slug,
                     label: m.title,
                   })),

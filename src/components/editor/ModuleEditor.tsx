@@ -34,8 +34,10 @@ import {
 } from "lucide-react";
 import { upsertCategory, upsertSubject } from "@/actions/labels";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import { claimEditLock, heartbeat, takeOverLock } from "@/actions/locks";
 import { saveModuleContent, setStatus } from "@/actions/modules";
+import { savePreviewCatalogModuleEdit } from "@/lib/preview-store";
 import {
   acceptSuggestion,
   addGlossaryTerm,
@@ -1092,7 +1094,21 @@ export function ModuleEditor({
 
       startTransition(async () => {
         if (isPreviewMode) {
+          const nextSt = publishTarget ?? moduleStatus;
           if (publishTarget) setModuleStatus(publishTarget);
+          savePreviewCatalogModuleEdit(moduleId, {
+            title: title.trim(),
+            subtitle: subtitle.trim() || null,
+            status: nextSt,
+            sectionCount: sectionDrafts.length,
+            sections: sectionDrafts.map((sd, idx) => ({
+              id: sd.id,
+              position: idx,
+              title: sd.heading || null,
+              content: sd.bodyDoc,
+            })),
+          });
+          invalidateRenderedRoutes();
           setDirty(false);
           setFeedback({
             kind: "ok",
@@ -1138,6 +1154,7 @@ export function ModuleEditor({
               ? "Changes published to Student Library!"
               : "Module saved.",
         });
+        invalidateRenderedRoutes();
         router.refresh();
       });
     },

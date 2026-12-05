@@ -1,6 +1,7 @@
 "use client";
 
 import React, {
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -17,32 +18,28 @@ import {
   Info,
   Loader2,
   Pencil,
+  Plus,
   Search,
   Trash2,
-  Upload,
-  Wand2,
 } from "lucide-react";
 import { duplicateModule, setStatus, trashModule } from "@/actions/modules";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
-import { ModuleUploadWizard } from "@/components/admin/ModuleUploadWizard";
 import {
   AnimatedContentSwap,
   CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
-import { clearWorking, notifyWorking } from "@/components/ui/NavigationFeedback";
-import { convertExistingOriginalToWebFormat } from "@/lib/content/convert-to-web";
-import { normalizeTerm } from "@/lib/content/normalize";
-import { loadUploadedOriginalFormatRecordAsync } from "@/lib/content/original-format";
+import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import type {
   AdminModuleCardItem,
   AdminWorkspacePayload,
 } from "@/lib/data/admin-loader";
 import {
-  deletePreviewUploadedModule,
+  getPreviewModuleMutations,
   getPreviewUploadedModules,
-  updatePreviewUploadedModuleContent,
-  updatePreviewUploadedModuleStatus,
+  MODULES_MUTATED_EVENT,
+  setPreviewCatalogModuleStatus,
+  trashPreviewCatalogModule,
 } from "@/lib/preview-store";
 
 const noopSub = () => () => {};
@@ -64,82 +61,33 @@ export function AdminModulesClient({
   const hydrated = useHydrated();
   const router = useRouter();
   const [modules, setModules] = useState<AdminModuleCardItem[]>(data.modules);
-  const [uploadedTick, setUploadedTick] = useState(0);
-  const [showUploader, setShowUploader] = useState(false);
+  const [mutationTick, setMutationTick] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">(
     "all",
   );
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [convertingId, setConvertingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const uploadedIdSet = useMemo(() => {
-    void uploadedTick;
-    if (!data.isPreviewMode || !hydrated) return new Set<string>();
-    return new Set(getPreviewUploadedModules().map((u) => u.id));
-  }, [data.isPreviewMode, hydrated, uploadedTick]);
-
-  async function handleConvertModuleToWeb(mod: AdminModuleCardItem) {
-    setErrorMsg(null);
-    setNoticeMsg(null);
-    setConvertingId(mod.id);
-    notifyWorking(`Converting "${mod.title}" to Website Format…`);
-    try {
-      const orig =
-        (await loadUploadedOriginalFormatRecordAsync(mod.id)) ??
-        (await loadUploadedOriginalFormatRecordAsync(mod.slug)) ??
-        getPreviewUploadedModules().find((u) => u.id === mod.id)?.originalFormat ??
-        null;
-      if (!orig) {
-        setErrorMsg("No original uploaded file found for this module.");
-        return;
-      }
-      const res = await convertExistingOriginalToWebFormat({
-        moduleId: mod.id,
-        currentTitle: mod.title,
-        originalFormat: orig,
-      });
-      const mappedSections = res.sections.map((s, idx) => ({
-        id: s.id ?? crypto.randomUUID(),
-        position: idx,
-        title: s.title,
-        content: s.content,
-        content_text: s.content_text,
-      }));
-      const mappedTerms = res.terms.map((t, idx) => ({
-        id: `${mod.id}-term-${idx}`,
-        section_id: mappedSections[0]?.id ?? "",
-        term: t.term,
-        normalized: normalizeTerm(t.term),
-        definition: null,
-        sentence: t.sentence,
-      }));
-      updatePreviewUploadedModuleContent(mod.id, {
-        doc: res.doc,
-        sections: mappedSections,
-        terms: mappedTerms,
-      });
-      setUploadedTick((t) => t + 1);
-      setNoticeMsg(
-        `Converted "${mod.title}" into ${mappedSections.length} Website Format section${mappedSections.length === 1 ? "" : "s"} & ${mappedTerms.length} key term${mappedTerms.length === 1 ? "" : "s"}.`,
-      );
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Could not convert module to Website Format.",
-      );
-    } finally {
-      setConvertingId(null);
-      clearWorking();
-    }
+  const [prevServerModules, setPrevServerModules] = useState(data.modules);
+  if (prevServerModules !== data.modules) {
+    setPrevServerModules(data.modules);
+    setModules(data.modules);
   }
 
+  useEffect(() => {
+    const onMutated = () => setMutationTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
+
   const previewUploadedCards = useMemo<AdminModuleCardItem[]>(() => {
-    void uploadedTick;
+    void mutationTick;
     if (!data.isPreviewMode || !hydrated) return [];
     return getPreviewUploadedModules().map((u) => ({
       id: u.id,
@@ -152,15 +100,37 @@ export function AdminModulesClient({
       updated_at: u.created_at,
       editingBy: null,
     }));
-  }, [data.isPreviewMode, hydrated, uploadedTick]);
+  }, [data.isPreviewMode, hydrated, mutationTick]);
 
   const allModules = useMemo(() => {
+    void mutationTick;
     const uploadedIds = new Set(previewUploadedCards.map((u) => u.id));
-    return [
+    const combined = [
       ...previewUploadedCards,
       ...modules.filter((m) => !uploadedIds.has(m.id)),
     ];
-  }, [modules, previewUploadedCards]);
+
+    if (!data.isPreviewMode || !hydrated) return combined;
+
+    const mut = getPreviewModuleMutations();
+    return combined
+      .filter(
+        (m) =>
+          !mut.trashedIds.includes(m.id) && !mut.purgedIds.includes(m.id),
+      )
+      .map((m) => {
+        const edit = mut.editsById[m.id];
+        const statusOverride = mut.statusById[m.id];
+        return {
+          ...m,
+          ...(edit?.title ? { title: edit.title } : {}),
+          ...(edit?.sectionCount !== undefined
+            ? { sectionCount: edit.sectionCount }
+            : {}),
+          ...(statusOverride ? { status: statusOverride } : {}),
+        };
+      });
+  }, [data.isPreviewMode, hydrated, modules, mutationTick, previewUploadedCards]);
 
   const filteredModules = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -181,8 +151,9 @@ export function AdminModulesClient({
 
     startTransition(async () => {
       if (data.isPreviewMode) {
-        updatePreviewUploadedModuleStatus(mod.id, nextStatus);
-        setUploadedTick((t) => t + 1);
+        setPreviewCatalogModuleStatus(mod.id, nextStatus);
+        invalidateRenderedRoutes();
+        setMutationTick((t) => t + 1);
         setModules((prev) =>
           prev.map((m) => (m.id === mod.id ? { ...m, status: nextStatus } : m)),
         );
@@ -199,6 +170,7 @@ export function AdminModulesClient({
       setModules((prev) =>
         prev.map((m) => (m.id === mod.id ? { ...m, status: nextStatus } : m)),
       );
+      invalidateRenderedRoutes();
       router.refresh();
     });
   }
@@ -209,8 +181,9 @@ export function AdminModulesClient({
 
     startTransition(async () => {
       if (data.isPreviewMode) {
-        deletePreviewUploadedModule(mod.id);
-        setUploadedTick((t) => t + 1);
+        trashPreviewCatalogModule(mod.id);
+        invalidateRenderedRoutes();
+        setMutationTick((t) => t + 1);
         setModules((prev) => prev.filter((m) => m.id !== mod.id));
         setBusyId(null);
         return;
@@ -223,6 +196,7 @@ export function AdminModulesClient({
         return;
       }
       setModules((prev) => prev.filter((m) => m.id !== mod.id));
+      invalidateRenderedRoutes();
       router.refresh();
     });
   }
@@ -240,6 +214,7 @@ export function AdminModulesClient({
         },
         ...prev,
       ]);
+      invalidateRenderedRoutes();
       return;
     }
 
@@ -252,6 +227,7 @@ export function AdminModulesClient({
         setErrorMsg(res.message);
         return;
       }
+      invalidateRenderedRoutes();
       router.push(`/admin/modules/${res.data.id}/edit`);
     });
   }
@@ -263,26 +239,7 @@ export function AdminModulesClient({
 
   return (
     <div className="space-y-4">
-      <AdminWorkspaceTabs onOpenUpload={() => setShowUploader((v) => !v)} />
-
-      {/* SMOOTH COLLAPSIBLE INLINE UPLOAD MODULE DRAWER */}
-      <div
-        data-open={showUploader ? "true" : "false"}
-        className="pq-collapse-grid"
-      >
-        <div className="pq-collapse-inner">
-          <div className="pb-2">
-            <ModuleUploadWizard
-              isPreviewMode={data.isPreviewMode}
-              onClose={() => setShowUploader(false)}
-              onUploaded={() => {
-                setUploadedTick((t) => t + 1);
-                setShowUploader(false);
-              }}
-            />
-          </div>
-        </div>
-      </div>
+      <AdminWorkspaceTabs />
 
       {/* OVERVIEW METRICS BAR (when on /admin) */}
       {showOverviewStats && (
@@ -323,13 +280,13 @@ export function AdminModulesClient({
           aria-hidden="true"
         />
         <span>
-          {data.isPreviewMode
-            ? "Published changes and uploaded modules appear immediately in this browser preview. Drafts remain hidden from the student view."
-            : "Published changes appear immediately in the student library. Drafts remain hidden from the student view."}
+          Published changes and deletions immediately update the student
+          library, flashcards, and quizzes. Drafts remain hidden from the
+          student view.
         </span>
       </div>
 
-      {/* PATTERN 1 (STICKY) + PATTERN 2 (SNAP) SEARCH & GLIDING STATUS FILTER BAR */}
+      {/* STICKY SEARCH & GLIDING STATUS FILTER BAR */}
       <div
         data-sr="up"
         className="pq-sticky-search flex flex-col gap-2.5 rounded-2xl border border-[#ddead1] bg-white/95 p-3 shadow-news backdrop-blur-md sm:flex-row sm:items-center sm:justify-between"
@@ -367,16 +324,6 @@ export function AdminModulesClient({
         />
       </div>
 
-      {noticeMsg && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-2xl border border-[#b3cf99] bg-[#EEF3E9] px-4 py-3 text-xs font-semibold text-[#245A1F] sm:text-sm"
-        >
-          <Wand2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>{noticeMsg}</span>
-        </div>
-      )}
-
       {errorMsg && (
         <div
           role="alert"
@@ -402,18 +349,15 @@ export function AdminModulesClient({
               No modules match your filter
             </p>
             <p className="mt-1 text-xs text-[#606F49]">
-              Create a new module or upload a Word (.docx), PDF (.pdf),
-              PowerPoint (.pptx), or Markdown (.md) file up to 30 MB to get
-              started.
+              Create a new module from scratch to add sections and key terms.
             </p>
-            <button
-              type="button"
-              onClick={() => setShowUploader(true)}
-              className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer"
+            <Link
+              href="/admin/modules/new?mode=blank"
+              className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]"
             >
-              <Upload className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>Upload module file</span>
-            </button>
+              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span>New module</span>
+            </Link>
           </div>
         ) : (
           <div data-sr-group data-sr-stagger="60" className="space-y-3.5 pt-2">
@@ -465,7 +409,7 @@ export function AdminModulesClient({
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <Link
                       href={`/admin/modules/${mod.id}/edit`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9]"
                     >
                       <Pencil
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -477,7 +421,7 @@ export function AdminModulesClient({
 
                     <Link
                       href={`/admin/modules/${mod.id}/preview`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9]"
                     >
                       <Eye
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -487,39 +431,11 @@ export function AdminModulesClient({
                       <span>Preview</span>
                     </Link>
 
-                    {uploadedIdSet.has(mod.id) && (
-                      <button
-                        type="button"
-                        disabled={convertingId === mod.id}
-                        onClick={() => void handleConvertModuleToWeb(mod)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#245A1F]/35 bg-[#EEF3E9] px-3.5 py-1.5 text-xs font-semibold text-[#245A1F] transition-all hover:bg-[#E1ECDA] active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-                      >
-                        {convertingId === mod.id ? (
-                          <Loader2
-                            className="h-3.5 w-3.5 animate-spin"
-                            strokeWidth={2.2}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Wand2
-                            className="h-3.5 w-3.5"
-                            strokeWidth={2}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span>
-                          {convertingId === mod.id
-                            ? "Converting…"
-                            : "Convert to Web"}
-                        </span>
-                      </button>
-                    )}
-
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleToggleStatus(mod)}
-                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         isPublished
                           ? "border-[#e2e8dd] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
                           : "border-[#245A1F] bg-[#245A1F] text-white hover:bg-[#3F7A2E]"
@@ -538,7 +454,7 @@ export function AdminModulesClient({
                     <Link
                       href={`/admin/modules/${mod.id}/report`}
                       aria-label={`Analytics report for ${mod.title}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9]"
                     >
                       <BarChart3
                         className="h-3.5 w-3.5"
@@ -553,7 +469,7 @@ export function AdminModulesClient({
                       disabled={isBusy}
                       aria-label={`Duplicate ${mod.title}`}
                       onClick={() => handleDuplicate(mod)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <Copy
                         className="h-3.5 w-3.5"

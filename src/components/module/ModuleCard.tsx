@@ -1,10 +1,50 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { LibraryModule } from "@/lib/data/modules";
+import {
+  getPreviewModuleMutations,
+  isPreviewModuleHiddenFromStudents,
+  MODULES_MUTATED_EVENT,
+} from "@/lib/preview-store";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressRing } from "./ProgressRing";
 
+const emptySubscribe = () => () => {};
+function useHydrated() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 export function ModuleCard({ module }: { module: LibraryModule }) {
+  const hydrated = useHydrated();
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const onMutated = () => setTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
+
+  void tick;
+  if (hydrated && isPreviewModuleHiddenFromStudents(module.id)) {
+    return null;
+  }
+
+  const edit = hydrated ? getPreviewModuleMutations().editsById[module.id] : undefined;
+  const displayTitle = edit?.title ?? module.title;
+  const displaySubtitle =
+    edit?.subtitle !== undefined ? edit.subtitle : module.subtitle;
+
   const percent = module.progress?.percent ?? 0;
   const resumeHref = module.progress?.last_section_id
     ? `/study/${module.slug}?s=${module.progress.last_section_id}`
@@ -32,12 +72,12 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
         </div>
 
         <h4 className="mt-3 text-base font-bold text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
-          {module.title}
+          {displayTitle}
         </h4>
 
-        {module.subtitle && (
+        {displaySubtitle && (
           <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
-            {module.subtitle}
+            {displaySubtitle}
           </p>
         )}
 

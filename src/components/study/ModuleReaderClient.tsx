@@ -20,21 +20,13 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Download,
-  FileText,
-  Globe,
   Layers,
   LayoutGrid,
   Link2,
   List,
   Loader2,
-  Maximize2,
-  Minimize2,
   Tag,
-  Wand2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { useTheme } from "@/components/layout/ThemeProvider";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
@@ -46,16 +38,7 @@ import {
   CountUp,
   GlidingTabs,
 } from "@/components/ui/MotionPrimitives";
-import { clearWorking, notifyWorking } from "@/components/ui/NavigationFeedback";
-import { convertExistingOriginalToWebFormat } from "@/lib/content/convert-to-web";
-import { normalizeTerm } from "@/lib/content/normalize";
-import {
-  applyOriginalProjectionViewOptions,
-  buildFallbackOriginalFormatFromDoc,
-  getUploadedOriginalFormatRecord,
-  loadUploadedOriginalFormatRecordAsync,
-  type UploadedOriginalFormat,
-} from "@/lib/content/original-format";
+import { notifyWorking } from "@/components/ui/NavigationFeedback";
 import type { DocNode } from "@/lib/content/schema";
 import type {
   EnrichedReaderModule,
@@ -63,8 +46,10 @@ import type {
   ReaderPeerModule,
 } from "@/lib/data/study";
 import {
+  getPreviewModuleMutations,
   getPreviewUploadedModules,
-  updatePreviewUploadedModuleContent,
+  isPreviewModuleHiddenFromStudents,
+  MODULES_MUTATED_EVENT,
 } from "@/lib/preview-store";
 
 function formatOrdinalYear(year: number) {
@@ -101,7 +86,6 @@ export function ModuleReaderClient({
   requestedSlug,
   initialSectionId,
   initialViewMode = "full",
-  initialFormatMode = "web",
   isPreviewMode,
   adminPreviewBackHref,
 }: {
@@ -117,21 +101,23 @@ export function ModuleReaderClient({
   const hydrated = useHydrated();
   const router = useRouter();
   const { dark: darkReader } = useTheme();
+  const [mutationTick, setMutationTick] = useState(0);
 
-  // Live override when user converts an Original-format module into Website Format on the fly
-  const [convertedOverride, setConvertedOverride] = useState<{
-    sections: EnrichedReaderModule["sections"];
-    keyTerms: ReaderKeyTerm[];
-  } | null>(null);
-  const [convertingToWeb, setConvertingToWeb] = useState(false);
-  const [asyncOriginalFormat, setAsyncOriginalFormat] =
-    useState<UploadedOriginalFormat | null>(null);
+  useEffect(() => {
+    const onMutated = () => setMutationTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
 
-  // Hydrate custom uploaded module in preview mode if requestedSlug matches localStorage
-  const customUploadedList = useMemo(
-    () => (isPreviewMode && hydrated ? getPreviewUploadedModules() : []),
-    [hydrated, isPreviewMode],
-  );
+  // Hydrate custom module in preview mode if requestedSlug matches localStorage
+  const customUploadedList = useMemo(() => {
+    void mutationTick;
+    return isPreviewMode && hydrated ? getPreviewUploadedModules() : [];
+  }, [hydrated, isPreviewMode, mutationTick]);
 
   const matchedUploadedEntry = useMemo(() => {
     if (!hydrated) return null;
@@ -143,7 +129,22 @@ export function ModuleReaderClient({
     );
   }, [customUploadedList, hydrated, requestedSlug, serverModule.id, serverModule.slug]);
 
+  const isDeletedOrHiddenInPreview = useMemo(() => {
+    void mutationTick;
+    if (!isPreviewMode || !hydrated || adminPreviewBackHref) return false;
+    const targetId = matchedUploadedEntry?.id ?? serverModule.id;
+    return isPreviewModuleHiddenFromStudents(targetId);
+  }, [
+    adminPreviewBackHref,
+    hydrated,
+    isPreviewMode,
+    matchedUploadedEntry?.id,
+    mutationTick,
+    serverModule.id,
+  ]);
+
   const effectiveModule = useMemo<EnrichedReaderModule>(() => {
+    void mutationTick;
     const base: EnrichedReaderModule =
       !isPreviewMode || !hydrated || !matchedUploadedEntry
         ? serverModule
@@ -189,80 +190,28 @@ export function ModuleReaderClient({
             keyTerms: matchedUploadedEntry.terms,
           };
 
-    if (!convertedOverride) return base;
+    if (!isPreviewMode || !hydrated) return base;
+    const mut = getPreviewModuleMutations();
+    const edit = mut.editsById[base.id];
+    if (!edit) return base;
     return {
       ...base,
-      sections: convertedOverride.sections,
-      keyTerms: convertedOverride.keyTerms,
-      termNormalized: convertedOverride.keyTerms.map((t) => t.normalized),
+      ...(edit.title ? { title: edit.title } : {}),
+      ...(edit.subtitle !== undefined ? { subtitle: edit.subtitle } : {}),
+      ...(edit.sections ? { sections: edit.sections } : {}),
     };
   }, [
-    convertedOverride,
     hydrated,
     isPreviewMode,
     matchedUploadedEntry,
+    mutationTick,
     serverModule,
   ]);
 
-  // Hydrate large <= 30 MB original formats from IndexedDB if needed
-  useEffect(() => {
-    if (!hydrated) return;
-    let cancelled = false;
-    void (async () => {
-      const fromIdb =
-        (await loadUploadedOriginalFormatRecordAsync(effectiveModule.id)) ??
-        (await loadUploadedOriginalFormatRecordAsync(effectiveModule.slug)) ??
-        (await loadUploadedOriginalFormatRecordAsync(requestedSlug));
-      if (!cancelled && fromIdb) {
-        setAsyncOriginalFormat(fromIdb);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [effectiveModule.id, effectiveModule.slug, hydrated, requestedSlug]);
-
-  // Resolve Original Uploaded Document Format (from IndexedDB, localStorage registry, uploaded entry, or doc fallback)
-  const uploadedOriginalFormat = useMemo<UploadedOriginalFormat | null>(() => {
-    if (!hydrated) return null;
-    if (asyncOriginalFormat) return asyncOriginalFormat;
-    const stored =
-      getUploadedOriginalFormatRecord(effectiveModule.id) ??
-      getUploadedOriginalFormatRecord(effectiveModule.slug) ??
-      getUploadedOriginalFormatRecord(requestedSlug);
-    if (stored) return stored;
-    if (
-      matchedUploadedEntry?.originalFormat &&
-      (matchedUploadedEntry.originalFormat.pdfDataUrl ||
-        matchedUploadedEntry.originalFormat.srcDoc ||
-        matchedUploadedEntry.originalFormat.rawText)
-    ) {
-      return matchedUploadedEntry.originalFormat;
-    }
-
-    if (matchedUploadedEntry) {
-      return buildFallbackOriginalFormatFromDoc({
-        title: matchedUploadedEntry.title,
-        fileName: `${matchedUploadedEntry.slug}.docx`,
-        doc: matchedUploadedEntry.doc,
-      });
-    }
-    return null;
-  }, [
-    asyncOriginalFormat,
-    effectiveModule.id,
-    effectiveModule.slug,
-    hydrated,
-    matchedUploadedEntry,
-    requestedSlug,
-  ]);
-
-  const isUploadedModule = Boolean(uploadedOriginalFormat);
-
   const effectivePeerModules = useMemo<ReaderPeerModule[]>(() => {
-    if (!isPreviewMode || !hydrated || customUploadedList.length === 0) {
-      return peerModules;
-    }
+    void mutationTick;
+    if (!isPreviewMode || !hydrated) return peerModules;
+    const mut = getPreviewModuleMutations();
     const extra: ReaderPeerModule[] = customUploadedList
       .filter((u) => u.status === "published")
       .map((u) => ({
@@ -272,11 +221,17 @@ export function ModuleReaderClient({
         subjectName: u.subjectName,
       }));
     const existingSlugs = new Set(extra.map((e) => e.slug));
-    return [
+    const merged = [
       ...extra,
       ...peerModules.filter((p) => !existingSlugs.has(p.slug)),
     ];
-  }, [customUploadedList, hydrated, isPreviewMode, peerModules]);
+    return merged
+      .filter((p) => !isPreviewModuleHiddenFromStudents(p.id))
+      .map((p) => {
+        const edit = mut.editsById[p.id];
+        return edit?.title ? { ...p, title: edit.title } : p;
+      });
+  }, [customUploadedList, hydrated, isPreviewMode, mutationTick, peerModules]);
 
   const sections = effectiveModule.sections;
   const sectionIds = useMemo(() => sections.map((s) => s.id), [sections]);
@@ -289,11 +244,6 @@ export function ModuleReaderClient({
   }, [effectiveModule.progress?.last_section_id, initialSectionId, sections]);
 
   const [viewMode, setViewMode] = useState<"full" | "cards">(initialViewMode);
-  const [formatMode, setFormatMode] = useState<"web" | "original">(
-    initialFormatMode,
-  );
-  const [originalZoom, setOriginalZoom] = useState<number>(100);
-  const [originalPaperSheet, setOriginalPaperSheet] = useState<boolean>(true);
   const [microNotice, setMicroNotice] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(initialIndex);
   const [jumpingTocIdx, setJumpingTocIdx] = useState<number | null>(null);
@@ -307,8 +257,6 @@ export function ModuleReaderClient({
   const termModalCloseTimerRef = useRef<number | null>(null);
   const [showGlossary, setShowGlossary] = useState(false);
 
-  const activeFormatMode = isUploadedModule ? formatMode : "web";
-
   // Left-side TOC gliding active + hover state
   const [tocEntered, setTocEntered] = useState(false);
   const [tocHoverIdx, setTocHoverIdx] = useState<number | null>(null);
@@ -318,7 +266,6 @@ export function ModuleReaderClient({
   const tocEnterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tocLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollClickLockRef = useRef<number>(0);
-  const pendingScrollIdxRef = useRef<number | null>(null);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setTocEntered(true));
@@ -331,14 +278,10 @@ export function ModuleReaderClient({
 
   const tocTargetIdx = tocHoverIdx !== null ? tocHoverIdx : activeIndex;
 
-  // Gliding solid #245A1F active section pill
+  // Gliding light-green active section pill
   useLayoutEffect(() => {
     const pill = tocActivePillRef.current;
     if (!pill) return;
-    if (activeFormatMode !== "web") {
-      pill.style.opacity = "0";
-      return;
-    }
     const el = tocItemRefs.current[activeIndex];
     if (!el) {
       pill.style.opacity = "0";
@@ -347,15 +290,12 @@ export function ModuleReaderClient({
     pill.style.opacity = "1";
     pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
-  }, [activeFormatMode, activeIndex, tocEntered, sections.length]);
+  }, [activeIndex, tocEntered, sections.length]);
 
   useLayoutEffect(() => {
     const pill = tocGlidePillRef.current;
     if (!pill) return;
-    if (
-      tocHoverIdx === null ||
-      (activeFormatMode === "web" && tocHoverIdx === activeIndex)
-    ) {
+    if (tocHoverIdx === null || tocHoverIdx === activeIndex) {
       pill.style.opacity = "0";
       return;
     }
@@ -367,7 +307,7 @@ export function ModuleReaderClient({
     pill.style.opacity = "1";
     pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
-  }, [activeFormatMode, tocHoverIdx, activeIndex, tocEntered, sections.length]);
+  }, [tocHoverIdx, activeIndex, tocEntered, sections.length]);
 
   const handleTocEnter = (idx: number) => {
     if (tocLeaveTimerRef.current) {
@@ -425,11 +365,7 @@ export function ModuleReaderClient({
   }, [initialSectionId]);
 
   useEffect(() => {
-    if (
-      activeFormatMode !== "web" ||
-      viewMode !== "full" ||
-      sections.length === 0
-    ) {
+    if (viewMode !== "full" || sections.length === 0) {
       return;
     }
 
@@ -467,23 +403,7 @@ export function ModuleReaderClient({
       window.removeEventListener("scroll", updateActiveOnScroll);
       window.removeEventListener("resize", updateActiveOnScroll);
     };
-  }, [activeFormatMode, sections, viewMode]);
-
-  // Execute deferred scroll after switching from "original" -> "web"
-  useEffect(() => {
-    if (activeFormatMode !== "web" || pendingScrollIdxRef.current === null) {
-      return;
-    }
-    const targetIdx = pendingScrollIdxRef.current;
-    pendingScrollIdxRef.current = null;
-    const target = sections[targetIdx];
-    if (!target || viewMode !== "full") return;
-    const timer = window.setTimeout(() => {
-      const el = document.getElementById(`section-${target.id}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 90);
-    return () => window.clearTimeout(timer);
-  }, [activeFormatMode, sections, viewMode]);
+  }, [sections, viewMode]);
 
   const jumpToSection = useCallback(
     (index: number) => {
@@ -497,12 +417,6 @@ export function ModuleReaderClient({
       setActiveIndex(index);
       setMaxReachedIndex((prev) => Math.max(prev, index));
 
-      if (activeFormatMode === "original") {
-        pendingScrollIdxRef.current = index;
-        setFormatMode("web");
-        return;
-      }
-
       if (viewMode === "full") {
         const target = sections[index];
         if (!target) return;
@@ -512,7 +426,7 @@ export function ModuleReaderClient({
         }
       }
     },
-    [activeFormatMode, activeIndex, sections, viewMode],
+    [activeIndex, sections, viewMode],
   );
 
   // Keyboard navigation in Cards mode (ArrowLeft / ArrowRight)
@@ -673,24 +587,6 @@ export function ModuleReaderClient({
     [],
   );
 
-  const formatTabs = useMemo(
-    () => [
-      {
-        id: "web" as const,
-        label: "Web format",
-        icon: <Globe className="h-4 w-4" strokeWidth={2} aria-hidden="true" />,
-      },
-      {
-        id: "original" as const,
-        label: "Original format",
-        icon: (
-          <FileText className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-        ),
-      },
-    ],
-    [],
-  );
-
   const triggerMicroNotice = useCallback((msg: string) => {
     setMicroNotice(msg);
     window.setTimeout(() => {
@@ -706,114 +602,27 @@ export function ModuleReaderClient({
     triggerMicroNotice("Section link copied");
   }, [activeSectionId, triggerMicroNotice]);
 
-  const handleDownloadOriginal = useCallback(() => {
-    if (!uploadedOriginalFormat || typeof document === "undefined") return;
-    if (uploadedOriginalFormat.pdfDataUrl) {
-      const a = document.createElement("a");
-      a.href = uploadedOriginalFormat.pdfDataUrl;
-      a.download = uploadedOriginalFormat.fileName || `${effectiveModule.slug}.pdf`;
-      a.click();
-      triggerMicroNotice("Original PDF downloaded");
-      return;
-    }
-    const content =
-      uploadedOriginalFormat.rawText ?? uploadedOriginalFormat.srcDoc ?? "";
-    const mime =
-      uploadedOriginalFormat.kind === "json"
-        ? "application/json"
-        : uploadedOriginalFormat.kind === "markdown"
-          ? "text/markdown"
-          : uploadedOriginalFormat.kind === "text"
-            ? "text/plain"
-            : "text/html";
-    const ext =
-      uploadedOriginalFormat.kind === "docx"
-        ? `${uploadedOriginalFormat.fileName.replace(/\.docx$/i, "")}.html`
-        : uploadedOriginalFormat.fileName;
-    const blob = new Blob([content], { type: mime });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = ext;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
-    triggerMicroNotice("Original document downloaded");
-  }, [effectiveModule.slug, triggerMicroNotice, uploadedOriginalFormat]);
-
-  const projectedOriginalSrcDoc = useMemo(() => {
-    if (!uploadedOriginalFormat?.srcDoc) return "";
-    return applyOriginalProjectionViewOptions(uploadedOriginalFormat.srcDoc, {
-      zoomPercent: originalZoom,
-      paperLayout: originalPaperSheet,
-    });
-  }, [originalPaperSheet, originalZoom, uploadedOriginalFormat]);
-
-  const handleConvertOriginalToWebsiteFormat = useCallback(async () => {
-    if (!uploadedOriginalFormat || convertingToWeb) return;
-    setConvertingToWeb(true);
-    notifyWorking(`Converting ${uploadedOriginalFormat.fileName} to Website Format…`);
-    try {
-      const res = await convertExistingOriginalToWebFormat({
-        moduleId: effectiveModule.id,
-        currentTitle: effectiveModule.title,
-        originalFormat: uploadedOriginalFormat,
-      });
-
-      const mappedSections: EnrichedReaderModule["sections"] = res.sections.map(
-        (s, idx) => ({
-          id: s.id ?? `${effectiveModule.id}-sec-${idx}`,
-          position: idx,
-          title: s.title,
-          content: s.content,
-        }),
-      );
-
-      const mappedTerms: ReaderKeyTerm[] = res.terms.map((t, idx) => ({
-        id: `${effectiveModule.id}-term-${idx}`,
-        section_id: mappedSections[0]?.id ?? "",
-        term: t.term,
-        normalized: normalizeTerm(t.term),
-        definition: null,
-        sentence: t.sentence,
-      }));
-
-      setConvertedOverride({
-        sections: mappedSections,
-        keyTerms: mappedTerms,
-      });
-      setActiveIndex(0);
-      setFormatMode("web");
-
-      if (isPreviewMode) {
-        updatePreviewUploadedModuleContent(effectiveModule.id, {
-          doc: res.doc,
-          sections: res.sections.map((s, idx) => ({
-            id: s.id ?? `${effectiveModule.id}-sec-${idx}`,
-            position: idx,
-            title: s.title,
-            content: s.content,
-          })),
-          terms: mappedTerms,
-        });
-      }
-
-      triggerMicroNotice(
-        `Converted ${mappedSections.length} Website Format section${mappedSections.length === 1 ? "" : "s"}`,
-      );
-    } catch {
-      triggerMicroNotice("Could not convert document");
-    } finally {
-      setConvertingToWeb(false);
-      clearWorking();
-    }
-  }, [
-    convertingToWeb,
-    effectiveModule.id,
-    effectiveModule.title,
-    isPreviewMode,
-    triggerMicroNotice,
-    uploadedOriginalFormat,
-  ]);
+  if (isDeletedOrHiddenInPreview) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+        <div className="rounded-3xl border border-[#ddead1] bg-white p-8 shadow-card">
+          <h1 className="text-xl font-bold text-[#0F2E12]">
+            Module unavailable
+          </h1>
+          <p className="mt-2 text-sm text-[#606F49]">
+            This module has been unpublished or removed from the Study Library.
+          </p>
+          <Link
+            href="/study"
+            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3F7A2E]"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>Back to Study Library</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -899,28 +708,7 @@ export function ModuleReaderClient({
                 <span className="inline-flex items-center rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12]">
                   {subjectBadge}
                 </span>
-                {isUploadedModule && uploadedOriginalFormat && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8BD97C]/35 bg-[#204D24] px-3 py-1 text-xs font-semibold text-[#DCEBCA]">
-                    <FileText
-                      className="h-3.5 w-3.5 text-[#9BE086]"
-                      strokeWidth={2}
-                      aria-hidden="true"
-                    />
-                    <span>Uploaded module · {uploadedOriginalFormat.fileName}</span>
-                  </span>
-                )}
               </div>
-
-              {isUploadedModule && (
-                <GlidingTabs
-                  ariaLabel="Module display format"
-                  size="sm"
-                  variant="dark"
-                  items={formatTabs}
-                  value={activeFormatMode}
-                  onChange={setFormatMode}
-                />
-              )}
             </div>
 
             <BlurText
@@ -1015,37 +803,6 @@ export function ModuleReaderClient({
               </span>
             </div>
 
-            {isUploadedModule && uploadedOriginalFormat && (
-              <button
-                type="button"
-                onClick={() => setFormatMode("original")}
-                aria-current={activeFormatMode === "original" ? "page" : undefined}
-                className={`mt-3 flex min-h-10 w-full items-center justify-between rounded-xl border px-3.5 py-2 text-left text-xs font-semibold transition-all cursor-pointer ${
-                  activeFormatMode === "original"
-                    ? "border-[#245A1F] bg-[#245A1F] text-white shadow-2xs"
-                    : darkReader
-                      ? "border-white/10 bg-[#1B311F] text-[#DCEBCA] hover:bg-[#223D27]"
-                      : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F] hover:bg-[#EEF3E9]"
-                }`}
-              >
-                <span className="inline-flex min-w-0 items-center gap-2">
-                  <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  <span className="truncate">
-                    Original file ({uploadedOriginalFormat.fileName})
-                  </span>
-                </span>
-                <ChevronRight
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    activeFormatMode === "original"
-                      ? "text-[#DCEBCA]"
-                      : "text-[#728359]"
-                  }`}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-
             {sections.length === 0 ? (
               <p
                 className={`mt-3 px-1 text-xs ${
@@ -1059,12 +816,12 @@ export function ModuleReaderClient({
                 onMouseLeave={handleTocLeave}
                 className="relative mt-3 space-y-1"
               >
-                {/* Solid gliding active section pill */}
+                {/* Light-green gliding active section pill */}
                 <span
                   ref={tocActivePillRef}
                   aria-hidden="true"
                   style={{ opacity: 0, height: 0 }}
-                  className="pointer-events-none absolute inset-x-0 top-0 rounded-xl bg-[#245A1F] shadow-2xs transition-[transform,height,opacity] duration-260 ease-[var(--pq-ease-out)]"
+                  className="pq-nav-active-pill pointer-events-none absolute inset-x-0 top-0 rounded-xl bg-[#DCEBCA] shadow-2xs transition-[transform,height,opacity] duration-260 ease-[var(--pq-ease-out)]"
                 />
 
                 {/* Gliding hover highlight pill */}
@@ -1080,8 +837,7 @@ export function ModuleReaderClient({
                 />
 
                 {sections.map((sec, idx) => {
-                  const isActive =
-                    activeFormatMode === "web" && idx === activeIndex;
+                  const isActive = idx === activeIndex;
                   const isHovered = tocTargetIdx === idx && !isActive;
                   const isJumping = jumpingTocIdx === idx;
                   const num = String(idx + 1).padStart(2, "0");
@@ -1108,7 +864,7 @@ export function ModuleReaderClient({
                             : "translate-y-1.5 opacity-0"
                         } ${
                           isActive
-                            ? "font-semibold text-white"
+                            ? "pq-nav-active-text font-semibold text-[#0F2E12]"
                             : isHovered
                               ? darkReader
                                 ? "font-medium text-white"
@@ -1121,7 +877,7 @@ export function ModuleReaderClient({
                         <span
                           className={`shrink-0 text-xs font-bold ${
                             isActive
-                              ? "text-[#DCEBCA]"
+                              ? "pq-nav-active-icon text-[#163F18]"
                               : darkReader
                                 ? "text-[#8BD97C]"
                                 : "text-[#3F7A2E]"
@@ -1135,7 +891,9 @@ export function ModuleReaderClient({
                         {isJumping ? (
                           <Loader2
                             className={`h-3.5 w-3.5 shrink-0 animate-spin ${
-                              isActive ? "text-[#DCEBCA]" : "text-[#245A1F]"
+                              isActive
+                                ? "pq-nav-active-icon text-[#163F18]"
+                                : "text-[#245A1F]"
                             }`}
                             strokeWidth={2.2}
                             aria-hidden="true"
@@ -1144,7 +902,7 @@ export function ModuleReaderClient({
                           <ChevronRight
                             className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 ${
                               isActive
-                                ? "text-[#DCEBCA] opacity-100"
+                                ? "pq-nav-active-icon text-[#163F18] opacity-100"
                                 : isHovered
                                   ? "translate-x-0.5 text-[#6E9A47] opacity-100"
                                   : "text-[#728359] opacity-0 group-hover:opacity-70"
@@ -1229,7 +987,7 @@ export function ModuleReaderClient({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <span
-                    className={`text-xs font-medium sm:text-sm ${
+                    className={`shrink-0 whitespace-nowrap text-xs font-medium sm:text-sm ${
                       darkReader ? "text-[#A8C293]" : "text-[#606F49]"
                     }`}
                   >
@@ -1254,7 +1012,7 @@ export function ModuleReaderClient({
                   />
                 </div>
 
-                {/* Quick Reader Utility Buttons: Convert to Website Format + Copy Section Link */}
+                {/* Quick Reader Utility Buttons: Copy Section Link */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   {microNotice && (
                     <span
@@ -1264,39 +1022,6 @@ export function ModuleReaderClient({
                       <Check className="h-3 w-3 text-[#9BE086]" strokeWidth={2.3} aria-hidden="true" />
                       <span>{microNotice}</span>
                     </span>
-                  )}
-
-                  {isUploadedModule && uploadedOriginalFormat && (
-                    <button
-                      type="button"
-                      disabled={convertingToWeb}
-                      onClick={() => void handleConvertOriginalToWebsiteFormat()}
-                      title="Convert uploaded document into structured Website Format sections & key terms"
-                      className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.96] disabled:opacity-60 cursor-pointer ${
-                        darkReader
-                          ? "border-[#6CC25E]/35 bg-[#204225] text-[#E6F5DE] hover:bg-[#28522E]"
-                          : "border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F] hover:bg-[#E1ECDA]"
-                      }`}
-                    >
-                      {convertingToWeb ? (
-                        <Loader2
-                          className="h-3.5 w-3.5 animate-spin"
-                          strokeWidth={2.2}
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Wand2
-                          className="h-3.5 w-3.5"
-                          strokeWidth={2}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>
-                        {convertingToWeb
-                          ? "Converting…"
-                          : "Convert to Website Format"}
-                      </span>
-                    </button>
                   )}
 
                   <button
@@ -1317,29 +1042,16 @@ export function ModuleReaderClient({
 
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Uploaded Module Format Switcher: Web format vs Original format */}
-                  {isUploadedModule && (
-                    <GlidingTabs
-                      ariaLabel="Switch between web format and original uploaded format"
-                      variant={darkReader ? "dark" : "moss"}
-                      items={formatTabs}
-                      value={activeFormatMode}
-                      onChange={setFormatMode}
-                    />
-                  )}
-
-                  {activeFormatMode === "web" && (
-                    <GlidingTabs
-                      ariaLabel="Reading layout mode"
-                      variant={darkReader ? "dark" : "light"}
-                      items={viewTabs}
-                      value={viewMode}
-                      onChange={setViewMode}
-                    />
-                  )}
+                  <GlidingTabs
+                    ariaLabel="Reading layout mode"
+                    variant={darkReader ? "dark" : "light"}
+                    items={viewTabs}
+                    value={viewMode}
+                    onChange={setViewMode}
+                  />
                 </div>
 
-                {activeFormatMode === "web" && effectiveModule.keyTerms.length > 0 && (
+                {effectiveModule.keyTerms.length > 0 && (
                   <span
                     className={`text-[11px] font-medium ${
                       darkReader ? "text-[#9FB88C]" : "text-[#606F49]"
@@ -1419,154 +1131,12 @@ export function ModuleReaderClient({
               </div>
             )}
 
-            {/* READING BODY: Animated swap between Original Format Panel, Full Page & Section Cards */}
+            {/* READING BODY: Animated swap between Full Page & Section Cards */}
             <AnimatedContentSwap
-              swapKey={`${effectiveModule.id}::${activeFormatMode}::${viewMode}`}
+              swapKey={`${effectiveModule.id}::${viewMode}`}
               direction="fade"
             >
-              {activeFormatMode === "original" && uploadedOriginalFormat ? (
-                <div className="py-5 space-y-3.5">
-                  {/* Original Document Projection Panel Header Bar */}
-                  <div
-                    className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 ${
-                      darkReader
-                        ? "border-white/10 bg-[#1B311F] text-[#DCEBCA]"
-                        : "border-[#ddead1] bg-[#F6F9F3] text-[#0F2E12]"
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <FileText
-                        className={`h-4 w-4 shrink-0 ${
-                          darkReader ? "text-[#9BE086]" : "text-[#245A1F]"
-                        }`}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate text-xs font-bold sm:text-sm">
-                        {uploadedOriginalFormat.fileName}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {uploadedOriginalFormat.kind !== "pdf" && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOriginalZoom((z) => Math.max(80, z - 10))
-                            }
-                            aria-label="Zoom out original document"
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                              darkReader
-                                ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#223D27]"
-                                : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
-                            }`}
-                          >
-                            <ZoomOut className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                          </button>
-                          <span className="min-w-11 text-center text-xs font-semibold tabular-nums">
-                            {originalZoom}%
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setOriginalZoom((z) => Math.min(130, z + 10))
-                            }
-                            aria-label="Zoom in original document"
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                              darkReader
-                                ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#223D27]"
-                                : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
-                            }`}
-                          >
-                            <ZoomIn className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setOriginalPaperSheet((v) => !v)}
-                            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                              darkReader
-                                ? "border-white/10 bg-[#142517] text-[#CFE1B9] hover:bg-[#223D27]"
-                                : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
-                            }`}
-                          >
-                            {originalPaperSheet ? (
-                              <>
-                                <Maximize2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                                <span>Fit width</span>
-                              </>
-                            ) : (
-                              <>
-                                <Minimize2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                                <span>Paper view</span>
-                              </>
-                            )}
-                          </button>
-                        </>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={convertingToWeb}
-                        onClick={() => void handleConvertOriginalToWebsiteFormat()}
-                        className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
-                          darkReader
-                            ? "border-[#6CC25E]/35 bg-[#204225] text-[#E6F5DE] hover:bg-[#28522E]"
-                            : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
-                        }`}
-                      >
-                        {convertingToWeb ? (
-                          <Loader2
-                            className="h-3.5 w-3.5 animate-spin"
-                            strokeWidth={2.2}
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Wand2
-                            className="h-3.5 w-3.5"
-                            strokeWidth={2}
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span>
-                          {convertingToWeb
-                            ? "Converting…"
-                            : "Convert to Website Format"}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleDownloadOriginal}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                        <span>Download</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Sandboxed iframe projecting the uploaded module's original document */}
-                  <div className="overflow-hidden rounded-2xl border border-[#c7ddb5] bg-[#EDF2E9] shadow-news">
-                    {uploadedOriginalFormat.kind === "pdf" &&
-                    uploadedOriginalFormat.pdfDataUrl ? (
-                      <iframe
-                        title={`Original uploaded module: ${effectiveModule.title}`}
-                        src={uploadedOriginalFormat.pdfDataUrl}
-                        className="h-[68dvh] min-h-[480px] w-full border-0 bg-white sm:h-[74dvh]"
-                      />
-                    ) : (
-                      <iframe
-                        title={`Original uploaded module: ${effectiveModule.title}`}
-                        sandbox=""
-                        srcDoc={projectedOriginalSrcDoc}
-                        className="h-[68dvh] min-h-[480px] w-full border-0 bg-[#EDF2E9] sm:h-[74dvh]"
-                      />
-                    )}
-                  </div>
-                </div>
-              ) : sections.length === 0 ? (
+              {sections.length === 0 ? (
                 <div
                   className={`py-12 text-center text-sm ${
                     darkReader ? "text-[#9FB88C]" : "text-[#606F49]"

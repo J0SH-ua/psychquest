@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { usePathname } from "next/navigation";
 import {
   type LogoBuildStage,
   OFFICIAL_LOGO_PATHS,
@@ -313,16 +321,39 @@ export function PsychQuestStructuralBuild({
   );
 }
 
+const AUTH_ROUTE_RE =
+  /^\/(login|signup|forgot-password|reset-password)(\/|$)/;
+
 /**
  * Post-Login Structural + White-BG Logo Gate:
- * Runs on EVERY login (explicit login pending flag, server login cookie, or fresh tab login session).
- * Strict Mode–safe (`pendingLatchRef`) so React 19 dev double-mount never drops it.
+ * Mounted at RootLayout outside Suspense so the logo builds FIRST on a 100% opaque
+ * stage before any web landing or skeleton renders underneath.
+ * Re-evaluates on pathname transitions so signing out (/login) and logging back in
+ * ALWAYS plays the full logo animation again before revealing the landing page.
  */
-export function PostLoginLogoGate() {
+function PostLoginLogoGateInner() {
+  const pathname = usePathname() || "/";
+  const isAuthRoute = AUTH_ROUTE_RE.test(pathname);
+
   const [phase, setPhase] = useState<
     "hidden" | "building" | "complete" | "exiting"
   >("hidden");
-  const pendingLatchRef = useRef<boolean | null>(null);
+  const [runId, setRunId] = useState(0);
+  const wasOnAuthRouteRef = useRef<boolean>(false);
+  const activeTimersRef = useRef<number[]>([]);
+
+  const clearGateTimers = useCallback(() => {
+    for (const id of activeTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    activeTimersRef.current = [];
+  }, []);
+
+  const releaseAppShell = useCallback(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.removeAttribute("data-pq-logo-gate");
+    }
+  }, []);
 
   const consumeStorageFlags = useCallback(() => {
     try {
@@ -335,111 +366,175 @@ export function PostLoginLogoGate() {
   }, []);
 
   const finishAndDismiss = useCallback(() => {
+    clearGateTimers();
     consumeStorageFlags();
-    pendingLatchRef.current = false;
+    wasOnAuthRouteRef.current = false;
+    releaseAppShell();
     setPhase("exiting");
-    window.setTimeout(() => setPhase("hidden"), 340);
-  }, [consumeStorageFlags]);
+    const hideId = window.setTimeout(() => setPhase("hidden"), 340);
+    activeTimersRef.current.push(hideId);
+  }, [clearGateTimers, consumeStorageFlags, releaseAppShell]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (typeof window === "undefined") return;
+
+    // Whenever the user is on an auth route (/login, /signup, etc.),
+    // clear the session-animated flag so the very next login ALWAYS replays the gate.
+    if (isAuthRoute) {
+      clearGateTimers();
+      wasOnAuthRouteRef.current = true;
+      releaseAppShell();
+      try {
+        window.sessionStorage.removeItem(SESSION_ANIMATED_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      const resetId = window.setTimeout(() => setPhase("hidden"), 0);
+      activeTimersRef.current = [resetId];
+      return;
+    }
+
+    // Check whether this landing onto an app/admin route should run the logo gate FIRST
+    let shouldAnimate = false;
+    try {
+      const pendingSession =
+        window.sessionStorage.getItem(POST_LOGIN_SESSION_KEY) === "pending" ||
+        window.sessionStorage.getItem(POST_LOGIN_SESSION_KEY) === "1";
+      const pendingCookie = readCookieFlag(POST_LOGIN_COOKIE);
+      const freshLoginSession =
+        !window.sessionStorage.getItem(SESSION_ANIMATED_KEY);
+
+      shouldAnimate =
+        wasOnAuthRouteRef.current ||
+        pendingSession ||
+        pendingCookie ||
+        freshLoginSession;
+    } catch {
+      shouldAnimate = wasOnAuthRouteRef.current;
+    }
+
+    if (!shouldAnimate) {
+      releaseAppShell();
+      return;
+    }
 
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    if (pendingLatchRef.current === null) {
-      try {
-        const pendingSession =
-          window.sessionStorage.getItem(POST_LOGIN_SESSION_KEY) === "pending";
-        const pendingCookie = readCookieFlag(POST_LOGIN_COOKIE);
-        const freshLoginSession =
-          !window.sessionStorage.getItem(SESSION_ANIMATED_KEY);
-
-        pendingLatchRef.current =
-          pendingSession || pendingCookie || freshLoginSession;
-      } catch {
-        pendingLatchRef.current = false;
-      }
-    }
-
-    if (!pendingLatchRef.current) return;
-
     if (reduceMotion) {
+      wasOnAuthRouteRef.current = false;
       consumeStorageFlags();
-      pendingLatchRef.current = false;
+      releaseAppShell();
+      const hideImmediateId = window.setTimeout(() => setPhase("hidden"), 0);
+      activeTimersRef.current = [hideImmediateId];
       return;
     }
 
-    const startTimer = window.setTimeout(() => {
-      consumeStorageFlags();
+    // Hide underlying web landing BEFORE browser paint so the logo animation appears FIRST
+    document.documentElement.dataset.pqLogoGate = "1";
+    clearGateTimers();
+
+    const startId = window.setTimeout(() => {
+      setRunId((n) => n + 1);
       setPhase("building");
     }, 0);
-    const completeTimer = window.setTimeout(() => {
+
+    const completeId = window.setTimeout(() => {
+      consumeStorageFlags();
+      wasOnAuthRouteRef.current = false;
       setPhase("complete");
-    }, 2620);
-    const exitTimer = window.setTimeout(() => {
-      pendingLatchRef.current = false;
+    }, 2480);
+
+    const exitId = window.setTimeout(() => {
+      consumeStorageFlags();
+      wasOnAuthRouteRef.current = false;
+      // Reveal the hydrated web landing underneath right as the opaque logo stage fades out
+      releaseAppShell();
       setPhase("exiting");
-    }, 3120);
-    const hideTimer = window.setTimeout(() => {
+    }, 2880);
+
+    const hideId = window.setTimeout(() => {
+      releaseAppShell();
       setPhase("hidden");
-    }, 3480);
+    }, 3240);
+
+    activeTimersRef.current = [startId, completeId, exitId, hideId];
 
     return () => {
-      window.clearTimeout(startTimer);
-      window.clearTimeout(completeTimer);
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(hideTimer);
+      clearGateTimers();
     };
-  }, [consumeStorageFlags]);
+  }, [
+    clearGateTimers,
+    consumeStorageFlags,
+    isAuthRoute,
+    pathname,
+    releaseAppShell,
+  ]);
 
-  if (phase === "hidden") return null;
+  useEffect(() => {
+    return () => {
+      clearGateTimers();
+      releaseAppShell();
+    };
+  }, [clearGateTimers, releaseAppShell]);
+
+  if (phase === "hidden" || isAuthRoute) return null;
 
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label="Signing in to PsychQuest"
-      className={`pq-login-gate-backdrop fixed inset-0 z-[120] flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-350 ease-[var(--pq-ease-out)] ${
+      className={`pq-login-gate-backdrop fixed inset-0 z-[9999] flex flex-col items-center justify-center px-6 text-center transition-opacity duration-350 ease-[var(--pq-ease-out)] ${
         phase === "exiting" ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* Structural build of official vector logo + white rounded-square background reveal */}
-      <PsychQuestStructuralBuild />
+      {/* Fresh key={runId} guarantees every CSS/SVG stroke & wipe animation restarts from 0% on relogin */}
+      <div key={runId} className="flex flex-col items-center">
+        <PsychQuestStructuralBuild />
 
-      <div className="mt-5 space-y-1">
-        <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] dark:text-[#ECF5E6] uppercase sm:text-lg">
-          PSYCHQUEST
-        </p>
-        <p className="text-xs font-medium text-[#4b6043] dark:text-[#B5C99A] transition-opacity duration-300">
-          {phase === "complete"
-            ? "Study workspace ready"
-            : "Preparing your academic workspace"}
-        </p>
-      </div>
+        <div className="mt-5 space-y-1">
+          <p className="text-base font-bold tracking-[0.14em] text-[#0F2E12] dark:text-[#ECF5E6] uppercase sm:text-lg">
+            PSYCHQUEST
+          </p>
+          <p className="text-xs font-medium text-[#4b6043] dark:text-[#B5C99A] transition-opacity duration-300">
+            {phase === "complete"
+              ? "Study workspace ready"
+              : "Preparing your academic workspace"}
+          </p>
+        </div>
 
-      {/* Subtle botanical structural progress indicator */}
-      <div
-        aria-hidden="true"
-        className="mt-4 h-1 w-40 overflow-hidden rounded-full bg-[#ddead1] dark:bg-white/12"
-      >
+        {/* Subtle botanical structural progress indicator */}
         <div
-          className="h-full rounded-full bg-[#245A1F] dark:bg-[#8BD97C] transition-all duration-[2600ms] ease-[var(--pq-ease-out)]"
-          style={{
-            width:
-              phase === "complete" || phase === "exiting" ? "100%" : "88%",
-          }}
-        />
+          aria-hidden="true"
+          className="mt-4 h-1 w-40 overflow-hidden rounded-full bg-[#ddead1] dark:bg-white/12"
+        >
+          <div
+            className="h-full rounded-full bg-[#245A1F] dark:bg-[#8BD97C] transition-all duration-[2450ms] ease-[var(--pq-ease-out)]"
+            style={{
+              width:
+                phase === "complete" || phase === "exiting" ? "100%" : "88%",
+            }}
+          />
+        </div>
       </div>
 
       <button
         type="button"
         onClick={finishAndDismiss}
-        className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white/85 px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-white dark:border-white/15 dark:bg-white/10 dark:text-[#DCEBCA] dark:hover:bg-white/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245A1F] cursor-pointer"
+        className="mt-6 min-h-9 rounded-full border border-[#c7ddb5] bg-white px-4 py-1.5 text-xs font-semibold text-[#245A1F] shadow-2xs transition-colors hover:border-[#9CC481] hover:bg-[#F4F8F0] dark:border-white/15 dark:bg-[#152818] dark:text-[#DCEBCA] dark:hover:bg-[#1D3521] outline-none cursor-pointer"
       >
         Continue to workspace
       </button>
     </div>
+  );
+}
+
+export function PostLoginLogoGate() {
+  return (
+    <Suspense fallback={null}>
+      <PostLoginLogoGateInner />
+    </Suspense>
   );
 }

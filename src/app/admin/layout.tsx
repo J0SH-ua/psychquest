@@ -8,17 +8,13 @@ import { PageShell } from "@/components/layout/PageShell";
 import {
   AdminWorkspaceSkeleton,
 } from "@/components/ui/AnimatedSkeleton";
-import {
-  PostLoginLogoGate,
-  PsychQuestLogoMark,
-} from "@/components/ui/PsychQuestLogo";
+import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 
 async function AdminChrome({ children }: { children: React.ReactNode }) {
   const viewer = await requireAdminViewer();
   return (
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
-      <PostLoginLogoGate />
       <AppNav
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}
