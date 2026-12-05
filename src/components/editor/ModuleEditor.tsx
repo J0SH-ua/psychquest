@@ -11,10 +11,10 @@ import React, {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
+import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 import {
   AlertCircle,
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Bold,
   BookOpen,
@@ -892,7 +892,11 @@ export function ModuleEditor({
   const router = useRouter();
   const coverInputRef = useRef<HTMLInputElement>(null);
   const editorRootRef = useRef<HTMLDivElement | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const {
+    isFullscreen,
+    isFallbackFullscreen,
+    toggleFullscreen: toggleEditorFullscreen,
+  } = useFullscreenSurface(editorRootRef);
 
   const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt);
   const [moduleStatus, setModuleStatus] = useState<"draft" | "published">(
@@ -957,14 +961,6 @@ export function ModuleEditor({
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
     parseInitialSections(initialDoc),
   );
-
-  useEffect(() => {
-    const updateFullscreenState = () => {
-      setIsFullscreen(document.fullscreenElement === editorRootRef.current);
-    };
-    document.addEventListener("fullscreenchange", updateFullscreenState);
-    return () => document.removeEventListener("fullscreenchange", updateFullscreenState);
-  }, []);
 
   // Claim concurrency edit lock on open, heartbeat every 30s, release on unload
   useEffect(() => {
@@ -1228,32 +1224,16 @@ export function ModuleEditor({
     ]);
   }
 
-  async function toggleEditorFullscreen() {
-    const root = editorRootRef.current;
-    if (!root) return;
-    try {
-      if (document.fullscreenElement === root) await document.exitFullscreen();
-      else await root.requestFullscreen();
-    } catch {
-      setFeedback({ kind: "error", text: "Fullscreen is not available in this browser." });
-    }
-  }
-
   const coverUrl = moduleImageUrl(coverPath);
 
   return (
-    <div ref={editorRootRef} className="pq-editor-fullscreen-root space-y-5">
+    <div
+      ref={editorRootRef}
+      className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
+    >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
-      <section className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
-        <Link
-          href="/admin/modules"
-          className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
-        >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>Back to admin workspace</span>
-        </Link>
-
-        <h1 className="mt-3 text-2xl font-bold leading-tight text-white sm:text-3xl">
+      <section data-pq-page-header className="pq-page-header-snap rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+        <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {title.trim() || "Untitled module"}
         </h1>
         <p className="mt-1 text-xs leading-relaxed text-[#CFE1B9] sm:text-sm">

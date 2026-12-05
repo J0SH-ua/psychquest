@@ -118,7 +118,7 @@ async function DashboardContent() {
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-14">
       {/* HERO BANNER - Pattern 6: Parallax + Pattern 5: Zoom on Scroll (Dark surface with low-contrast border) */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8 lg:pb-22">
+      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8 lg:pb-22">
         <div
           aria-hidden="true"
           data-sr-parallax="0.28"

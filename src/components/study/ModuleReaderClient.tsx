@@ -34,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import { useTheme } from "@/components/layout/ThemeProvider";
+import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 import { ReadingTracker } from "@/components/module/ReadingTracker";
 import { RichText } from "@/components/module/RichText";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
@@ -130,8 +131,12 @@ export function ModuleReaderClient({
     loaded: boolean;
     error: boolean;
   } | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const readerSurfaceRef = useRef<HTMLDivElement | null>(null);
+  const {
+    isFullscreen,
+    isFallbackFullscreen,
+    toggleFullscreen: toggleReaderFullscreen,
+  } = useFullscreenSurface(readerSurfaceRef);
 
   useEffect(() => {
     const onMutated = () => setMutationTick((t) => t + 1);
@@ -501,14 +506,6 @@ export function ModuleReaderClient({
     originalRecordLoading,
   ]);
 
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(document.fullscreenElement === readerSurfaceRef.current);
-    };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, []);
-
   const computedPercent = useMemo(() => {
     const saved = effectiveModule.progress?.percent ?? 0;
     if (sections.length === 0) return saved;
@@ -784,22 +781,6 @@ export function ModuleReaderClient({
     [hasOriginalFormat, originalRecordLoading],
   );
 
-  const toggleReaderFullscreen = useCallback(async () => {
-    const surface = readerSurfaceRef.current;
-    if (!surface) return;
-    try {
-      if (document.fullscreenElement === surface) {
-        await document.exitFullscreen();
-      } else if (surface.requestFullscreen) {
-        await surface.requestFullscreen();
-      } else {
-        triggerMicroNotice("Fullscreen is not available in this browser");
-      }
-    } catch {
-      triggerMicroNotice("Fullscreen could not be opened");
-    }
-  }, [triggerMicroNotice]);
-
   const handleOriginalFrameLoad = useCallback(() => {
     const frameIdentity = {
       mode: displayFormatMode,
@@ -869,7 +850,7 @@ export function ModuleReaderClient({
       )}
 
       {/* DARK MOSS MODULE HERO HEADER */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-8 pt-4 text-white sm:px-6 sm:pb-12 sm:pt-6 lg:px-8">
+      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-8 pt-4 text-white sm:px-6 sm:pb-12 sm:pt-6 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
@@ -884,25 +865,9 @@ export function ModuleReaderClient({
           data-sr="up"
           className="relative mx-auto max-w-6xl space-y-4"
         >
-          {/* Top Navigation Bar + Animated Module Switcher Dropdown */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href={adminPreviewBackHref ?? "/study"}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
-            >
-              <ArrowLeft
-                className="h-4 w-4"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-              <span>
-                {adminPreviewBackHref
-                  ? "Back to module editor"
-                  : "Back to library"}
-              </span>
-            </Link>
-
-            {!adminPreviewBackHref && effectivePeerModules.length > 1 && (
+          {/* Optional module switcher; keep the page title as the first header element. */}
+          {!adminPreviewBackHref && effectivePeerModules.length > 1 && (
+            <div className="flex justify-end">
               <div className="w-full sm:w-72">
                 <AnimatedSelect
                   size="sm"
@@ -924,8 +889,8 @@ export function ModuleReaderClient({
                   }))}
                 />
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Rounded Elevated Dark Module Identity Card */}
           <div
@@ -1202,11 +1167,53 @@ export function ModuleReaderClient({
             ref={readerSurfaceRef}
             data-pq-reader-surface=""
             className={`pq-reader-surface min-w-0 rounded-3xl border p-5 shadow-card transition-colors duration-250 sm:p-8 lg:col-span-8 ${
+              isFallbackFullscreen ? "pq-fullscreen-fallback" : ""
+            } ${
               darkReader
                 ? "border-white/10 bg-[#142517] text-[#E6F2DC]"
                 : "border-[#ddead1] bg-white text-[#0F2E12]"
             }`}
           >
+            {/* Restore module identity and section structure when the outer hero/TOC leave fullscreen. */}
+            <div className="pq-reader-fullscreen-context">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#3F7A2E] dark:text-[#9BE086]">
+                Module reader
+              </p>
+              <h2 className="mt-1 text-xl font-bold leading-tight text-[#0F2E12] dark:text-[#F1F8EB] sm:text-2xl">
+                {effectiveModule.title}
+              </h2>
+              {effectiveModule.subtitle && (
+                <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#606F49] dark:text-[#A8C293] sm:text-sm">
+                  {effectiveModule.subtitle}
+                </p>
+              )}
+              {displayFormatMode === "web" && sections.length > 0 && (
+                <nav
+                  aria-label="Module sections in fullscreen"
+                  className="pq-scroll-x pq-snap-x mt-3 flex items-center gap-2 border-b border-[#EEF3E9] pb-2 dark:border-white/10"
+                >
+                  {sections.map((section, idx) => (
+                    <button
+                      key={section.id}
+                      type="button"
+                      onClick={() => jumpToSection(idx)}
+                      aria-current={idx === activeIndex ? "location" : undefined}
+                      className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        idx === activeIndex
+                          ? "border-[#245A1F] bg-[#245A1F] text-white"
+                          : "border-[#ddead1] bg-white text-[#4b6043] hover:bg-[#EEF3E9] dark:border-white/10 dark:bg-[#1B311F] dark:text-[#CFE1B9] dark:hover:bg-[#223D27]"
+                      }`}
+                    >
+                      <span className="text-[10px] font-bold opacity-75">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span>{section.title ?? `Section ${idx + 1}`}</span>
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </div>
+
             {/* Sticky Reading Progress + Format Switcher + Dark Mode & Micro-Interaction Controls */}
             <div
               className={`pq-sticky-handoff border-b pb-4 pt-1 backdrop-blur-md ${

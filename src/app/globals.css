@@ -359,9 +359,15 @@ textarea,
   }
 }
 
+.pq-page-header-snap {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 1rem);
+}
+
 .pq-section-snap {
   scroll-snap-align: start;
-  scroll-margin-top: calc(var(--pq-header-h, 56px) + 4.5rem);
+  scroll-margin-top: calc(var(--pq-header-h, 56px) + 1.5rem);
 }
 
 /* Flashcards & Practice Scrollytelling Steps: Snap enabled on BOTH mobile and desktop,
@@ -921,6 +927,12 @@ textarea,
 
 .pq-swap-fade {
   animation: pqSwapFade 290ms var(--pq-ease-out) both;
+}
+
+html[data-pq-logo-gate="1"] .pq-route-enter {
+  animation: none;
+  opacity: 0;
+  transform: translate3d(0, 0.75rem, 0);
 }
 
 .pq-route-enter {
@@ -2035,8 +2047,19 @@ html.dark .pq-flip-card-face span {
 }
 
 
-/* Fullscreen reader and authoring workspaces */
-.pq-reader-surface:fullscreen {
+/* Fullscreen reader and authoring workspaces. The class variant keeps a usable
+   immersive viewport on mobile browsers that expose but reject the Fullscreen API. */
+.pq-reader-fullscreen-context {
+  display: none;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-context {
+  display: block;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -2045,30 +2068,61 @@ html.dark .pq-flip-card-face span {
   max-width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
+  min-height: 100dvh;
   flex-direction: column;
   overflow: auto;
+  overscroll-behavior: contain;
   margin: 0;
+  border: 0;
   border-radius: 0;
-  padding: clamp(1rem, 3vw, 2.5rem);
+  padding:
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-top))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-right))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-bottom))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-left));
   background: #ffffff;
+  scrollbar-width: thin;
+  scrollbar-color: #3f7a2e #e3eed8;
 }
 
-.pq-reader-surface:fullscreen [data-pq-reader-body] {
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #e3eed8;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar-thumb {
+  border: 1px solid #e3eed8;
+  border-radius: 9999px;
+  background: #3f7a2e;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-sticky-handoff {
+  top: 0;
+  z-index: 30;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) [data-pq-reader-body] {
   min-height: 0;
   flex: 1 1 auto;
 }
 
-.pq-reader-surface:fullscreen .pq-reader-frame-wrapper {
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-frame-wrapper {
   height: min(72dvh, 1000px);
   min-height: 55dvh;
 }
 
-html.dark .pq-reader-surface:fullscreen {
+html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
   background: #142517;
   color: #e6f2dc;
+  scrollbar-color: #4ca644 #102013;
 }
 
-.pq-editor-fullscreen-root:fullscreen {
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -2076,11 +2130,46 @@ html.dark .pq-reader-surface:fullscreen {
   max-width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
+  min-height: 100dvh;
   overflow: auto;
-  padding: clamp(1rem, 3vw, 2.5rem);
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  padding:
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-top))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-right))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-bottom))
+    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-left));
   background: #f3f6f0;
+  scrollbar-width: thin;
+  scrollbar-color: #3f7a2e #e3eed8;
 }
 
-html.dark .pq-editor-fullscreen-root:fullscreen {
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #e3eed8;
+}
+
+:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb {
+  border: 1px solid #e3eed8;
+  border-radius: 9999px;
+  background: #3f7a2e;
+}
+
+html.dark :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
   background: #0d1a0f;
+  scrollbar-color: #4ca644 #102013;
+}
+
+@supports not (height: 100dvh) {
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback),
+  :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
+    height: 100vh;
+    max-height: 100vh;
+    min-height: 100vh;
+  }
 }

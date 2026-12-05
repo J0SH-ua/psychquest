@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowLeft,
   ArrowRight,
   Check,
   CheckSquare,
@@ -323,7 +322,7 @@ export function PracticeCenterClient({
   if (focusWeakSpotsOnly) {
     return (
       <div className="w-full max-w-full overflow-x-clip">
-        <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+        <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
           <div
             aria-hidden="true"
             data-sr-parallax="0.24"
@@ -334,13 +333,6 @@ export function PracticeCenterClient({
             }}
           />
           <div className="relative mx-auto max-w-5xl space-y-3">
-            <Link
-              href="/practice"
-              className="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>Back to practice</span>
-            </Link>
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#CFE1B9]">
               Practice Center
             </p>
@@ -447,7 +439,7 @@ export function PracticeCenterClient({
   return (
     <div className="w-full max-w-full overflow-x-clip">
       {/* PRACTICE CENTER HERO (Inspired by Practice Centerpng.png + Pattern 6 Parallax) */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header className="pq-page-header-snap relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
