@@ -72,10 +72,7 @@ export function AuthShell({
 
       {/* Mobile-First Full-Bleed Bottom Sheet -> sm Centered Card -> lg Two-Column Split */}
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-10 sm:max-w-lg sm:px-6 lg:max-w-5xl lg:px-8">
-        <div
-          data-sr="up"
-          className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-white shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12"
-        >
+        <div className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-white shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12">
           {/* Left Institutional Highlights Panel (Desktop lg+) */}
           <aside className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
             <div className="space-y-6">
