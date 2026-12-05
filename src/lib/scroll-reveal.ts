@@ -129,8 +129,10 @@ function collectAutoReveals(
   newlyPrepared: HTMLElement[],
   isMobile: boolean,
 ) {
-  const autoBlocks = mainContent.querySelectorAll<HTMLElement>(
-    ":scope > * > article, :scope > * > section[data-sr-auto]",
+  const routeRoot =
+    mainContent.querySelector<HTMLElement>("[data-pq-route-entry]") ?? mainContent;
+  const autoBlocks = routeRoot.querySelectorAll<HTMLElement>(
+    ":scope > section, :scope > article, :scope > * > section, :scope > * > article, :scope > [data-sr-auto], :scope > * > [data-sr-auto]",
   );
 
   autoBlocks.forEach((item, index) => {
