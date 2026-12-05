@@ -25,6 +25,10 @@ import {
 import { duplicateModule, setStatus, trashModule } from "@/actions/modules";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
 import {
+  ModuleDeleteProgress,
+  waitForModuleDeleteAnimation,
+} from "@/components/admin/ModuleDeleteProgress";
+import {
   AnimatedContentSwap,
   CountUp,
   GlidingTabs,
@@ -67,6 +71,7 @@ export function AdminModulesClient({
     "all",
   );
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -178,26 +183,36 @@ export function AdminModulesClient({
   function handleTrash(mod: AdminModuleCardItem) {
     setErrorMsg(null);
     setBusyId(mod.id);
+    setDeletingId(mod.id);
 
     startTransition(async () => {
-      if (data.isPreviewMode) {
-        trashPreviewCatalogModule(mod.id);
-        invalidateRenderedRoutes();
-        setMutationTick((t) => t + 1);
-        setModules((prev) => prev.filter((m) => m.id !== mod.id));
-        setBusyId(null);
-        return;
-      }
+      try {
+        if (data.isPreviewMode) {
+          await waitForModuleDeleteAnimation();
+          trashPreviewCatalogModule(mod.id);
+          invalidateRenderedRoutes();
+          setMutationTick((t) => t + 1);
+          setModules((prev) => prev.filter((m) => m.id !== mod.id));
+          return;
+        }
 
-      const res = await trashModule(mod.id);
-      setBusyId(null);
-      if (!res.ok) {
-        setErrorMsg(res.message);
-        return;
+        const [res] = await Promise.all([
+          trashModule(mod.id),
+          waitForModuleDeleteAnimation(),
+        ]);
+        if (!res.ok) {
+          setErrorMsg(res.message);
+          return;
+        }
+        setModules((prev) => prev.filter((m) => m.id !== mod.id));
+        invalidateRenderedRoutes();
+        router.refresh();
+      } catch {
+        setErrorMsg("Could not move this module to the trash. Please try again.");
+      } finally {
+        setBusyId(null);
+        setDeletingId(null);
       }
-      setModules((prev) => prev.filter((m) => m.id !== mod.id));
-      invalidateRenderedRoutes();
-      router.refresh();
     });
   }
 
@@ -363,12 +378,14 @@ export function AdminModulesClient({
           <div data-sr-group data-sr-stagger="60" className="space-y-3.5 pt-2">
             {filteredModules.map((mod, idx) => {
               const isBusy = pending && busyId === mod.id;
+              const isDeleting = deletingId === mod.id;
               const isPublished = mod.status === "published";
               return (
                 <article
                   key={mod.id}
                   data-sr-item
-                  className={`${idx > 0 ? "pq-search-snap-target " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6`}
+                  aria-busy={isDeleting}
+                  className={`${idx > 0 ? "pq-search-snap-target " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -433,7 +450,7 @@ export function AdminModulesClient({
 
                     <button
                       type="button"
-                      disabled={isBusy}
+                      disabled={isBusy || isDeleting}
                       onClick={() => handleToggleStatus(mod)}
                       className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         isPublished
@@ -466,7 +483,7 @@ export function AdminModulesClient({
 
                     <button
                       type="button"
-                      disabled={isBusy}
+                      disabled={isBusy || isDeleting}
                       aria-label={`Duplicate ${mod.title}`}
                       onClick={() => handleDuplicate(mod)}
                       className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
@@ -481,7 +498,7 @@ export function AdminModulesClient({
 
                     <button
                       type="button"
-                      disabled={isBusy}
+                      disabled={isBusy || isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
                       onClick={() => handleTrash(mod)}
                       className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
@@ -493,6 +510,9 @@ export function AdminModulesClient({
                       />
                     </button>
                   </div>
+                  {isDeleting && (
+                    <ModuleDeleteProgress label="Moving module to trash…" />
+                  )}
                 </article>
               );
             })}

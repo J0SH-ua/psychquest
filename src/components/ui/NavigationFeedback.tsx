@@ -16,6 +16,8 @@ type FeedbackState = {
   optimisticPath: string | null;
   /** Non-null ONLY when navigating to an unrendered route that actually needs to render. */
   pendingPath: string | null;
+  /** Cached route whose page-level fallback may replay while this navigation resolves. */
+  pendingRouteKey: string | null;
   workingLabel: string | null;
   doneLabel: string | null;
   active: boolean;
@@ -24,6 +26,7 @@ type FeedbackState = {
 let currentState: FeedbackState = {
   optimisticPath: null,
   pendingPath: null,
+  pendingRouteKey: null,
   workingLabel: null,
   doneLabel: null,
   active: false,
@@ -31,7 +34,8 @@ let currentState: FeedbackState = {
 
 /**
  * Tracks every route (`pathname + search`) that has already been rendered in this session.
- * Revisiting one skips loading skeletons and bars so only the page's panel/content reveals play.
+ * Cached routes normally skip fallbacks, but a real route navigation may replay that page's
+ * own skeleton while it resolves. Navigation bars remain limited to genuinely unrendered routes.
  */
 const renderedRoutes = new Set<string>();
 const renderedRouteListeners = new Set<() => void>();
@@ -113,6 +117,7 @@ function getFeedbackSnapshot(): FeedbackState {
 const SERVER_SNAPSHOT: FeedbackState = {
   optimisticPath: null,
   pendingPath: null,
+  pendingRouteKey: null,
   workingLabel: null,
   doneLabel: null,
   active: false,
@@ -129,6 +134,36 @@ function clearDomLoadingMarks() {
     .forEach((el) => {
       delete el.dataset.pqLoading;
     });
+}
+
+let pendingRouteClearTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearPendingRouteSkeleton(routeKey: string) {
+  if (pendingRouteClearTimer) clearTimeout(pendingRouteClearTimer);
+  pendingRouteClearTimer = null;
+  if (currentState.pendingRouteKey !== routeKey) return;
+
+  currentState = {
+    ...currentState,
+    pendingRouteKey: null,
+  };
+  emit();
+}
+
+function deferPendingRouteSkeletonClear(routeKey: string) {
+  if (pendingRouteClearTimer) clearTimeout(pendingRouteClearTimer);
+  pendingRouteClearTimer = setTimeout(() => {
+    pendingRouteClearTimer = null;
+    if (currentState.pendingRouteKey !== routeKey) return;
+
+    const currentRouteKey = normalizeRouteKey(
+      window.location.pathname,
+      window.location.search,
+    );
+    if (currentRouteKey !== routeKey || !hasRouteSkeleton(routeKey)) {
+      clearPendingRouteSkeleton(routeKey);
+    }
+  }, 160);
 }
 
 /**
@@ -196,10 +231,16 @@ export function clearWorking(doneMessage?: string) {
 
 export function setPendingNavigation(
   targetPath: string | null,
-  options?: { alreadyRendered?: boolean; anchor?: HTMLElement | null },
+  options?: {
+    alreadyRendered?: boolean;
+    routeKey?: string;
+    anchor?: HTMLElement | null;
+  },
 ) {
   if (typeof window === "undefined") return;
   if (safetyNavTimer) clearTimeout(safetyNavTimer);
+  if (pendingRouteClearTimer) clearTimeout(pendingRouteClearTimer);
+  pendingRouteClearTimer = null;
   if (navLoadingDelayTimer) {
     clearTimeout(navLoadingDelayTimer);
     navLoadingDelayTimer = null;
@@ -211,6 +252,7 @@ export function setPendingNavigation(
       ...currentState,
       optimisticPath: null,
       pendingPath: null,
+      pendingRouteKey: null,
       active: Boolean(currentState.workingLabel),
     };
     emit();
@@ -219,23 +261,37 @@ export function setPendingNavigation(
 
   const alreadyRendered =
     options?.alreadyRendered ?? isRouteAlreadyRendered(targetPath);
+  const routeKey =
+    options?.routeKey ?? normalizeRouteKey(targetPath, window.location.search);
 
-  // Always update optimisticPath immediately so active nav highlights glide right away
+  // Always update optimisticPath immediately so active nav highlights glide right away.
+  // Cached revisits may show their own page-level Suspense skeleton, without a global overlay.
   currentState = {
     ...currentState,
     optimisticPath: targetPath,
     pendingPath: null,
+    pendingRouteKey: alreadyRendered ? routeKey : null,
     doneLabel: null,
   };
   emit();
 
-  // If the page has already been rendered in this session, DO NOT show any loading bar/spinner!
-  // Let the route switch cleanly using ONLY its reveal animation.
+  // Cached routes do not get a global loading bar or spinner. The route gate can replay
+  // that page's own skeleton if navigation temporarily suspends while it resolves.
   if (alreadyRendered) {
     safetyNavTimer = setTimeout(() => {
+      const currentRouteKey = normalizeRouteKey(
+        window.location.pathname,
+        window.location.search,
+      );
       currentState = {
         ...currentState,
         optimisticPath: null,
+        pendingRouteKey:
+          currentRouteKey === routeKey && hasRouteSkeleton(routeKey)
+            ? currentState.pendingRouteKey
+            : currentState.pendingRouteKey === routeKey
+              ? null
+              : currentState.pendingRouteKey,
       };
       emit();
     }, 1500);
@@ -305,6 +361,7 @@ function RouteChangeListener() {
   const prevKeyRef = useRef<string>(routeKey);
 
   useEffect(() => {
+    const routeWasAlreadyRendered = isRouteAlreadyRendered(pathname, searchStr);
     // A route is not considered rendered while its route-level skeleton is visible.
     if (!hasRouteSkeleton(routeKey)) markRouteRendered(pathname, searchStr);
 
@@ -316,19 +373,32 @@ function RouteChangeListener() {
         navLoadingDelayTimer = null;
       }
       if (safetyNavTimer) clearTimeout(safetyNavTimer);
+      if (pendingRouteClearTimer) clearTimeout(pendingRouteClearTimer);
+      pendingRouteClearTimer = null;
       if (workingDelayTimer) {
         clearTimeout(workingDelayTimer);
         workingDelayTimer = null;
       }
       if (workingClearTimer) clearTimeout(workingClearTimer);
+
+      // Link clicks set this before the route commits. Browser back/forward and
+      // programmatic navigations are covered here when their destination was cached.
+      const replayPageSkeleton =
+        currentState.pendingRouteKey === routeKey || routeWasAlreadyRendered;
       currentState = {
+        ...currentState,
         optimisticPath: null,
         pendingPath: null,
+        pendingRouteKey: replayPageSkeleton ? routeKey : null,
         workingLabel: null,
         doneLabel: null,
         active: false,
       };
       emit();
+
+      // Let a cached route's Suspense fallback mount after the store update. If it
+      // does not suspend, drop the replay key instead of leaving stale navigation state.
+      if (replayPageSkeleton) deferPendingRouteSkeletonClear(routeKey);
     }
   }, [pathname, routeKey, searchStr]);
 
@@ -349,21 +419,33 @@ function RouteSkeletonGateContent({
     getRenderedRouteRevision,
     () => SERVER_RENDERED_ROUTE_REVISION,
   );
+  const feedback = useSyncExternalStore(
+    subscribeFeedback,
+    getFeedbackSnapshot,
+    getServerFeedbackSnapshot,
+  );
 
   const routeKey = normalizeRouteKey(pathname, search);
+  const shouldShowSkeleton =
+    !isRouteAlreadyRendered(pathname, search) ||
+    feedback.pendingRouteKey === routeKey;
+
   useEffect(() => {
+    if (!shouldShowSkeleton) return;
+
     return () => {
       queueMicrotask(() => {
         if (typeof window === "undefined") return;
         const currentKey = normalizeRouteKey(window.location.pathname, window.location.search);
         if (currentKey === routeKey && !hasRouteSkeleton(routeKey)) {
           markRouteRendered(pathname, search);
+          clearPendingRouteSkeleton(routeKey);
         }
       });
     };
-  }, [pathname, routeKey, search]);
+  }, [pathname, routeKey, search, shouldShowSkeleton]);
 
-  if (isRouteAlreadyRendered(pathname, search)) return null;
+  if (!shouldShowSkeleton) return null;
   return (
     <div data-pq-route-skeleton={routeKey} style={{ display: "contents" }}>
       {children}
@@ -372,8 +454,8 @@ function RouteSkeletonGateContent({
 }
 
 /**
- * Suppresses loading UI for route views the client has already displayed. Query-string
- * variants are tracked independently so changed filters still get a genuine load state.
+ * Suppresses stale fallback UI for routes already displayed. During a real revisit, the
+ * target route's own Suspense fallback is allowed to replay instead of leaving a blank page.
  */
 export function RouteSkeletonGate({
   children,
@@ -450,6 +532,7 @@ export function GlobalNavigationFeedback() {
       const alreadyRendered = renderedRoutes.has(nextKey);
       setPendingNavigation(nextUrl.pathname, {
         alreadyRendered,
+        routeKey: nextKey,
         anchor,
       });
     } catch {
