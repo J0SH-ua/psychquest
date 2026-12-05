@@ -1,6 +1,7 @@
 // Client-safe local preview store used ONLY when `isPreviewMode === true`
 // (sandbox without Supabase `.env.local`). Uses the real quiz & grading engine.
 
+import type { UploadedOriginalFormat } from "@/lib/content/original-format";
 import type { DocNode } from "@/lib/content/schema";
 import { gradeAnswer } from "@/lib/quiz/grade";
 import { buildPool } from "@/lib/quiz/pool";
@@ -92,6 +93,8 @@ export type PreviewUploadedModule = {
     definition: string | null;
     sentence: string | null;
   }[];
+  /** Preserved original uploaded document representation for the Original Format iframe panel */
+  originalFormat?: UploadedOriginalFormat;
   created_at: string;
 };
 

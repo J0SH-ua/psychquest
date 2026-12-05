@@ -19,6 +19,7 @@ export function RichText({
   termSet,
   skipLeadingH1 = false,
   variant = "body",
+  darkSurface = false,
   onTermSelect,
 }: {
   doc: unknown;
@@ -26,6 +27,8 @@ export function RichText({
   /** When the reader already renders the section's H1 heading above the body, skip a leading level-1 heading node so it isn't duplicated. */
   skipLeadingH1?: boolean;
   variant?: "body" | "footer";
+  /** [5:47] Dark Mode: softened high-legibility text, low-contrast borders & dimmed chip saturation */
+  darkSurface?: boolean;
   onTermSelect?: (normalizedTerm: string, rawText: string) => void;
 }) {
   const d = doc as DocNode | null;
@@ -45,11 +48,15 @@ export function RichText({
     <div
       className={
         variant === "footer"
-          ? "space-y-2 text-xs leading-relaxed text-[#606F49] sm:text-sm"
-          : "space-y-4 text-[15px] leading-[1.75] text-[#2F3E2B] sm:text-base sm:leading-[1.8]"
+          ? darkSurface
+            ? "space-y-2 text-xs leading-relaxed text-[#A8C293] sm:text-sm"
+            : "space-y-2 text-xs leading-relaxed text-[#606F49] sm:text-sm"
+          : darkSurface
+            ? "space-y-4 text-[15px] leading-[1.75] text-[#D7E7C8] sm:text-base sm:leading-[1.8]"
+            : "space-y-4 text-[15px] leading-[1.75] text-[#2F3E2B] sm:text-base sm:leading-[1.8]"
       }
     >
-      {renderBlocks(blocks, termSet, onTermSelect)}
+      {renderBlocks(blocks, termSet, onTermSelect, darkSurface)}
     </div>
   );
 }
@@ -58,8 +65,11 @@ function renderBlocks(
   nodes: BlockNode[],
   terms?: Set<string>,
   onTermSelect?: (normalizedTerm: string, rawText: string) => void,
+  darkSurface = false,
 ): ReactNode[] {
-  return nodes.map((n, i) => renderBlock(n, i, terms, onTermSelect));
+  return nodes.map((n, i) =>
+    renderBlock(n, i, terms, onTermSelect, darkSurface),
+  );
 }
 
 function renderBlock(
@@ -67,23 +77,25 @@ function renderBlock(
   key: number,
   terms?: Set<string>,
   onTermSelect?: (normalizedTerm: string, rawText: string) => void,
+  darkSurface = false,
 ): ReactNode {
   switch (n?.type) {
     case "paragraph":
       return (
         <p key={key} className="break-words">
-          {renderInline(n.content, terms, onTermSelect)}
+          {renderInline(n.content, terms, onTermSelect, darkSurface)}
         </p>
       );
     case "heading": {
-      const content = renderInline(n.content, terms, onTermSelect);
+      const content = renderInline(n.content, terms, onTermSelect, darkSurface);
+      const headingColor = darkSurface ? "text-[#F1F8EB]" : "text-[#0F2E12]";
       if (n.attrs?.level === 1) {
         return (
           <h2
             key={key}
             id={n.attrs.sectionId ? `section-${n.attrs.sectionId}` : undefined}
             data-section-id={n.attrs.sectionId ?? undefined}
-            className="mt-2 text-xl font-bold text-[#0F2E12] sm:text-2xl"
+            className={`mt-2 text-xl font-bold sm:text-2xl ${headingColor}`}
           >
             {content}
           </h2>
@@ -93,7 +105,7 @@ function renderBlock(
         return (
           <h3
             key={key}
-            className="pt-2 text-lg font-bold text-[#0F2E12] sm:text-xl"
+            className={`pt-2 text-lg font-bold sm:text-xl ${headingColor}`}
           >
             {content}
           </h3>
@@ -102,7 +114,7 @@ function renderBlock(
       return (
         <h4
           key={key}
-          className="pt-1 text-base font-semibold text-[#0F2E12] sm:text-lg"
+          className={`pt-1 text-base font-semibold sm:text-lg ${headingColor}`}
         >
           {content}
         </h4>
@@ -110,10 +122,15 @@ function renderBlock(
     }
     case "bulletList":
       return (
-        <ul key={key} className="list-disc space-y-2 pl-5 marker:text-[#3F7A2E]">
+        <ul
+          key={key}
+          className={`list-disc space-y-2 pl-5 ${
+            darkSurface ? "marker:text-[#8BD97C]" : "marker:text-[#3F7A2E]"
+          }`}
+        >
           {(n.content ?? []).map((li, j) => (
             <li key={j} className="pl-1">
-              {renderBlocks(li.content ?? [], terms, onTermSelect)}
+              {renderBlocks(li.content ?? [], terms, onTermSelect, darkSurface)}
             </li>
           ))}
         </ul>
@@ -123,11 +140,13 @@ function renderBlock(
         <ol
           key={key}
           start={Number.isInteger(n.attrs?.start) ? n.attrs?.start : undefined}
-          className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-[#245A1F]"
+          className={`list-decimal space-y-2 pl-5 marker:font-semibold ${
+            darkSurface ? "marker:text-[#9BE086]" : "marker:text-[#245A1F]"
+          }`}
         >
           {(n.content ?? []).map((li, j) => (
             <li key={j} className="pl-1">
-              {renderBlocks(li.content ?? [], terms, onTermSelect)}
+              {renderBlocks(li.content ?? [], terms, onTermSelect, darkSurface)}
             </li>
           ))}
         </ol>
@@ -136,20 +155,33 @@ function renderBlock(
       return (
         <blockquote
           key={key}
-          className="rounded-2xl border border-[#ddead1] bg-[#F4F7F1] px-4 py-3.5 text-sm italic text-[#245A1F] sm:px-5"
+          className={`rounded-2xl border px-4 py-3.5 text-sm italic sm:px-5 ${
+            darkSurface
+              ? "border-white/10 bg-[#1B311F] text-[#CFE1B9]"
+              : "border-[#ddead1] bg-[#F4F7F1] text-[#245A1F]"
+          }`}
         >
-          {renderBlocks(n.content ?? [], terms, onTermSelect)}
+          {renderBlocks(n.content ?? [], terms, onTermSelect, darkSurface)}
         </blockquote>
       );
     case "horizontalRule":
-      return <hr key={key} className="my-6 border-[#EEF3E9]" />;
+      return (
+        <hr
+          key={key}
+          className={`my-6 ${darkSurface ? "border-white/10" : "border-[#EEF3E9]"}`}
+        />
+      );
     case "image": {
       const src = moduleImageUrl(n.attrs?.path);
       if (!src) return null;
       return (
         <figure
           key={key}
-          className="my-5 overflow-hidden rounded-2xl border border-[#ddead1] bg-[#F8FAF6]"
+          className={`my-5 overflow-hidden rounded-2xl border ${
+            darkSurface
+              ? "border-white/10 bg-[#1A2E1D]"
+              : "border-[#ddead1] bg-[#F8FAF6]"
+          }`}
         >
           <div className="overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN, no Next image optimizer */}
@@ -167,7 +199,13 @@ function renderBlock(
             />
           </div>
           {n.attrs.caption ? (
-            <figcaption className="border-t border-[#EEF3E9] px-4 py-2.5 text-xs text-[#606F49]">
+            <figcaption
+              className={`border-t px-4 py-2.5 text-xs ${
+                darkSurface
+                  ? "border-white/10 text-[#A8C293]"
+                  : "border-[#EEF3E9] text-[#606F49]"
+              }`}
+            >
               {n.attrs.caption}
             </figcaption>
           ) : null}
@@ -183,11 +221,12 @@ function renderInline(
   nodes: InlineNode[] | undefined,
   terms?: Set<string>,
   onTermSelect?: (normalizedTerm: string, rawText: string) => void,
+  darkSurface = false,
 ): ReactNode[] {
   return (nodes ?? []).map((n, i) => {
     if (n.type === "hardBreak") return <br key={i} />;
     if (n.type !== "text" || typeof n.text !== "string") return null;
-    return applyMarks(n.text, n.marks ?? [], i, terms, onTermSelect);
+    return applyMarks(n.text, n.marks ?? [], i, terms, onTermSelect, darkSurface);
   });
 }
 
@@ -197,6 +236,7 @@ function applyMarks(
   key: number,
   terms?: Set<string>,
   onTermSelect?: (normalizedTerm: string, rawText: string) => void,
+  darkSurface = false,
 ): ReactNode {
   let node: ReactNode = text;
   for (const m of marks) {
@@ -209,20 +249,36 @@ function applyMarks(
               type="button"
               data-term=""
               onClick={() => onTermSelect(normalized, text)}
-              className="inline rounded-md bg-[#E2F0DA] px-1.5 py-0.5 text-left font-bold text-[#0F2E12] transition-colors duration-150 hover:bg-[#CFE4C3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer"
+              className={`inline rounded-md px-1.5 py-0.5 text-left font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E9A47] cursor-pointer ${
+                darkSurface
+                  ? "bg-[#234727] text-[#E6F5DE] hover:bg-[#2E5C33]"
+                  : "bg-[#E2F0DA] text-[#0F2E12] hover:bg-[#CFE4C3]"
+              }`}
             >
               {node}
             </button>
           ) : (
             <mark
               data-term=""
-              className="rounded-md bg-[#E2F0DA] px-1.5 py-0.5 font-bold text-[#0F2E12]"
+              className={`rounded-md px-1.5 py-0.5 font-bold ${
+                darkSurface
+                  ? "bg-[#234727] text-[#E6F5DE]"
+                  : "bg-[#E2F0DA] text-[#0F2E12]"
+              }`}
             >
               {node}
             </mark>
           );
         } else {
-          node = <strong className="font-bold text-[#0F2E12]">{node}</strong>;
+          node = (
+            <strong
+              className={`font-bold ${
+                darkSurface ? "text-[#F1F8EB]" : "text-[#0F2E12]"
+              }`}
+            >
+              {node}
+            </strong>
+          );
         }
         break;
       }
@@ -230,7 +286,11 @@ function applyMarks(
         node = <em className="italic">{node}</em>;
         break;
       case "underline":
-        node = <u className="underline decoration-[#6E9A47] underline-offset-2">{node}</u>;
+        node = (
+          <u className="underline decoration-[#6E9A47] underline-offset-2">
+            {node}
+          </u>
+        );
         break;
       case "link":
         if (isSafeHref(m.attrs?.href)) {
@@ -239,7 +299,11 @@ function applyMarks(
               href={m.attrs.href}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="font-semibold text-[#245A1F] underline decoration-[#87ab69] underline-offset-2 hover:text-[#3F7A2E]"
+              className={`font-semibold underline decoration-[#87ab69] underline-offset-2 ${
+                darkSurface
+                  ? "text-[#9BE086] hover:text-white"
+                  : "text-[#245A1F] hover:text-[#3F7A2E]"
+              }`}
             >
               {node}
             </a>

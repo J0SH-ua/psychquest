@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Deck } from "@/components/flashcards/Deck";
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadFlashcardsPageData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -45,9 +45,8 @@ export default function FlashcardsPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-[75dvh] bg-[#0B220E]">
-          <PsychQuestLogoLoader
-            dark
+        <div className="min-h-[75dvh] bg-[#0B220E] pt-10">
+          <CompactStatusSkeleton
             label="Shuffling Flashcard Deck"
             sublabel="Loading Leitner spaced-repetition boxes"
           />

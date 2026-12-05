@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { NewModuleClient } from "@/components/admin/NewModuleClient";
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { loadAdminLabelsData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
@@ -38,14 +38,7 @@ export default function AdminNewModulePage({
   searchParams: Promise<{ mode?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <PsychQuestLogoLoader
-          label="Preparing Module Uploader"
-          sublabel="Loading subject taxonomy and editor tools"
-        />
-      }
-    >
+    <Suspense fallback={<AdminWorkspaceSkeleton rows={2} />}>
       <NewModuleContent searchParams={searchParams} />
     </Suspense>
   );

@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
 import { signOut } from "@/actions/auth";
+import { markSignedOutForRelogin } from "@/components/ui/PsychQuestLogo";
 
 export function SignOutButton({
   isPreviewMode = false,
@@ -18,6 +19,7 @@ export function SignOutButton({
   const router = useRouter();
 
   const handleSignOut = () => {
+    markSignedOutForRelogin();
     onSignedOut?.();
     if (isPreviewMode) {
       router.push("/login");

@@ -14,7 +14,7 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
     <Link
       href={resumeHref}
       data-sr-item=""
-      className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news active:scale-[0.99] hover:border-[#87ab69] sm:p-5"
+      className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69] active:scale-[0.99] sm:p-5"
     >
       <div>
         <div className="flex items-start justify-between gap-2.5">

@@ -139,11 +139,11 @@ export function UserMenu({
     mounted && typeof document !== "undefined"
       ? createPortal(
           <div className="sm:hidden">
-            {/* Full-viewport mobile backdrop portaled to document.body above header & bottom nav */}
+            {/* Full-viewport mobile backdrop with smooth linear gradient & progressive blur ([8:36] Overlays) */}
             <div
               aria-hidden="true"
               onClick={closeMenu}
-              className={`fixed inset-0 z-[90] bg-[#0F2E12]/50 backdrop-blur-[2px] transition-opacity duration-200 ${
+              className={`pq-overlay-scrim fixed inset-0 z-[90] transition-opacity duration-200 ${
                 visible ? "opacity-100" : "opacity-0"
               }`}
             />
@@ -153,7 +153,7 @@ export function UserMenu({
               ref={sheetRef}
               role="menu"
               aria-label="Account menu"
-              className={`pq-scroll-y fixed inset-x-0 bottom-0 z-[95] max-h-[85dvh] rounded-t-3xl border-t border-[#ddead1] bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-adjusted transition-all duration-260 ease-[var(--pq-ease-out)] ${
+              className={`pq-scroll-y fixed inset-x-0 bottom-0 z-[95] max-h-[85dvh] rounded-t-3xl border-t border-[#ddead1] bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-overlay transition-all duration-260 ease-[var(--pq-ease-out)] ${
                 visible
                   ? "translate-y-0 opacity-100"
                   : "translate-y-full opacity-0"
@@ -323,7 +323,7 @@ export function UserMenu({
           role="menu"
           aria-label="Account menu"
           onMouseLeave={() => setHoverIdx(null)}
-          className={`hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-[80] sm:mt-2 sm:w-64 sm:origin-top-right sm:rounded-2xl sm:border sm:border-[#c7ddb5] sm:bg-white sm:p-2 sm:text-[#0F2E12] sm:shadow-adjusted sm:transition-all sm:duration-220 sm:ease-[var(--pq-ease-out)] ${
+          className={`hidden sm:block sm:absolute sm:right-0 sm:top-full sm:z-[80] sm:mt-2 sm:w-64 sm:origin-top-right sm:rounded-2xl sm:border sm:border-[#c7ddb5] sm:bg-white sm:p-2 sm:text-[#0F2E12] sm:shadow-overlay sm:transition-all sm:duration-220 sm:ease-[var(--pq-ease-out)] ${
             visible
               ? "sm:translate-y-0 sm:scale-100 sm:opacity-100"
               : "sm:-translate-y-1.5 sm:scale-[0.96] sm:opacity-0"

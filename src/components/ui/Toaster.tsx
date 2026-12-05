@@ -83,7 +83,7 @@ export function Toaster() {
           <div
             key={item.id}
             role="status"
-            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-adjusted backdrop-blur-md ${tone}`}
+            className={`pq-micro-chip pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-overlay backdrop-blur-md ${tone}`}
           >
             <div className="flex min-w-0 items-center gap-2.5">
               {item.kind === "error" ? (

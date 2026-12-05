@@ -459,7 +459,7 @@ export function AdminModulesClient({
                       disabled={isBusy}
                       aria-label={`Move ${mod.title} to trash`}
                       onClick={() => handleTrash(mod)}
-                      className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F] transition-colors hover:bg-red-100 hover:text-red-700 cursor-pointer"
+                      className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                     >
                       <Trash2
                         className="h-4 w-4"

@@ -2,13 +2,15 @@ import { Suspense } from "react";
 import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
-import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { PostLoginLogoGate } from "@/components/ui/PsychQuestLogo";
 import { requireViewer } from "@/lib/data/dashboard";
 
 async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
   const viewer = await requireViewer();
   return (
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip">
+      <PostLoginLogoGate />
       <AppNav
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}
@@ -23,12 +25,8 @@ async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
 function AppChromeSkeleton() {
   return (
     <div className="flex min-h-dvh min-w-0 w-full max-w-full flex-col overflow-x-clip bg-[#F3F6F0]">
-      <div className="h-14 border-b border-[#245A1F] bg-[#0F2E12] md:h-16" />
-      <PsychQuestLogoLoader
-        fullScreen
-        label="Loading PsychQuest"
-        sublabel="Preparing your study modules and flashcards"
-      />
+      <div className="h-14 border-b border-white/10 bg-[#0F2E12] md:h-16" />
+      <DashboardPageSkeleton />
     </div>
   );
 }

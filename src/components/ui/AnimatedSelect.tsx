@@ -316,7 +316,11 @@ export function AnimatedSelect({
               left: `${coords.left}px`,
               width: `${coords.width}px`,
             }}
-            className={`z-[110] rounded-2xl border border-[#c7ddb5] bg-white p-1.5 text-[#0F2E12] shadow-adjusted transition-all duration-200 ease-[var(--pq-ease-out)] ${
+            className={`z-[110] rounded-2xl border p-1.5 shadow-overlay transition-all duration-200 ease-[var(--pq-ease-out)] ${
+              variant === "dark"
+                ? "border-white/12 bg-[#162C19] text-[#E6F5DE]"
+                : "border-[#c7ddb5] bg-white text-[#0F2E12]"
+            } ${
               coords.openUpward ? "origin-bottom" : "origin-top"
             } ${
               visible
@@ -327,9 +331,15 @@ export function AnimatedSelect({
             }`}
           >
             {showSearch && (
-              <div className="relative mb-1.5 border-b border-[#EEF3E9] pb-1.5">
+              <div
+                className={`relative mb-1.5 border-b pb-1.5 ${
+                  variant === "dark" ? "border-white/10" : "border-[#EEF3E9]"
+                }`}
+              >
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#606F49]"
+                  className={`pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 ${
+                    variant === "dark" ? "text-[#9FB88C]" : "text-[#606F49]"
+                  }`}
                   strokeWidth={2}
                   aria-hidden="true"
                 />
@@ -343,7 +353,11 @@ export function AnimatedSelect({
                   }}
                   placeholder="Filter options..."
                   aria-label="Filter dropdown options"
-                  className="h-8 w-full rounded-lg bg-[#F4F7F1] pl-8 pr-2.5 text-xs text-[#0F2E12] placeholder:text-[#728359] focus:outline-none focus:ring-1 focus:ring-[#3F7A2E]"
+                  className={`h-8 w-full rounded-lg pl-8 pr-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#6CC25E] ${
+                    variant === "dark"
+                      ? "bg-[#1F3A23] text-white placeholder:text-[#9FB88C]"
+                      : "bg-[#F4F7F1] text-[#0F2E12] placeholder:text-[#728359]"
+                  }`}
                 />
               </div>
             )}
@@ -360,7 +374,9 @@ export function AnimatedSelect({
                 ref={glidePillRef}
                 aria-hidden="true"
                 style={{ opacity: 0, height: 0 }}
-                className="pointer-events-none absolute inset-x-0.5 top-0 rounded-xl bg-[#EEF3E9] transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
+                className={`pointer-events-none absolute inset-x-0.5 top-0 rounded-xl transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)] ${
+                  variant === "dark" ? "bg-[#234328]" : "bg-[#EEF3E9]"
+                }`}
               />
 
               {filteredOptions.length === 0 ? (
@@ -397,14 +413,24 @@ export function AnimatedSelect({
                           : "cursor-pointer"
                       } ${
                         isSelected
-                          ? "font-semibold text-[#0F2E12]"
-                          : "font-medium text-[#2F3E2B]"
+                          ? variant === "dark"
+                            ? "font-semibold text-white"
+                            : "font-semibold text-[#0F2E12]"
+                          : variant === "dark"
+                            ? "font-medium text-[#D2E4C2]"
+                            : "font-medium text-[#2F3E2B]"
                       }`}
                     >
                       <span className="min-w-0 flex-1 break-words leading-snug">
                         <span className="block">{opt.label}</span>
                         {opt.sublabel && (
-                          <span className="mt-0.5 block text-[11px] font-normal text-[#606F49]">
+                          <span
+                            className={`mt-0.5 block text-[11px] font-normal ${
+                              variant === "dark"
+                                ? "text-[#9FB88C]"
+                                : "text-[#606F49]"
+                            }`}
+                          >
                             {opt.sublabel}
                           </span>
                         )}

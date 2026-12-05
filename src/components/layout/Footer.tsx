@@ -15,7 +15,7 @@ export function Footer({
     >
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-center sm:flex-row sm:px-6 sm:text-left lg:px-8">
         <div className="group inline-flex items-center gap-2">
-          <PsychQuestLogoMark size="xs" />
+          <PsychQuestLogoMark size="xs" tone="on-light" />
           <p className="font-medium text-[#4b6043]">
             2026 PsychQuest / College of Arts &amp; Sciences
           </p>

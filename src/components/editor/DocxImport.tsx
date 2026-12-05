@@ -11,6 +11,10 @@ import {
 } from "lucide-react";
 import { createModule } from "@/actions/modules";
 import type { DocxImportResult } from "@/lib/content/docx-import";
+import {
+  buildDocxOriginalFormat,
+  saveUploadedOriginalFormatRecord,
+} from "@/lib/content/original-format";
 
 export function DocxImport({
   isPreviewMode = false,
@@ -30,7 +34,16 @@ export function DocxImport({
     setBusy(true);
     try {
       const { importDocx } = await import("@/lib/content/docx-import");
-      setResult(await importDocx(file));
+      const imported = await importDocx(file);
+      saveUploadedOriginalFormatRecord({
+        id: imported.moduleId,
+        originalFormat: buildDocxOriginalFormat({
+          title: imported.title,
+          fileName: file.name,
+          originalHtml: imported.originalHtml,
+        }),
+      });
+      setResult(imported);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Word import failed.");
     } finally {

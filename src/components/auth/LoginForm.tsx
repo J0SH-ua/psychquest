@@ -6,6 +6,7 @@ import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { signIn } from "@/actions/auth";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { markPostLoginLogoPending } from "@/components/ui/PsychQuestLogo";
 import { toast } from "@/components/ui/Toaster";
 import { signInSchema } from "@/lib/validation/schemas";
 
@@ -83,6 +84,7 @@ export function LoginForm({
           </span>
           <Link
             href="/"
+            onClick={() => markPostLoginLogoPending()}
             className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline"
           >
             <span>Open Dashboard</span>
