@@ -5,6 +5,7 @@
 // suggestions). The toolbar, metadata form and Key Terms panel are plain
 // placeholders for the frontend team to restyle.
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Check, List, X } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { saveModuleContent } from "@/actions/modules";
 import { claimEditLock, heartbeat, takeOverLock } from "@/actions/locks";
@@ -211,7 +212,15 @@ export function ModuleEditor({ moduleId, initialDoc, initialMeta, initialUpdated
         <button type="button" onClick={() => editor?.chain().focus().toggleBold().run()}><b>B</b></button>
         <button type="button" onClick={() => editor?.chain().focus().toggleItalic().run()}><i>I</i></button>
         <button type="button" onClick={() => editor?.chain().focus().toggleUnderline().run()}><u>U</u></button>
-        <button type="button" onClick={() => editor?.chain().focus().toggleBulletList().run()}>• List</button>
+        <button
+          type="button"
+          onClick={() => editor?.chain().focus().toggleBulletList().run()}
+          aria-label="Bullet list"
+          className="inline-flex items-center gap-1"
+        >
+          <List className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          <span>List</span>
+        </button>
         <button type="button" onClick={() => editor?.chain().focus().toggleOrderedList().run()}>1. List</button>
         <button type="button" onClick={() => editor?.chain().focus().toggleBlockquote().run()}>Quote</button>
         <button type="button" onClick={() => editor?.chain().focus().setHorizontalRule().run()}>Divider</button>
@@ -253,8 +262,22 @@ export function ModuleEditor({ moduleId, initialDoc, initialMeta, initialUpdated
           {suggestions.slice(0, 30).map((s) => (
             <li key={s.normalized}>
               {s.term}{" "}
-              <button type="button" onClick={() => void acceptSuggestion({ moduleId, sectionId: s.section_id, term: s.term, sentence: s.sentence })}>✓</button>{" "}
-              <button type="button" onClick={() => void dismissSuggestion({ moduleId, sectionId: s.section_id, term: s.term, sentence: s.sentence })}>✗</button>
+              <button
+                type="button"
+                aria-label={`Accept ${s.term}`}
+                onClick={() => void acceptSuggestion({ moduleId, sectionId: s.section_id, term: s.term, sentence: s.sentence })}
+                className="inline-flex items-center justify-center p-1"
+              >
+                <Check className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+              </button>{" "}
+              <button
+                type="button"
+                aria-label={`Dismiss ${s.term}`}
+                onClick={() => void dismissSuggestion({ moduleId, sectionId: s.section_id, term: s.term, sentence: s.sentence })}
+                className="inline-flex items-center justify-center p-1"
+              >
+                <X className="h-3.5 w-3.5 text-red-600" strokeWidth={2.2} aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ul>

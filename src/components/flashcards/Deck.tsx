@@ -2,6 +2,7 @@
 
 // TEST UI — Leitner deck wired to reviewFlashcard.
 import { useState, useTransition } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { reviewFlashcard } from "@/actions/progress";
 import type { DeckCard } from "@/lib/flashcards/leitner";
 
@@ -12,7 +13,14 @@ export function Deck({ cards }: { cards: DeckCard[] }) {
   const [pending, start] = useTransition();
   const card = queue[0];
 
-  if (!card) return <p>All done for now! 🎉</p>;
+  if (!card) {
+    return (
+      <p className="inline-flex items-center gap-1.5">
+        <CheckCircle2 className="h-4 w-4 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+        <span>All done for now.</span>
+      </p>
+    );
+  }
 
   function review(result: "know" | "learning") {
     start(async () => {
