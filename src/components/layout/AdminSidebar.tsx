@@ -3,8 +3,45 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  ClipboardList,
+  LayoutDashboard,
+  Settings,
+  SlidersHorizontal,
+  Tags,
+  Timer,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { ADMIN_SIDEBAR_LINKS } from "@/lib/nav-data";
+
+function AdminNavIcon({ href, active }: { href: string; active: boolean }) {
+  const iconProps = {
+    className: `h-4 w-4 shrink-0 ${active ? "text-[#A9C78B] lg:text-[#245A1F]" : "text-[#3F7A2E]"}`,
+    strokeWidth: 1.9,
+    "aria-hidden": true as const,
+  };
+  switch (href) {
+    case "/admin":
+      return <LayoutDashboard {...iconProps} />;
+    case "/admin/modules":
+      return <BookOpen {...iconProps} />;
+    case "/admin/labels":
+      return <Tags {...iconProps} />;
+    case "/admin/challenges":
+      return <Timer {...iconProps} />;
+    case "/admin/users":
+      return <Users {...iconProps} />;
+    case "/admin/trash":
+      return <Trash2 {...iconProps} />;
+    case "/admin/settings":
+      return <Settings {...iconProps} />;
+    default:
+      return <ClipboardList {...iconProps} />;
+  }
+}
 
 function AdminSidebarInner({ pathname }: { pathname: string }) {
   return (
@@ -28,9 +65,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
               }`}
             >
-              <span className={active ? "text-[#A9C78B]" : "text-[#3F7A2E]"}>
-                {item.num}
-              </span>
+              <AdminNavIcon href={item.href} active={active} />
               <span>{item.name}</span>
             </Link>
           );
@@ -63,9 +98,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                       : "border-transparent text-[#4b6043] hover:bg-[#F4F7F1] hover:text-[#0F2E12]"
                   }`}
                 >
-                  <span className="text-xs font-bold text-[#3F7A2E]">
-                    {item.num}
-                  </span>
+                  <AdminNavIcon href={item.href} active={active} />
                   <span>{item.name}</span>
                 </Link>
               </li>

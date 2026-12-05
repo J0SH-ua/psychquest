@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Compass } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import { SignOutButton } from "./SignOutButton";
 
 export type SubRouteLink = {
   label: string;
@@ -21,6 +23,8 @@ export function InDevelopment({
   subRoutes?: SubRouteLink[];
   compact?: boolean;
 }) {
+  const showAccountSignOut = sectionLabel === "Student Account";
+
   if (compact) {
     return (
       <div
@@ -69,7 +73,7 @@ export function InDevelopment({
             Only Dashboard is available for now
           </p>
 
-          <div className="mt-6">
+          <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
             <Link
               href="/"
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
@@ -77,6 +81,12 @@ export function InDevelopment({
               <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               <span>Back to Dashboard</span>
             </Link>
+            {showAccountSignOut && (
+              <SignOutButton
+                isPreviewMode={!IS_SUPABASE_CONFIGURED}
+                variant="card"
+              />
+            )}
           </div>
         </div>
       </div>
@@ -163,7 +173,7 @@ export function InDevelopment({
               Only Dashboard is available for now
             </p>
 
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
               <Link
                 href="/"
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:w-auto"
@@ -171,6 +181,12 @@ export function InDevelopment({
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 <span>Back to Dashboard</span>
               </Link>
+              {showAccountSignOut && (
+                <SignOutButton
+                  isPreviewMode={!IS_SUPABASE_CONFIGURED}
+                  variant="card"
+                />
+              )}
             </div>
           </div>
         </div>
