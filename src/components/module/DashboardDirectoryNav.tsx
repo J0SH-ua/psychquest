@@ -29,6 +29,18 @@ export type DashboardDirectoryItem = {
   href: string;
 };
 
+function getOffsetTopWithin(container: HTMLElement, target: HTMLElement): number {
+  let top = 0;
+  let current: HTMLElement | null = target;
+
+  while (current && current !== container) {
+    top += current.offsetTop;
+    current = current.offsetParent as HTMLElement | null;
+  }
+
+  return top;
+}
+
 function DirectoryIcon({
   num,
   isSelected,
@@ -185,7 +197,9 @@ export function DashboardDirectoryNav({
       return;
     }
     pill.style.opacity = "1";
-    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    const list = pill.parentElement;
+    const top = list ? getOffsetTopWithin(list, el) : el.offsetTop;
+    pill.style.transform = `translate3d(0, ${top}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
   }, [activeIdx, entered, items.length]);
 
@@ -203,7 +217,9 @@ export function DashboardDirectoryNav({
       return;
     }
     pill.style.opacity = "1";
-    pill.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`;
+    const list = pill.parentElement;
+    const top = list ? getOffsetTopWithin(list, el) : el.offsetTop;
+    pill.style.transform = `translate3d(0, ${top}px, 0)`;
     pill.style.height = `${el.offsetHeight}px`;
   }, [hoverIdx, activeIdx, entered, items.length]);
 
