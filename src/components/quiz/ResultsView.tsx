@@ -1,5 +1,6 @@
 // TEST UI — results list shared by practice and challenge results pages (Server Component).
 import Link from "next/link";
+import { Check, X } from "lucide-react";
 import type { ResultsData } from "@/lib/data/quiz";
 import { formatDuration } from "@/lib/dates/week";
 
@@ -32,8 +33,15 @@ export function ResultsView({ data }: { data: ResultsData }) {
             return (
               <li key={i.id}>
                 <p>{i.prompt}</p>
-                <p>
-                  {i.is_correct ? "✓" : "✗"} Your answer: {given ?? "(skipped)"} · Correct: {correct}
+                <p className="inline-flex items-center gap-1.5">
+                  {i.is_correct ? (
+                    <Check className="h-4 w-4 text-[#245A1F]" strokeWidth={2.2} aria-label="Correct" />
+                  ) : (
+                    <X className="h-4 w-4 text-red-600" strokeWidth={2.2} aria-label="Incorrect" />
+                  )}
+                  <span>
+                    Your answer: {given ?? "(skipped)"} / Correct: {correct}
+                  </span>
                 </p>
                 {i.explanation && <p><small>{i.explanation}</small></p>}
                 {i.link && <Link href={i.link}>Review in module</Link>}
