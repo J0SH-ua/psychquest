@@ -182,33 +182,18 @@ function AppNavInner({
             >
               {STUDENT_NAV_TABS.map((tab) => {
                 const active = tab.activeMatch(effectivePathname);
-                const isLoadingTab =
-                  pendingPath !== null &&
-                  pendingPath !== pathname &&
-                  tab.activeMatch(pendingPath);
                 return (
                   <Link
                     key={tab.href}
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-sm transition-colors duration-200 outline-none focus:outline-none focus-visible:outline-none ${
+                    className={`relative inline-flex min-h-9 items-center justify-center rounded-xl border border-transparent px-3.5 py-1.5 text-center text-sm transition-colors duration-200 outline-none focus:outline-none focus-visible:outline-none ${
                       active
-                        ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] font-semibold text-[#0F2E12] shadow-2xs"
-                        : "font-medium text-[#CFE1B9]/85 hover:bg-white/10 hover:text-white"
+                        ? "border-white/20 font-semibold text-white after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
+                        : "font-medium text-[#CFE1B9]/85 hover:border-white/20 hover:text-white"
                     }`}
                   >
                     <span>{tab.name}</span>
-                    {isLoadingTab && (
-                      <Loader2
-                        className={`h-3.5 w-3.5 shrink-0 animate-spin ${
-                          active
-                            ? "pq-nav-active-icon text-[#163F18]"
-                            : "text-[#9BE086]"
-                        }`}
-                        strokeWidth={2.2}
-                        aria-hidden="true"
-                      />
-                    )}
                   </Link>
                 );
               })}
