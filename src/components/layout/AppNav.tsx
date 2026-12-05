@@ -248,7 +248,7 @@ function AppNavInner({
           aria-label="Mobile primary navigation"
           data-nav-shown={mobileNavShown ? "true" : "false"}
           onFocusCapture={() => setHiddenOnPath(null)}
-          className="pq-mobile-bottom-nav pq-mobile-bottom-nav-enter fixed inset-x-0 bottom-0 z-50 w-full max-w-full border-t border-white/10 bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
+          className="pq-mobile-bottom-nav pq-mobile-bottom-nav-enter fixed inset-x-0 bottom-0 z-40 w-full max-w-full border-t border-white/10 bg-[#0F2E12]/98 pb-[env(safe-area-inset-bottom)] text-white backdrop-blur-md md:hidden"
         >
           <ul className="grid w-full grid-cols-5 px-1 py-1">
             {STUDENT_NAV_TABS.map((tab, index) => {
