@@ -8,12 +8,13 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
-  ChevronDown,
   LayoutGrid,
   Loader2,
   RotateCcw,
 } from "lucide-react";
 import { reviewFlashcard } from "@/actions/progress";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
 import type { DeckCard } from "@/lib/flashcards/leitner";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
@@ -182,32 +183,25 @@ export function Deck({
 
           {modules.length > 1 && (
             <div className="mt-3.5 border-t border-[#EEF3E9] pt-3.5">
-              <div className="relative">
-                <select
-                  aria-label="Switch flashcard deck"
-                  value={selectedModuleSlugOrAll}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    const sp = new URLSearchParams();
-                    sp.set("module", val);
-                    if (stillLearningOnly) sp.set("learning", "1");
-                    router.push(`/practice/flashcards?${sp.toString()}`);
-                  }}
-                  className="min-h-10 w-full appearance-none rounded-xl border border-[#ddead1] bg-[#F8FAF6] py-2 pl-3 pr-8 text-xs font-semibold text-[#245A1F] focus:border-[#245A1F] focus:outline-none sm:text-sm"
-                >
-                  <option value="all">All modules</option>
-                  {modules.map((m) => (
-                    <option key={m.id} value={m.slug}>
-                      {m.title}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </div>
+              <AnimatedSelect
+                size="sm"
+                variant="subtle"
+                ariaLabel="Switch flashcard deck"
+                value={selectedModuleSlugOrAll}
+                onChange={(val) => {
+                  const sp = new URLSearchParams();
+                  sp.set("module", val);
+                  if (stillLearningOnly) sp.set("learning", "1");
+                  router.push(`/practice/flashcards?${sp.toString()}`);
+                }}
+                options={[
+                  { value: "all", label: "All modules" },
+                  ...modules.map((m) => ({
+                    value: m.slug,
+                    label: m.title,
+                  })),
+                ]}
+              />
             </div>
           )}
         </div>
@@ -260,60 +254,78 @@ export function Deck({
           </div>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => setFlipped((f) => !f)}
-              aria-label={flipped ? "Flip card to front" : "Flip card to back"}
-              className="flex min-h-[320px] w-full flex-col items-center justify-center rounded-3xl border border-[#95bb72]/60 p-6 text-center shadow-card transition-all duration-200 active:scale-[0.99] sm:min-h-[370px] sm:p-10 cursor-pointer"
-              style={{
-                background: flipped
-                  ? "linear-gradient(155deg, #F6FAF2 0%, #DCEBCA 100%)"
-                  : "linear-gradient(155deg, #DCEBCA 0%, #A9C78B 100%)",
-              }}
+            <AnimatedContentSwap
+              swapKey={card.key}
+              direction="forward"
             >
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
-                {flipped ? "BACK OF CARD" : "FRONT OF CARD"}
-              </span>
+              <button
+                type="button"
+                onClick={() => setFlipped((f) => !f)}
+                aria-label={flipped ? "Flip card to front" : "Flip card to back"}
+                className="flex min-h-[320px] w-full flex-col items-center justify-center rounded-3xl border border-[#95bb72]/60 p-6 text-center shadow-card transition-all duration-260 ease-[var(--pq-ease-out)] active:scale-[0.99] sm:min-h-[370px] sm:p-10 cursor-pointer"
+                style={{
+                  background: flipped
+                    ? "linear-gradient(155deg, #F6FAF2 0%, #DCEBCA 100%)"
+                    : "linear-gradient(155deg, #DCEBCA 0%, #A9C78B 100%)",
+                }}
+              >
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
+                  {flipped ? "BACK OF CARD" : "FRONT OF CARD"}
+                </span>
 
-              <div className="mt-4 max-w-md">
-                {!flipped ? (
-                  <>
-                    <p className="text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl">
-                      {card.front}
-                    </p>
-                    {frontImg && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={frontImg}
-                        alt=""
-                        loading="lazy"
-                        className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                <AnimatedContentSwap
+                  swapKey={flipped ? "back" : "front"}
+                  direction="fade"
+                  className="mt-4 max-w-md"
+                >
+                  {!flipped ? (
+                    <>
+                      <BlurText
+                        as="p"
+                        text={card.front}
+                        triggerKey={`${card.key}:front`}
+                        className="text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl"
                       />
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <p className="text-base font-semibold leading-relaxed text-[#0F2E12] sm:text-xl">
-                      {card.back || "Review this term in its module context."}
-                    </p>
-                    {backImg && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={backImg}
-                        alt=""
-                        loading="lazy"
-                        className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                      {frontImg && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={frontImg}
+                          alt=""
+                          loading="lazy"
+                          className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <BlurText
+                        as="p"
+                        text={
+                          card.back || "Review this term in its module context."
+                        }
+                        triggerKey={`${card.key}:back`}
+                        staggerMs={18}
+                        className="text-base font-semibold leading-relaxed text-[#0F2E12] sm:text-xl"
                       />
-                    )}
-                  </>
-                )}
-              </div>
+                      {backImg && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={backImg}
+                          alt=""
+                          loading="lazy"
+                          className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                        />
+                      )}
+                    </>
+                  )}
+                </AnimatedContentSwap>
 
-              <span className="mt-6 text-xs font-medium text-[#3B5233] sm:text-sm">
-                {flipped ? "Tap to flip back" : "Tap to flip"}
-                {card.box ? ` · Box ${card.box}` : ""}
-              </span>
-            </button>
+                <span className="mt-6 text-xs font-medium text-[#3B5233] sm:text-sm">
+                  {flipped ? "Tap to flip back" : "Tap to flip"}
+                  {card.box ? ` · Box ${card.box}` : ""}
+                </span>
+              </button>
+            </AnimatedContentSwap>
 
             {/* DUAL ACTION ROW: "Still learning" | "I know this" (FlashCards.png) */}
             <div className="grid grid-cols-2 gap-3 pt-1">

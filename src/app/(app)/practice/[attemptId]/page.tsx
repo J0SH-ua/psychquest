@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { QuizPlayHost } from "@/components/quiz/QuizPlayer";
+import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
 import { loadQuizPlayData } from "@/lib/data/practice";
 
 export const metadata: Metadata = {
@@ -37,7 +38,17 @@ export default function PracticeAttemptPage({
   params: Promise<{ attemptId: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-[70dvh] bg-[#0B220E]" />}>
+    <Suspense
+      fallback={
+        <div className="min-h-[75dvh] bg-[#0B220E]">
+          <PsychQuestLogoLoader
+            dark
+            label="Preparing Practice Session"
+            sublabel="Assembling questions and mastery distractors"
+          />
+        </div>
+      }
+    >
       <PracticeAttemptContent params={params} />
     </Suspense>
   );

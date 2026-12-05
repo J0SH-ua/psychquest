@@ -1,19 +1,33 @@
 "use client";
 
-import React, { useCallback, useEffect, useState, useTransition } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
-  ChevronDown,
   FileText,
   Loader2,
   RotateCcw,
   Search,
   X,
 } from "lucide-react";
-import type { StudyLibraryPayload } from "@/lib/data/study";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import {
+  AnimatedContentSwap,
+  BlurText,
+  CountUp,
+  GlidingTabs,
+} from "@/components/ui/MotionPrimitives";
+import type { StudyLibraryItem, StudyLibraryPayload } from "@/lib/data/study";
+import { getPreviewUploadedModules } from "@/lib/preview-store";
 import type { DifficultyLevel, ExamPeriod } from "@/types/db";
 import { SnippetText } from "./SnippetText";
 import { StudyModuleCard } from "./StudyModuleCard";
@@ -41,46 +55,17 @@ const EXAM_OPTIONS: { value: ExamPeriod | ""; label: string }[] = [
   { value: "finals", label: "Finals" },
 ];
 
-function FilterSelect({
-  id,
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div className="relative min-w-0">
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`h-11 w-full appearance-none rounded-xl border bg-white pl-3.5 pr-9 text-sm transition-colors focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/50 cursor-pointer ${
-          value
-            ? "border-[#87ab69] font-semibold text-[#0F2E12]"
-            : "border-[#ddead1] font-medium text-[#2F3E2B]"
-        }`}
-      >
-        {options.map((opt) => (
-          <option key={opt.value || "__all"} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-        strokeWidth={2}
-        aria-hidden="true"
-      />
-    </div>
+const SORT_TABS = [
+  { id: "newest" as const, label: "Newest" },
+  { id: "az" as const, label: "A to Z" },
+];
+
+const noopSub = () => () => {};
+function useHydrated() {
+  return useSyncExternalStore(
+    noopSub,
+    () => true,
+    () => false,
   );
 }
 
@@ -91,6 +76,7 @@ export function StudyLibraryClient({
   data: StudyLibraryPayload;
   initialFilters: StudyFilterState;
 }) {
+  const hydrated = useHydrated();
   const router = useRouter();
   const pathname = usePathname() || "/study";
   const [isPending, startTransition] = useTransition();
@@ -126,6 +112,71 @@ export function StudyLibraryClient({
     return () => window.clearTimeout(timer);
   }, [searchText, initialFilters.q, applyFilters]);
 
+  // Merge published custom uploaded modules in preview mode
+  const combinedModules = useMemo<StudyLibraryItem[]>(() => {
+    if (!data.isPreviewMode || !hydrated) return data.modules;
+    const uploaded = getPreviewUploadedModules().filter(
+      (u) => u.status === "published",
+    );
+    if (uploaded.length === 0) return data.modules;
+
+    const q = initialFilters.q.trim().toLowerCase();
+    const mapped: StudyLibraryItem[] = uploaded
+      .filter((u) => {
+        if (
+          initialFilters.difficulty &&
+          u.difficulty !== initialFilters.difficulty
+        ) {
+          return false;
+        }
+        if (
+          initialFilters.exam &&
+          !u.exam_periods.includes(initialFilters.exam as ExamPeriod)
+        ) {
+          return false;
+        }
+        if (q) {
+          const hay = `${u.title} ${u.subtitle ?? ""} ${u.subjectName}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .map((u) => ({
+        id: u.id,
+        slug: u.slug,
+        title: u.title,
+        subtitle: u.subtitle,
+        difficulty: u.difficulty,
+        year_levels: u.year_levels,
+        exam_periods: u.exam_periods,
+        cover_path: null,
+        status: "published" as const,
+        published_at: u.created_at,
+        subject: {
+          id: "sub-uploaded",
+          name: u.subjectName,
+          category: {
+            id: "cat-uploaded",
+            name: u.categoryName,
+            slug: "uploaded-category",
+          },
+        },
+        tags: u.tags.map((t, idx) => ({
+          id: `up-tag-${idx}`,
+          name: t,
+          slug: t.toLowerCase().replace(/\s+/g, "-"),
+        })),
+        progress: { percent: 0, last_section_id: null, completed_at: null },
+        sectionCount: u.sections.length,
+      }));
+
+    const merged = [...mapped, ...data.modules];
+    if (initialFilters.sort === "az") {
+      return [...merged].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return merged;
+  }, [data.isPreviewMode, data.modules, hydrated, initialFilters]);
+
   const selectedCategoryObj = data.categories.find(
     (c) => c.slug === initialFilters.category,
   );
@@ -144,6 +195,17 @@ export function StudyLibraryClient({
       initialFilters.sort !== "newest",
   );
 
+  const filterSignature = [
+    initialFilters.q,
+    initialFilters.category,
+    initialFilters.subject,
+    initialFilters.tag,
+    initialFilters.difficulty,
+    initialFilters.exam,
+    initialFilters.sort,
+    combinedModules.length,
+  ].join("|");
+
   const handleClearFilters = () => {
     setSearchText("");
     startTransition(() => {
@@ -153,7 +215,7 @@ export function StudyLibraryClient({
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* FILTER & SEARCH SURFACE (Inspired by StudyPageandSearch.png + Kole Jain 4pt whitespace) */}
+      {/* FILTER & SEARCH SURFACE */}
       <div
         data-sr="up"
         className="rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-3.5 shadow-news sm:rounded-3xl sm:p-5"
@@ -205,25 +267,22 @@ export function StudyLibraryClient({
           )}
         </form>
 
-        {/* 4 Taxonomy Select Dropdowns (Stacked on mobile -> 2x2 sm -> 4-col lg) */}
+        {/* 4 Animated Taxonomy Dropdowns (GlideSelect + StaggeredMenu) */}
         <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <FilterSelect
+          <AnimatedSelect
             id="study-filter-category"
-            label="Category"
+            ariaLabel="Filter by category"
             value={initialFilters.category}
-            onChange={(category) => {
-              // Reset subject if switching category
-              applyFilters({ category, subject: "" });
-            }}
+            onChange={(category) => applyFilters({ category, subject: "" })}
             options={[
               { value: "", label: "All categories" },
               ...data.categories.map((c) => ({ value: c.slug, label: c.name })),
             ]}
           />
 
-          <FilterSelect
+          <AnimatedSelect
             id="study-filter-subject"
-            label="Subject"
+            ariaLabel="Filter by subject"
             value={initialFilters.subject}
             onChange={(subject) => applyFilters({ subject })}
             options={[
@@ -232,9 +291,9 @@ export function StudyLibraryClient({
             ]}
           />
 
-          <FilterSelect
+          <AnimatedSelect
             id="study-filter-tag"
-            label="Tag"
+            ariaLabel="Filter by tag"
             value={initialFilters.tag}
             onChange={(tag) => applyFilters({ tag })}
             options={[
@@ -243,19 +302,16 @@ export function StudyLibraryClient({
             ]}
           />
 
-          <FilterSelect
+          <AnimatedSelect
             id="study-filter-level"
-            label="Difficulty level"
+            ariaLabel="Filter by difficulty level"
             value={initialFilters.difficulty}
             onChange={(difficulty) => applyFilters({ difficulty })}
-            options={[
-              { value: "", label: "All levels" },
-              ...LEVEL_OPTIONS,
-            ]}
+            options={[{ value: "", label: "All levels" }, ...LEVEL_OPTIONS]}
           />
         </div>
 
-        {/* Pattern 2: Scroll-Snap Exam Period & Sort Rail */}
+        {/* Exam Period Pills + Gliding Sort Switcher */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6EFE0] pt-3">
           <div
             role="group"
@@ -269,9 +325,9 @@ export function StudyLibraryClient({
                   key={ep.label}
                   type="button"
                   onClick={() => applyFilters({ exam: ep.value })}
-                  className={`pq-snap-item inline-flex min-h-8 shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`pq-snap-item inline-flex min-h-8 shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                     active
-                      ? "bg-[#245A1F] text-white"
+                      ? "bg-[#245A1F] text-white shadow-2xs"
                       : "border border-[#ddead1] bg-white text-[#4b6043] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -281,34 +337,18 @@ export function StudyLibraryClient({
             })}
           </div>
 
-          <div className="flex items-center gap-1 rounded-xl border border-[#ddead1] bg-white p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => applyFilters({ sort: "newest" })}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
-                initialFilters.sort === "newest"
-                  ? "bg-[#EEF3E9] text-[#0F2E12]"
-                  : "text-[#606F49] hover:text-[#0F2E12]"
-              }`}
-            >
-              Newest
-            </button>
-            <button
-              type="button"
-              onClick={() => applyFilters({ sort: "az" })}
-              className={`rounded-lg px-2.5 py-1 font-semibold transition-colors cursor-pointer ${
-                initialFilters.sort === "az"
-                  ? "bg-[#EEF3E9] text-[#0F2E12]"
-                  : "text-[#606F49] hover:text-[#0F2E12]"
-              }`}
-            >
-              A to Z
-            </button>
-          </div>
+          <GlidingTabs
+            ariaLabel="Sort modules"
+            size="sm"
+            variant="moss"
+            items={SORT_TABS}
+            value={initialFilters.sort}
+            onChange={(sort) => applyFilters({ sort })}
+          />
         </div>
       </div>
 
-      {/* DEEP SECTION & KEY-TERM MATCHES (shown when query matches module body text) */}
+      {/* DEEP SECTION & KEY-TERM MATCHES */}
       {initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
           data-sr="up"
@@ -331,7 +371,11 @@ export function StudyLibraryClient({
               className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
             >
               <span>Open full search</span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <ArrowRight
+                className="h-3.5 w-3.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </Link>
           </div>
 
@@ -373,15 +417,21 @@ export function StudyLibraryClient({
 
       {/* MODULE LIBRARY RESULTS SECTION */}
       <section aria-label="Module library results" className="space-y-4">
-        {/* Pattern 1: Sticky Positioning Header ("Module library · N modules found" + "Clear Filters") */}
         <div className="pq-sticky-handoff flex flex-wrap items-end justify-between gap-3 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
           <div>
-            <h2 className="text-lg font-bold text-[#0F2E12] sm:text-xl">
-              Module library
-            </h2>
+            <BlurText
+              as="h2"
+              text={
+                selectedCategoryObj
+                  ? `${selectedCategoryObj.name} modules`
+                  : "Module library"
+              }
+              triggerKey={initialFilters.category || "all"}
+              className="text-lg font-bold text-[#0F2E12] sm:text-xl"
+            />
             <p className="mt-0.5 text-xs font-medium text-[#606F49]">
-              {data.modules.length}{" "}
-              {data.modules.length === 1 ? "module" : "modules"} found
+              <CountUp value={combinedModules.length} />{" "}
+              {combinedModules.length === 1 ? "module" : "modules"} found
             </p>
           </div>
 
@@ -391,48 +441,61 @@ export function StudyLibraryClient({
               onClick={handleClearFilters}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
             >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              <RotateCcw
+                className="h-3.5 w-3.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
               <span>Clear Filters</span>
             </button>
           )}
         </div>
 
-        {/* Empty State vs Pattern 3 Staggered Module Cards Grid */}
-        {data.modules.length === 0 ? (
-          <div className="rounded-3xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-12 text-center">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
-              <BookOpen className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-            </span>
-            <h3 className="mt-3.5 text-base font-bold text-[#0F2E12] sm:text-lg">
-              No matching modules found
-            </h3>
-            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
-              Try broadening your search terms or clearing one of the active
-              category, subject, tag, or level filters.
-            </p>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="mt-5 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                <span>Clear Filters</span>
-              </button>
-            )}
-          </div>
-        ) : (
-          <div
-            data-sr-group=""
-            data-sr="up"
-            data-sr-stagger="50"
-            className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3"
-          >
-            {data.modules.map((mod) => (
-              <StudyModuleCard key={mod.id} module={mod} />
-            ))}
-          </div>
-        )}
+        <AnimatedContentSwap swapKey={filterSignature} direction="fade">
+          {combinedModules.length === 0 ? (
+            <div className="rounded-3xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-12 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
+                <BookOpen
+                  className="h-5 w-5"
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
+              </span>
+              <h3 className="mt-3.5 text-base font-bold text-[#0F2E12] sm:text-lg">
+                No matching modules found
+              </h3>
+              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
+                Try broadening your search terms or clearing one of the active
+                category, subject, tag, or level filters.
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="mt-5 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer"
+                >
+                  <RotateCcw
+                    className="h-3.5 w-3.5"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Clear Filters</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div
+              data-sr-group=""
+              data-sr="up"
+              data-sr-stagger="50"
+              className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3"
+            >
+              {combinedModules.map((mod) => (
+                <StudyModuleCard key={mod.id} module={mod} />
+              ))}
+            </div>
+          )}
+        </AnimatedContentSwap>
       </section>
     </div>
   );

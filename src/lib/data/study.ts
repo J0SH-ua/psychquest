@@ -1159,15 +1159,29 @@ export async function loadStudyLibraryData(
   };
 }
 
+export type ReaderPeerModule = {
+  id: string;
+  slug: string;
+  title: string;
+  subjectName: string | null;
+};
+
 /**
  * Loads a single published module (or draft for admins, enforced by RLS)
- * together with its ordered sections, reading progress, and key terms.
+ * together with its ordered sections, reading progress, key terms, and peer modules.
  */
 export async function loadReaderModuleData(
   slug: string,
-): Promise<{ isPreviewMode: boolean; module: EnrichedReaderModule }> {
+): Promise<{
+  isPreviewMode: boolean;
+  module: EnrichedReaderModule;
+  peerModules: ReaderPeerModule[];
+  requestedSlug: string;
+}> {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED) {
-    const seed = PREVIEW_CATALOG.find((m) => m.slug === slug);
+    const found = PREVIEW_CATALOG.find((m) => m.slug === slug);
+    const seed =
+      found ?? (slug.startsWith("uploaded-") ? PREVIEW_CATALOG[0] : null);
     if (!seed) notFound();
 
     const sections = seed.sections.map((sec, idx) => ({
@@ -1188,8 +1202,17 @@ export async function loadReaderModuleData(
       })),
     );
 
+    const peerModules: ReaderPeerModule[] = PREVIEW_CATALOG.map((m) => ({
+      id: m.id,
+      slug: m.slug,
+      title: m.title,
+      subjectName: m.subject.name,
+    }));
+
     return {
       isPreviewMode: true,
+      requestedSlug: slug,
+      peerModules,
       module: {
         id: seed.id,
         slug: seed.slug,
@@ -1228,7 +1251,10 @@ export async function loadReaderModuleData(
   }
 
   const ctx = await requireUserPage(`/study/${slug}`);
-  const mod = await getReaderModule(ctx, { slug });
+  const [mod, libraryList] = await Promise.all([
+    getReaderModule(ctx, { slug }),
+    listLibraryModules(ctx, { sort: "az" }),
+  ]);
   if (!mod) notFound();
 
   const { data: termsData } = await ctx.supabase
@@ -1237,8 +1263,17 @@ export async function loadReaderModuleData(
     .eq("module_id", mod.id)
     .eq("is_enabled", true);
 
+  const peerModules: ReaderPeerModule[] = libraryList.map((m) => ({
+    id: m.id,
+    slug: m.slug,
+    title: m.title,
+    subjectName: m.subject?.name ?? null,
+  }));
+
   return {
     isPreviewMode: false,
+    requestedSlug: slug,
+    peerModules,
     module: {
       ...mod,
       keyTerms: ((termsData ?? []) as ReaderKeyTerm[]).sort((a, b) =>

@@ -1,30 +1,27 @@
 import {
   BookOpen,
-  Brain,
   CheckCircle2,
-  GraduationCap,
   Layers,
   Trophy,
 } from "lucide-react";
+import { PsychQuestLogoMark } from "@/components/ui/PsychQuestLogo";
 
 /**
  * Flat, modern UI preview compositions powered strictly by `lucide-react` icons
- * (zero embossed seals, zero 3D beveled icons, zero custom icon SVGs)
+ * + official PsychQuest logo mark (zero embossed seals, zero custom icon SVGs)
  * and wired with Pattern 5 - Zoom on Scroll (`data-sr-zoom`) inside clipped frames.
  */
 
 export function HeroCrestMedallion() {
   return (
-    <div aria-hidden="true" className="overflow-hidden rounded-2xl p-1">
+    <div aria-hidden="true" className="group overflow-hidden rounded-2xl p-1">
       <div
         data-sr-zoom=""
         data-sr-zoom-min="0.94"
         data-sr-zoom-max="1.03"
-        className="flex h-24 w-24 flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-[#153818] p-3 text-[#DCEBCA] sm:h-28 sm:w-28"
+        className="flex h-24 w-24 flex-col items-center justify-center gap-2 rounded-2xl border border-white/12 bg-[#153818] p-3 text-[#DCEBCA] sm:h-28 sm:w-28"
       >
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#1C4720] text-[#A9C78B]">
-          <GraduationCap className="h-5 w-5" strokeWidth={1.85} />
-        </span>
+        <PsychQuestLogoMark size="md" mode="reveal" />
         <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#CFE1B9]">
           PSYCHQUEST
         </span>
@@ -88,9 +85,7 @@ export function StudyHeroIllustration() {
         {/* Top preview header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#EEF3E9] pb-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F2E12] text-[#A9C78B]">
-              <Brain className="h-4 w-4" strokeWidth={1.9} />
-            </span>
+            <PsychQuestLogoMark size="sm" />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#0F2E12]">
                 Cognitive &amp; Behavioral Core

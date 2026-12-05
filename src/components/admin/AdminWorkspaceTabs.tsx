@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 
 const TABS = [
   { label: "Modules", href: "/admin/modules" },
@@ -17,8 +17,10 @@ const TABS = [
 
 export function AdminWorkspaceTabs({
   showNewModuleButton = true,
+  onOpenUpload,
 }: {
   showNewModuleButton?: boolean;
+  onOpenUpload?: () => void;
 }) {
   const pathname = usePathname() || "/admin";
 
@@ -33,22 +35,52 @@ export function AdminWorkspaceTabs({
             Content management
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#606F49] sm:text-sm">
-            Create and maintain the modules powering every study activity.
+            Create, upload, and maintain the modules powering every study
+            activity.
           </p>
         </div>
 
         {showNewModuleButton && (
-          <Link
-            href="/admin/modules/new"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>New module</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenUpload ? (
+              <button
+                type="button"
+                onClick={onOpenUpload}
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#87ab69] bg-[#EEF3E9] px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:bg-[#dfeeda] sm:text-sm cursor-pointer"
+              >
+                <Upload
+                  className="h-4 w-4 text-[#245A1F]"
+                  strokeWidth={2.1}
+                  aria-hidden="true"
+                />
+                <span>Upload module</span>
+              </button>
+            ) : (
+              <Link
+                href="/admin/modules/new?mode=upload"
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#87ab69] bg-[#EEF3E9] px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:bg-[#dfeeda] sm:text-sm"
+              >
+                <Upload
+                  className="h-4 w-4 text-[#245A1F]"
+                  strokeWidth={2.1}
+                  aria-hidden="true"
+                />
+                <span>Upload module</span>
+              </Link>
+            )}
+
+            <Link
+              href="/admin/modules/new"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+              <span>New module</span>
+            </Link>
+          </div>
         )}
       </div>
 
-      {/* Underline Tab Strip (Admin Workspace.png) */}
+      {/* Underline Tab Strip */}
       <nav
         aria-label="Workspace tabs"
         className="pq-scroll-x pq-snap-x mt-5 flex items-center gap-5 border-b border-[#E5EDE0]"

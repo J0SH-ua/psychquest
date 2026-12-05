@@ -2,6 +2,11 @@ import React from "react";
 import Link from "next/link";
 import { BookOpen, ChevronRight, Layers, ShieldCheck, Timer } from "lucide-react";
 import { HeroCrestMedallion } from "@/components/module/DashboardIllustrations";
+import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
+import {
+  PsychQuestAuthIntro,
+  PsychQuestLogoMark,
+} from "@/components/ui/PsychQuestLogo";
 
 export function AuthShell({
   activeTab,
@@ -25,6 +30,9 @@ export function AuthShell({
 
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
+      {/* Smooth initial web login logo reveal (runs once per session, instant skip on click/key) */}
+      {activeTab === "login" && <PsychQuestAuthIntro />}
+
       {/* Mobile-First Compact Deep Moss Header with Pattern 6 - Parallax backdrop */}
       <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
@@ -45,9 +53,18 @@ export function AuthShell({
               <span className="text-[#DCEBCA]">Student Access</span>
             </div>
 
-            <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
-              {heading}
-            </h1>
+            <div className="mt-2 flex items-center gap-3">
+              <div className="sm:hidden">
+                <PsychQuestLogoMark size="md" mode="reveal" priority />
+              </div>
+              <BlurText
+                as="h1"
+                text={heading}
+                triggerKey={activeTab ?? heading}
+                className="text-2xl font-bold text-white sm:text-3xl"
+              />
+            </div>
+
             <p className="mt-1.5 text-xs leading-relaxed text-[#CFE1B9]/90 sm:text-sm">
               {subheading}
             </p>
@@ -65,13 +82,16 @@ export function AuthShell({
           data-sr="up"
           className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-white shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12"
         >
-          {/* Left Institutional Highlights Panel (Desktop lg+): elevated dark surfaces, low-contrast borders */}
+          {/* Left Institutional Highlights Panel (Desktop lg+) */}
           <aside className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
             <div className="space-y-6">
               <div>
-                <span className="inline-flex items-center rounded-full border border-white/10 bg-[#163B19] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9C78B]">
-                  PsychQuest Academic Hub
-                </span>
+                <div className="flex items-center gap-3">
+                  <PsychQuestLogoMark size="md" mode="reveal" />
+                  <span className="inline-flex items-center rounded-full border border-white/10 bg-[#163B19] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A9C78B]">
+                    PsychQuest Academic Hub
+                  </span>
+                </div>
                 <h2 className="mt-4 text-2xl font-bold text-white">
                   Read, Practice, and Master Core Psychology.
                 </h2>
@@ -133,15 +153,24 @@ export function AuthShell({
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1"
+                className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1"
               >
+                {/* Gliding active tab indicator */}
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-lg bg-white shadow-2xs transition-transform duration-260 ease-[var(--pq-ease-out)] ${
+                    activeTab === "signup"
+                      ? "translate-x-[calc(100%+0.25rem)] left-1"
+                      : "translate-x-0 left-1"
+                  }`}
+                />
                 <Link
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`flex min-h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-all duration-200 active:scale-[0.99] ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-colors duration-200 ${
                     activeTab === "login"
-                      ? "bg-white text-[#0F2E12] shadow-2xs"
+                      ? "text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -151,9 +180,9 @@ export function AuthShell({
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`flex min-h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-all duration-200 active:scale-[0.99] ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-colors duration-200 ${
                     activeTab === "signup"
-                      ? "bg-white text-[#0F2E12] shadow-2xs"
+                      ? "text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -162,7 +191,12 @@ export function AuthShell({
               </div>
             )}
 
-            {children}
+            <AnimatedContentSwap
+              swapKey={activeTab ?? heading}
+              direction={activeTab === "signup" ? "forward" : "fade"}
+            >
+              {children}
+            </AnimatedContentSwap>
           </div>
         </div>
       </div>

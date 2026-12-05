@@ -9,7 +9,6 @@ import {
   ArrowRight,
   Check,
   CheckSquare,
-  ChevronDown,
   Layers,
   LayoutGrid,
   Loader2,
@@ -18,6 +17,8 @@ import {
   Target,
 } from "lucide-react";
 import { startAttempt } from "@/actions/quiz";
+import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
+import { CountUp } from "@/components/ui/MotionPrimitives";
 import type {
   PracticeCenterPayload,
   WeakSpotItem,
@@ -609,27 +610,23 @@ export function PracticeCenterClient({
               >
                 3. Number of questions
               </label>
-              <div className="relative mt-2 max-w-56">
-                <select
+              <div className="mt-2 max-w-56">
+                <AnimatedSelect
                   id="practice-question-count"
-                  value={questionCount}
-                  onChange={(e) => setQuestionCount(Number(e.target.value))}
-                  className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm font-medium text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
-                >
-                  {QUESTION_COUNT_OPTIONS.map((n) => (
-                    <option key={n} value={n}>
-                      {n} questions
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                  strokeWidth={2}
-                  aria-hidden="true"
+                  ariaLabel="Number of questions"
+                  value={String(questionCount)}
+                  onChange={(val) => setQuestionCount(Number(val))}
+                  options={QUESTION_COUNT_OPTIONS.map((n) => ({
+                    value: String(n),
+                    label: `${n} questions`,
+                  }))}
                 />
               </div>
               <p className="mt-2 text-xs text-[#606F49]">
-                {availableQuestionsCount}{" "}
+                <CountUp
+                  value={availableQuestionsCount}
+                  className="font-semibold text-[#0F2E12]"
+                />{" "}
                 {availableQuestionsCount === 1 ? "question" : "questions"}{" "}
                 available with these selections.
               </p>
@@ -690,24 +687,19 @@ export function PracticeCenterClient({
                 >
                   Choose a module
                 </label>
-                <div className="relative mt-2">
-                  <select
+                <div className="mt-2">
+                  <AnimatedSelect
                     id="flashcards-module-select"
+                    ariaLabel="Choose a flashcard module"
                     value={flashcardModuleId}
-                    onChange={(e) => setFlashcardModuleId(e.target.value)}
-                    className="min-h-11 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white py-2.5 pl-3.5 pr-9 text-sm font-medium text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"
-                  >
-                    <option value="all">All modules</option>
-                    {data.modules.map((mod) => (
-                      <option key={mod.id} value={mod.id}>
-                        {mod.title}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#606F49]"
-                    strokeWidth={2}
-                    aria-hidden="true"
+                    onChange={setFlashcardModuleId}
+                    options={[
+                      { value: "all", label: "All modules" },
+                      ...data.modules.map((mod) => ({
+                        value: mod.id,
+                        label: mod.title,
+                      })),
+                    ]}
                   />
                 </div>
               </div>

@@ -1,21 +1,52 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { NewModuleClient } from "@/components/admin/NewModuleClient";
-import { requireAdminViewer } from "@/lib/data/dashboard";
+import { PsychQuestLogoLoader } from "@/components/ui/PsychQuestLogo";
+import { loadAdminLabelsData } from "@/lib/data/admin-loader";
 
 export const metadata: Metadata = {
-  title: "New Module",
+  title: "Upload or Create Module",
 };
 
-async function NewModuleContent() {
-  const viewer = await requireAdminViewer();
-  return <NewModuleClient isPreviewMode={viewer.isPreviewMode} />;
+async function NewModuleContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
+  const [labels, sp] = await Promise.all([loadAdminLabelsData(), searchParams]);
+  const catMap = new Map(labels.categories.map((c) => [c.id, c.name]));
+  const subjects = labels.subjects.map((s) => ({
+    id: s.id,
+    name: s.name,
+    categoryName: catMap.get(s.category_id),
+  }));
+
+  const initialMode = sp.mode === "blank" ? "blank" : "upload";
+
+  return (
+    <NewModuleClient
+      isPreviewMode={labels.isPreviewMode}
+      initialMode={initialMode}
+      subjects={subjects}
+    />
+  );
 }
 
-export default function AdminNewModulePage() {
+export default function AdminNewModulePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mode?: string }>;
+}) {
   return (
-    <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" />}>
-      <NewModuleContent />
+    <Suspense
+      fallback={
+        <PsychQuestLogoLoader
+          label="Preparing Module Uploader"
+          sublabel="Loading subject taxonomy and editor tools"
+        />
+      }
+    >
+      <NewModuleContent searchParams={searchParams} />
     </Suspense>
   );
 }
