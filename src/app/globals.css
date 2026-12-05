@@ -946,17 +946,198 @@ textarea,
   overflow: hidden;
 }
 
-/* Static loading placeholders; entrance motion is reserved for rendered page panels. */
+/* ==========================================================================
+   Idle + Active Loading Botanical Skeleton System
+   Dual-layer motion: sweeping diagonal shimmer + calm organic idle breathing
+   ========================================================================== */
+@keyframes pqSkeletonWave {
+  0% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  100% {
+    transform: translate3d(130%, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonBreath {
+  0%,
+  100% {
+    opacity: 0.94;
+    background-color: #E7F0E1;
+  }
+  50% {
+    opacity: 0.68;
+    background-color: #D8E8CF;
+  }
+}
+
+@keyframes pqSkeletonBreathDark {
+  0%,
+  100% {
+    opacity: 0.92;
+    background-color: rgba(36, 90, 31, 0.58);
+  }
+  50% {
+    opacity: 0.62;
+    background-color: rgba(63, 122, 46, 0.42);
+  }
+}
+
+@keyframes pqSkeletonFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes pqSkeletonDriftX {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  40% {
+    transform: translate3d(7px, 0, 0);
+  }
+  75% {
+    transform: translate3d(-3px, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonStretch {
+  0%,
+  100% {
+    transform: scaleX(0.94);
+  }
+  45% {
+    transform: scaleX(1);
+  }
+  78% {
+    transform: scaleX(0.86);
+  }
+}
+
+@keyframes pqSkeletonSway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  35% {
+    transform: translate3d(3px, -3.5px, 0);
+  }
+  70% {
+    transform: translate3d(-2px, -1.5px, 0);
+  }
+}
+
+@keyframes pqSkeletonRunner {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  50% {
+    transform: translate3d(190%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-110%, 0, 0);
+  }
+}
+
+@keyframes pqSkeletonDotWave {
+  0%,
+  80%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.55;
+  }
+  40% {
+    transform: translate3d(0, -3.5px, 0) scale(1.15);
+    opacity: 1;
+  }
+}
+
 .pq-skeleton {
   position: relative;
   overflow: hidden;
   background-color: #E7F0E1;
+  animation: pqSkeletonBreath 2.6s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.72) 48%,
+    rgba(244, 249, 240, 0.85) 52%,
+    transparent 85%
+  );
+  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
 }
 
 .pq-skeleton-dark {
   position: relative;
   overflow: hidden;
   background-color: rgba(36, 90, 31, 0.55);
+  animation: pqSkeletonBreathDark 2.6s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-dark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(207, 225, 185, 0.22) 50%,
+    transparent 85%
+  );
+  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+}
+
+.pq-skeleton-idle-card {
+  animation: pqSkeletonFloat 3.2s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-sway {
+  animation: pqSkeletonSway 3.8s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-move-x {
+  animation: pqSkeletonDriftX 3.1s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-stretch {
+  transform-origin: left center;
+  animation: pqSkeletonStretch 2.9s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-runner {
+  animation: pqSkeletonRunner 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation-delay: var(--sk-delay, 0ms);
+  will-change: transform;
+}
+
+.pq-skeleton-dot {
+  animation: pqSkeletonDotWave 1.25s ease-in-out infinite;
+  animation-delay: var(--sk-delay, 0ms);
 }
 
 /* ==========================================================================
@@ -1434,6 +1615,18 @@ html.dark textarea::placeholder {
 /* Skeletons in Dark Mode */
 html.dark .pq-skeleton {
   background-color: #1a311e;
+  animation-name: pqSkeletonBreathDark;
+}
+
+html.dark .pq-skeleton::after {
+  background: linear-gradient(
+    102deg,
+    transparent 0%,
+    rgba(155, 224, 134, 0.12) 45%,
+    rgba(155, 224, 134, 0.2) 50%,
+    rgba(155, 224, 134, 0.12) 55%,
+    transparent 100%
+  );
 }
 
 .pq-sidenav-item {
@@ -1620,6 +1813,16 @@ html.dark .pq-flip-card-face span {
   .pq-swap-backward,
   .pq-swap-fade,
   .pq-route-enter,
+  .pq-skeleton,
+  .pq-skeleton::after,
+  .pq-skeleton-dark,
+  .pq-skeleton-dark::after,
+  .pq-skeleton-idle-card,
+  .pq-skeleton-sway,
+  .pq-skeleton-move-x,
+  .pq-skeleton-stretch,
+  .pq-skeleton-runner,
+  .pq-skeleton-dot,
   .pq-struct-trace,
   .pq-svg-wipe-out,
   .pq-svg-wipe-up,

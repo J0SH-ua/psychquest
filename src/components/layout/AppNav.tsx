@@ -174,7 +174,7 @@ function AppNavInner({
             </span>
           </Link>
 
-          {/* Desktop/Tablet Center Primary Tabs (md+): Light-green active highlight + contrasting dark text/icons + centered contents */}
+          {/* Desktop/Tablet Center Primary Tabs (md+): tinted label border and separate active underline */}
           {profile && (
             <nav
               aria-label="Primary"
@@ -187,13 +187,21 @@ function AppNavInner({
                     key={tab.href}
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative inline-flex min-h-9 items-center justify-center rounded-xl border border-transparent px-3.5 py-1.5 text-center text-sm transition-colors duration-200 outline-none focus:outline-none focus-visible:outline-none ${
+                    className={`group relative inline-flex min-h-9 items-center justify-center rounded-xl outline-none focus:outline-none focus-visible:outline-none ${
                       active
-                        ? "border-white/20 font-semibold text-white after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
-                        : "font-medium text-[#CFE1B9]/85 hover:border-white/20 hover:text-white"
+                        ? "after:absolute after:inset-x-3.5 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#A9C78B]"
+                        : ""
                     }`}
                   >
-                    <span>{tab.name}</span>
+                    <span
+                      className={`inline-flex min-h-9 items-center justify-center rounded-xl border px-3.5 py-1.5 text-center text-sm transition-colors duration-200 ${
+                        active
+                          ? "border-white/25 bg-white/[0.06] font-semibold text-white"
+                          : "border-transparent font-medium text-[#CFE1B9]/85 group-hover:border-white/20 group-hover:bg-white/[0.05] group-hover:text-white"
+                      }`}
+                    >
+                      {tab.name}
+                    </span>
                   </Link>
                 );
               })}
