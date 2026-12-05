@@ -28,7 +28,12 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import { notifyWorking } from "@/components/ui/NavigationFeedback";
 import type { StudyLibraryItem, StudyLibraryPayload } from "@/lib/data/study";
-import { getPreviewUploadedModules } from "@/lib/preview-store";
+import {
+  getPreviewModuleMutations,
+  getPreviewUploadedModules,
+  isPreviewModuleHiddenFromStudents,
+  MODULES_MUTATED_EVENT,
+} from "@/lib/preview-store";
 import type { DifficultyLevel, ExamPeriod } from "@/types/db";
 import { SnippetText } from "./SnippetText";
 import { StudyModuleCard } from "./StudyModuleCard";
@@ -134,13 +139,40 @@ export function StudyLibraryClient({
     return () => window.clearTimeout(timer);
   }, [searchText, initialFilters.q, applyFilters]);
 
-  // Merge published custom uploaded modules in preview mode
+  const [mutationTick, setMutationTick] = useState(0);
+  useEffect(() => {
+    const onMutated = () => setMutationTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
+
+  // Merge published custom uploaded modules & apply live module edits/deletions in preview mode
   const combinedModules = useMemo<StudyLibraryItem[]>(() => {
+    void mutationTick;
     if (!data.isPreviewMode || !hydrated) return data.modules;
+    const mut = getPreviewModuleMutations();
+
+    const baseFiltered = data.modules
+      .filter((m) => !isPreviewModuleHiddenFromStudents(m.id))
+      .map((m) => {
+        const edit = mut.editsById[m.id];
+        if (!edit) return m;
+        return {
+          ...m,
+          ...(edit.title ? { title: edit.title } : {}),
+          ...(edit.subtitle !== undefined ? { subtitle: edit.subtitle } : {}),
+          ...(edit.sections ? { sectionCount: edit.sections.length } : {}),
+        };
+      });
+
     const uploaded = getPreviewUploadedModules().filter(
-      (u) => u.status === "published",
+      (u) => u.status === "published" && !isPreviewModuleHiddenFromStudents(u.id),
     );
-    if (uploaded.length === 0) return data.modules;
+    if (uploaded.length === 0) return baseFiltered;
 
     const q = initialFilters.q.trim().toLowerCase();
     const mapped: StudyLibraryItem[] = uploaded
@@ -192,12 +224,12 @@ export function StudyLibraryClient({
         sectionCount: u.sections.length,
       }));
 
-    const merged = [...mapped, ...data.modules];
+    const merged = [...mapped, ...baseFiltered];
     if (initialFilters.sort === "az") {
       return [...merged].sort((a, b) => a.title.localeCompare(b.title));
     }
     return merged;
-  }, [data.isPreviewMode, data.modules, hydrated, initialFilters]);
+  }, [data.isPreviewMode, data.modules, hydrated, initialFilters, mutationTick]);
 
   const selectedCategoryObj = data.categories.find(
     (c) => c.slug === initialFilters.category,

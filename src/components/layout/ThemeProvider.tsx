@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 
 type ThemeContextValue = {
   dark: boolean;
@@ -37,31 +44,90 @@ function getServerThemeSnapshot(): boolean {
   return false;
 }
 
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (updateCallback: () => void) => {
+    finished: Promise<void>;
+  };
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const dark = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
     getServerThemeSnapshot,
   );
+  const transitionTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
+    const root = document.documentElement;
+    root.classList.toggle("dark", dark);
+    root.style.colorScheme = dark ? "dark" : "light";
   }, [dark]);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
+  }, []);
 
   const toggleDark = useCallback(() => {
     const next = !getThemeSnapshot();
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage errors
+    const root = document.documentElement;
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const commitTheme = () => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      root.classList.toggle("dark", next);
+      root.style.colorScheme = next ? "dark" : "light";
+      window.dispatchEvent(new Event(THEME_EVENT));
+    };
+
+    if (reduceMotion) {
+      commitTheme();
+      return;
     }
-    document.documentElement.classList.toggle("dark", next);
-    window.dispatchEvent(new Event(THEME_EVENT));
+
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+    root.classList.add("pq-theme-transitioning");
+
+    const docWithVt = document as DocumentWithViewTransition;
+    if (typeof docWithVt.startViewTransition === "function") {
+      try {
+        const vt = docWithVt.startViewTransition(() => {
+          commitTheme();
+        });
+        void vt.finished.finally(() => {
+          transitionTimerRef.current = window.setTimeout(() => {
+            root.classList.remove("pq-theme-transitioning");
+            transitionTimerRef.current = null;
+          }, 80);
+        });
+        return;
+      } catch {
+        // Fall through to CSS transition below
+      }
+    }
+
+    commitTheme();
+    transitionTimerRef.current = window.setTimeout(() => {
+      root.classList.remove("pq-theme-transitioning");
+      transitionTimerRef.current = null;
+    }, 420);
   }, []);
 
   return (
     <ThemeContext.Provider value={{ dark, toggleDark }}>
-      <div className={dark ? "dark" : ""}>{children}</div>
+      {children}
     </ThemeContext.Provider>
   );
 }

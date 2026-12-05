@@ -203,17 +203,17 @@ export function GlidingTabs<T extends string>({
 
   const pillClass =
     variant === "dark"
-      ? "bg-white text-[#0F2E12] shadow-sm"
+      ? "pq-nav-active-pill bg-[#DCEBCA] text-[#0F2E12] shadow-sm"
       : variant === "moss"
-        ? "bg-white text-[#0F2E12] shadow-2xs"
-        : "bg-[#245A1F] text-white shadow-2xs";
+        ? "pq-nav-active-pill bg-white text-[#0F2E12] shadow-2xs"
+        : "pq-nav-active-pill bg-[#DCEBCA] text-[#0F2E12] shadow-2xs";
 
   return (
     <div
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border p-1 ${shellClass} ${className}`}
+      className={`relative inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1 ${shellClass} ${className}`}
     >
       {pill && (
         <span
@@ -228,8 +228,7 @@ export function GlidingTabs<T extends string>({
 
       {items.map((item) => {
         const active = item.id === value;
-        const activeText =
-          variant === "light" ? "text-white" : "text-[#0F2E12]";
+        const activeText = "pq-nav-active-text text-[#0F2E12]";
         const idleText =
           variant === "dark"
             ? "text-[#DCEBCA] hover:text-white"
@@ -245,7 +244,7 @@ export function GlidingTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors duration-200 cursor-pointer ${
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg text-center font-semibold transition-colors duration-200 outline-none focus:outline-none cursor-pointer ${
               size === "sm"
                 ? "min-h-8 px-3 py-1 text-xs"
                 : "min-h-9 px-3.5 py-1.5 text-xs sm:text-sm"
@@ -257,9 +256,7 @@ export function GlidingTabs<T extends string>({
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                   active
-                    ? variant === "light"
-                      ? "bg-white/20 text-white"
-                      : "bg-[#EEF3E9] text-[#245A1F]"
+                    ? "bg-[#163F18]/12 text-[#0F2E12]"
                     : "bg-black/5 text-current"
                 }`}
               >

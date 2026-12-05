@@ -27,8 +27,6 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
     "Core Psychology";
   const difficultyLabel = formatDifficulty(module.difficulty);
 
-  const isUploaded = module.slug.startsWith("uploaded-");
-
   return (
     <article
       data-sr-item=""
@@ -72,11 +70,6 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
             </span>
 
             <div className="flex items-center gap-1.5">
-              {isUploaded && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0F2E12]/60 px-2.5 py-1 text-[11px] font-semibold text-[#DCEBCA] backdrop-blur-xs">
-                  <span>Web + Original</span>
-                </span>
-              )}
               {isCompleted && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#0F2E12]/60 px-2.5 py-1 text-[11px] font-semibold text-[#DCEBCA] backdrop-blur-xs">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#A9C78B]" strokeWidth={2} aria-hidden="true" />

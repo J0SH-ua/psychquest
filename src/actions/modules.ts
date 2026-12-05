@@ -19,10 +19,30 @@ import { createModuleSchema, moduleMetaSchema, saveModuleSchema, setStatusSchema
 import type { ActionResult } from "@/lib/result";
 
 function revalidateModule(slug?: string, id?: string) {
+  revalidatePath("/", "layout");
+  revalidatePath("/");
   revalidatePath("/study");
   if (slug) revalidatePath(`/study/${slug}`);
+  revalidatePath("/search");
+  revalidatePath("/practice");
+  revalidatePath("/practice/flashcards");
+  revalidatePath("/practice/weak-spots");
+  revalidatePath("/challenge");
+  revalidatePath("/challenge/leaderboard");
+  revalidatePath("/account");
+  revalidatePath("/account/progress");
+  revalidatePath("/admin", "layout");
+  revalidatePath("/admin");
   revalidatePath("/admin/modules");
-  if (id) revalidatePath(`/admin/modules/${id}/edit`);
+  revalidatePath("/admin/trash");
+  revalidatePath("/admin/challenges");
+  if (id) {
+    revalidatePath(`/admin/modules/${id}/edit`);
+    revalidatePath(`/admin/modules/${id}/preview`);
+    revalidatePath(`/admin/modules/${id}/questions`);
+    revalidatePath(`/admin/modules/${id}/flashcards`);
+    revalidatePath(`/admin/modules/${id}/report`);
+  }
 }
 
 /**
@@ -203,10 +223,14 @@ export async function purgeModule(moduleId: unknown): Promise<ActionResult<null>
   return runAction("purgeModule", async () => {
     const ctx = await requireAdmin();
     const id = uuid.parse(moduleId);
+    const { data: existing } = await ctx.supabase
+      .from("modules")
+      .select("slug")
+      .eq("id", id)
+      .maybeSingle();
     await purgeModuleById(id);
     await audit({ actorId: ctx.user.id, action: "module_purged", target: id });
-    revalidatePath("/admin/trash");
-    revalidateModule();
+    revalidateModule(existing?.slug, id);
     return null;
   });
 }
@@ -215,7 +239,7 @@ export async function purgeExpired(): Promise<ActionResult<{ purged: number }>> 
   return runAction("purgeExpired", async () => {
     await requireAdmin();
     const purged = await purgeExpiredModules();
-    if (purged) revalidatePath("/admin/trash");
+    if (purged) revalidateModule();
     return { purged };
   });
 }
@@ -264,7 +288,7 @@ export async function purgeSection(sectionId: unknown): Promise<ActionResult<nul
     for (const s of others ?? []) collectImagePaths(s.content as DocNode, stillUsed);
     check(await ctx.supabase.from("sections").delete().eq("id", id));
     await deleteImages([...mine].filter((p) => !stillUsed.has(p)));
-    revalidatePath("/admin/trash");
+    revalidateModule(undefined, section.module_id);
     return null;
   });
 }

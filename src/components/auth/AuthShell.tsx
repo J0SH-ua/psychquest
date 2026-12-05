@@ -146,10 +146,10 @@ export function AuthShell({
                 aria-label="Authentication mode"
                 className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1"
               >
-                {/* Gliding active tab indicator */}
+                {/* Gliding light-green active tab indicator */}
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-lg bg-white shadow-2xs transition-transform duration-260 ease-[var(--pq-ease-out)] ${
+                  className={`pq-nav-active-pill pointer-events-none absolute bottom-1 top-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#DCEBCA] shadow-2xs transition-transform duration-260 ease-[var(--pq-ease-out)] ${
                     activeTab === "signup"
                       ? "translate-x-[calc(100%+0.25rem)] left-1"
                       : "translate-x-0 left-1"
@@ -159,9 +159,9 @@ export function AuthShell({
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-colors duration-200 ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-sm font-semibold transition-colors duration-200 outline-none ${
                     activeTab === "login"
-                      ? "text-[#0F2E12]"
+                      ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -171,9 +171,9 @@ export function AuthShell({
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-sm font-semibold transition-colors duration-200 ${
+                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-sm font-semibold transition-colors duration-200 outline-none ${
                     activeTab === "signup"
-                      ? "text-[#0F2E12]"
+                      ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >

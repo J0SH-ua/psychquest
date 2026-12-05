@@ -45,6 +45,11 @@ import {
   setRole,
 } from "@/actions/users";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
+import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
+import {
+  purgePreviewCatalogModule,
+  restorePreviewCatalogModule,
+} from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
 
 function StatusBanner({
@@ -906,10 +911,23 @@ export function AdminTrashClient({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [prevModulesProp, setPrevModulesProp] = useState(modules);
+  const [prevSectionsProp, setPrevSectionsProp] = useState(sections);
+  const [localModules, setLocalModules] = useState(modules);
+  const [localSections, setLocalSections] = useState(sections);
   const [status, setStatusMsg] = useState<{
     kind: "ok" | "error";
     text: string;
   } | null>(null);
+
+  if (prevModulesProp !== modules) {
+    setPrevModulesProp(modules);
+    setLocalModules(modules);
+  }
+  if (prevSectionsProp !== sections) {
+    setPrevSectionsProp(sections);
+    setLocalSections(sections);
+  }
 
   return (
     <div className="space-y-5">
@@ -937,6 +955,7 @@ export function AdminTrashClient({
                       kind: "ok",
                       text: `Purged ${res.data.purged} expired item(s).`,
                     });
+                    invalidateRenderedRoutes();
                     router.refresh();
                   }
                 })
@@ -948,20 +967,20 @@ export function AdminTrashClient({
           )}
         </div>
 
-        {modules.length === 0 && sections.length === 0 ? (
+        {localModules.length === 0 && localSections.length === 0 ? (
           <p className="py-12 text-center text-xs text-[#606F49] sm:text-sm">
             Trash is empty. Deleted modules and sections stay recoverable here
             before permanent removal.
           </p>
         ) : (
           <div className="mt-5 space-y-6">
-            {modules.length > 0 && (
+            {localModules.length > 0 && (
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                  Modules ({modules.length})
+                  Modules ({localModules.length})
                 </h3>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
-                  {modules.map((m) => (
+                  {localModules.map((m) => (
                     <li
                       key={m.id}
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
@@ -975,7 +994,34 @@ export function AdminTrashClient({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
-                              await restoreModule(m.id);
+                              if (isPreviewMode) {
+                                restorePreviewCatalogModule(m.id);
+                                setLocalModules((prev) =>
+                                  prev.filter((x) => x.id !== m.id),
+                                );
+                                invalidateRenderedRoutes();
+                                setStatusMsg({
+                                  kind: "ok",
+                                  text: "Module restored.",
+                                });
+                                return;
+                              }
+                              const res = await restoreModule(m.id);
+                              if (!res.ok) {
+                                setStatusMsg({
+                                  kind: "error",
+                                  text: res.message,
+                                });
+                                return;
+                              }
+                              setLocalModules((prev) =>
+                                prev.filter((x) => x.id !== m.id),
+                              );
+                              invalidateRenderedRoutes();
+                              setStatusMsg({
+                                kind: "ok",
+                                text: "Module restored.",
+                              });
                               router.refresh();
                             })
                           }
@@ -989,7 +1035,34 @@ export function AdminTrashClient({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
-                              await purgeModule(m.id);
+                              if (isPreviewMode) {
+                                purgePreviewCatalogModule(m.id);
+                                setLocalModules((prev) =>
+                                  prev.filter((x) => x.id !== m.id),
+                                );
+                                invalidateRenderedRoutes();
+                                setStatusMsg({
+                                  kind: "ok",
+                                  text: "Module permanently deleted.",
+                                });
+                                return;
+                              }
+                              const res = await purgeModule(m.id);
+                              if (!res.ok) {
+                                setStatusMsg({
+                                  kind: "error",
+                                  text: res.message,
+                                });
+                                return;
+                              }
+                              setLocalModules((prev) =>
+                                prev.filter((x) => x.id !== m.id),
+                              );
+                              invalidateRenderedRoutes();
+                              setStatusMsg({
+                                kind: "ok",
+                                text: "Module permanently deleted.",
+                              });
                               router.refresh();
                             })
                           }
@@ -1004,13 +1077,13 @@ export function AdminTrashClient({
               </div>
             )}
 
-            {sections.length > 0 && (
+            {localSections.length > 0 && (
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                  Sections ({sections.length})
+                  Sections ({localSections.length})
                 </h3>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
-                  {sections.map((s) => (
+                  {localSections.map((s) => (
                     <li
                       key={s.id}
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
@@ -1029,7 +1102,18 @@ export function AdminTrashClient({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
-                              await restoreSection(s.id);
+                              const res = await restoreSection(s.id);
+                              if (!res.ok) {
+                                setStatusMsg({
+                                  kind: "error",
+                                  text: res.message,
+                                });
+                                return;
+                              }
+                              setLocalSections((prev) =>
+                                prev.filter((x) => x.id !== s.id),
+                              );
+                              invalidateRenderedRoutes();
                               router.refresh();
                             })
                           }
@@ -1043,7 +1127,18 @@ export function AdminTrashClient({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
-                              await purgeSection(s.id);
+                              const res = await purgeSection(s.id);
+                              if (!res.ok) {
+                                setStatusMsg({
+                                  kind: "error",
+                                  text: res.message,
+                                });
+                                return;
+                              }
+                              setLocalSections((prev) =>
+                                prev.filter((x) => x.id !== s.id),
+                              );
+                              invalidateRenderedRoutes();
                               router.refresh();
                             })
                           }

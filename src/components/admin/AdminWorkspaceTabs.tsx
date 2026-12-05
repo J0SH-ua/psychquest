@@ -18,7 +18,6 @@ const TABS = [
 
 export function AdminWorkspaceTabs({
   showNewModuleButton = true,
-  onOpenUpload,
 }: {
   showNewModuleButton?: boolean;
   onOpenUpload?: () => void;
@@ -44,36 +43,24 @@ export function AdminWorkspaceTabs({
 
         {showNewModuleButton && (
           <div className="flex flex-wrap items-center gap-2">
-            {onOpenUpload ? (
-              <button
-                type="button"
-                onClick={onOpenUpload}
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#87ab69] bg-[#EEF3E9] px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:bg-[#dfeeda] sm:text-sm cursor-pointer"
-              >
-                <Upload
-                  className="h-4 w-4 text-[#245A1F]"
-                  strokeWidth={2.1}
-                  aria-hidden="true"
-                />
-                <span>Upload module</span>
-              </button>
-            ) : (
-              <Link
-                href="/admin/modules/new?mode=upload"
-                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#87ab69] bg-[#EEF3E9] px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:bg-[#dfeeda] sm:text-sm"
-              >
-                <Upload
-                  className="h-4 w-4 text-[#245A1F]"
-                  strokeWidth={2.1}
-                  aria-hidden="true"
-                />
-                <span>Upload module</span>
-              </Link>
-            )}
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Document upload is temporarily disabled"
+              className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F4F7F1] px-4 py-2.5 text-xs font-semibold text-[#728359] opacity-65 sm:text-sm"
+            >
+              <Upload
+                className="h-4 w-4 text-[#728359]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span>Upload module</span>
+            </button>
 
             <Link
-              href="/admin/modules/new"
-              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
+              href="/admin/modules/new?mode=blank"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               <span>New module</span>
@@ -82,10 +69,10 @@ export function AdminWorkspaceTabs({
         )}
       </div>
 
-      {/* Underline Tab Strip */}
+      {/* Workspace Tab Strip */}
       <nav
         aria-label="Workspace tabs"
-        className="pq-scroll-x pq-snap-x mt-5 flex items-center gap-5 border-b border-[#E5EDE0]"
+        className="pq-scroll-x pq-snap-x mt-5 flex items-center gap-2 border-t border-[#E5EDE0] pt-3.5"
       >
         {TABS.map((tab) => {
           const isModulesRoot =
@@ -104,16 +91,16 @@ export function AdminWorkspaceTabs({
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className={`pq-snap-item inline-flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 pb-2.5 pt-1 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition-colors sm:text-sm ${
                 active
-                  ? "border-[#245A1F] text-[#0F2E12]"
-                  : "border-transparent text-[#606F49] hover:text-[#0F2E12]"
+                  ? "pq-nav-active-pill bg-[#DCEBCA] text-[#0F2E12]"
+                  : "text-[#606F49] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
               }`}
             >
               <span>{tab.label}</span>
               {isLoadingTab && (
                 <Loader2
-                  className="h-3.5 w-3.5 animate-spin text-[#245A1F]"
+                  className="h-3.5 w-3.5 animate-spin text-[#163F18]"
                   strokeWidth={2.2}
                   aria-hidden="true"
                 />

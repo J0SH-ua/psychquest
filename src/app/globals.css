@@ -1289,10 +1289,127 @@ button[data-pq-loading="true"]:not(:has(.animate-spin))::after {
 }
 
 /* ==========================================================================
+   Post-Login Logo Gate Pre-Paint Stage & Main-Nav Click-Ring Suppression
+   ========================================================================== */
+html[data-pq-logo-gate="1"] {
+  overflow: hidden;
+}
+
+html[data-pq-logo-gate="1"] [data-pq-app-shell] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.pq-login-gate-backdrop {
+  background: radial-gradient(
+    circle at 50% 36%,
+    #ffffff 0%,
+    #f3f7ef 62%,
+    #e7efe0 100%
+  );
+}
+
+html.dark .pq-login-gate-backdrop {
+  background: radial-gradient(
+    circle at 50% 36%,
+    #142918 0%,
+    #0b170d 64%,
+    #060e07 100%
+  );
+}
+
+/* Remove border-box click/focus indicator inside main top & bottom navigation */
+[data-pq-header] a,
+[data-pq-header] button,
+.pq-mobile-bottom-nav a,
+.pq-mobile-bottom-nav button {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+[data-pq-header] [data-pq-clicked="true"],
+[data-pq-header] [data-pq-loading="true"],
+.pq-mobile-bottom-nav [data-pq-clicked="true"],
+.pq-mobile-bottom-nav [data-pq-loading="true"] {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
+/* Light active nav highlight + high-contrast dark text & icon colors (both themes) */
+.pq-nav-active-pill,
+html.dark .pq-nav-active-pill {
+  background-color: #dcebca !important;
+  color: #0f2e12 !important;
+}
+
+.pq-nav-active-text,
+html.dark .pq-nav-active-text,
+html.dark .pq-nav-active-pill .pq-nav-active-text {
+  color: #0f2e12 !important;
+}
+
+.pq-nav-active-icon,
+html.dark .pq-nav-active-icon,
+html.dark .pq-nav-active-pill .pq-nav-active-icon {
+  color: #163f18 !important;
+}
+
+/* ==========================================================================
+   Smooth Whole-Site Theme Changing Animation (`toggleDark`)
+   ========================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.pq-theme-transitioning,
+html.pq-theme-transitioning body,
+html.pq-theme-transitioning header,
+html.pq-theme-transitioning footer,
+html.pq-theme-transitioning nav,
+html.pq-theme-transitioning main,
+html.pq-theme-transitioning section,
+html.pq-theme-transitioning article,
+html.pq-theme-transitioning aside,
+html.pq-theme-transitioning div,
+html.pq-theme-transitioning span,
+html.pq-theme-transitioning p,
+html.pq-theme-transitioning h1,
+html.pq-theme-transitioning h2,
+html.pq-theme-transitioning h3,
+html.pq-theme-transitioning h4,
+html.pq-theme-transitioning a,
+html.pq-theme-transitioning button,
+html.pq-theme-transitioning input,
+html.pq-theme-transitioning textarea,
+html.pq-theme-transitioning select,
+html.pq-theme-transitioning li,
+html.pq-theme-transitioning tr,
+html.pq-theme-transitioning td,
+html.pq-theme-transitioning th {
+  transition-property:
+    background-color,
+    border-color,
+    color,
+    fill,
+    stroke,
+    box-shadow !important;
+  transition-duration: 380ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ==========================================================================
    Site-Wide Dark Mode (`html.dark`)
    Applies cohesive dark botanical palette across Dashboard, Study, Reader,
    Practice, Flashcards, Challenge, Leaderboard, Search, Account, Admin & Auth
    ========================================================================== */
+html.dark,
+html.dark * {
+  scrollbar-color: #4ca644 #102013;
+}
+
 html.dark {
   color-scheme: dark;
   --color-cream: #0b170d;
@@ -1307,8 +1424,21 @@ html.dark {
   --color-accent-soft: #1d3822;
 }
 
+html.dark ::-webkit-scrollbar-track,
+html.dark .pq-scroll-x::-webkit-scrollbar-track,
+html.dark .pq-scroll-y::-webkit-scrollbar-track {
+  background-color: #102013;
+}
+
+html.dark ::-webkit-scrollbar-thumb,
+html.dark .pq-scroll-x::-webkit-scrollbar-thumb,
+html.dark .pq-scroll-y::-webkit-scrollbar-thumb {
+  background-color: #3f7a2e;
+  border-color: #102013;
+}
+
 html.dark body {
-  background-color: #0b170d;
+  background-color: #0b170d !important;
   color: #eaf4e2;
 }
 
@@ -1322,15 +1452,22 @@ html.dark .bg-white\/95 {
 }
 
 html.dark .bg-white\/90,
-html.dark .bg-white\/85 {
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
   background-color: rgba(19, 37, 22, 0.9) !important;
+}
+
+html.dark .bg-\[\#F3F6F0\],
+html.dark .bg-\[\#F4F7F1\],
+html.dark .bg-\[\#F4F8F0\],
+html.dark .bg-\[\#EFF4EB\] {
+  background-color: #0b170d !important;
 }
 
 html.dark .bg-\[\#FCFDFB\],
 html.dark .bg-\[\#FAFDF8\],
 html.dark .bg-\[\#F8FAF6\],
 html.dark .bg-\[\#F6F9F3\],
-html.dark .bg-\[\#F4F7F1\],
 html.dark .bg-\[\#F3F8EE\],
 html.dark .bg-\[\#F7FAF5\] {
   background-color: #102013 !important;
@@ -1343,14 +1480,94 @@ html.dark .bg-\[\#F8FAF6\]\/95 {
 html.dark .bg-\[\#EEF3E9\],
 html.dark .bg-\[\#EEF3E9\]\/55,
 html.dark .bg-\[\#EEF3E9\]\/60,
+html.dark .bg-\[\#EEF3E9\]\/65,
 html.dark .bg-\[\#EEF3E9\]\/70,
+html.dark .bg-\[\#EEF3E9\]\/80,
+html.dark .bg-\[\#EEF3E9\]\/85,
+html.dark .bg-\[\#EEF3E9\]\/90,
 html.dark .bg-\[\#E8F1E3\],
-html.dark .bg-\[\#E6F0DF\] {
+html.dark .bg-\[\#E8F1E3\]\/80,
+html.dark .bg-\[\#E7F0E1\],
+html.dark .bg-\[\#E6F0DF\],
+html.dark .bg-\[\#E4EFE0\],
+html.dark .bg-\[\#E2F0DA\],
+html.dark .bg-\[\#ddead1\],
+html.dark .bg-\[\#ddead1\]\/80,
+html.dark .bg-\[\#d7e7cc\],
+html.dark .bg-\[\#c7ddb5\],
+html.dark .bg-\[\#CFE4C3\],
+html.dark .bg-gray-100 {
   background-color: #1b3320 !important;
 }
 
+/* Dashboard Section 02 Scrollytelling panels in Dark Mode */
+html.dark .pq-scrolly-panel {
+  border-color: rgba(169, 199, 139, 0.2);
+  background-color: #132516;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    0 10px 24px -10px rgba(0, 0, 0, 0.38);
+}
+
+html.dark .pq-scrolly-panel:hover,
+html.dark .pq-scrolly-panel[data-stage-active="true"] {
+  border-color: rgba(143, 224, 126, 0.45);
+  background-color: #18301d;
+}
+
+html.dark .pq-scrolly-panel .pq-panel-title {
+  color: #ecf6e5;
+}
+
+html.dark .pq-scrolly-panel:hover .pq-panel-title,
+html.dark .pq-scrolly-panel[data-stage-active="true"] .pq-panel-title {
+  color: #b4f0a7;
+}
+
+html.dark .pq-scrolly-panel .pq-panel-cta {
+  border-color: rgba(169, 199, 139, 0.28);
+  background-color: #1b3320;
+  color: #9be086;
+}
+
+html.dark .pq-scrolly-panel:hover .pq-panel-cta,
+html.dark .pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta {
+  border-color: #2f6823;
+  background-color: #245a1f;
+  color: #ffffff;
+}
+
+/* Semantic red & amber banners / buttons in Dark Mode */
+html.dark .bg-red-50,
+html.dark .bg-red-100 {
+  background-color: rgba(127, 29, 29, 0.28) !important;
+}
+
+html.dark .border-red-200,
+html.dark .border-red-100 {
+  border-color: rgba(248, 113, 113, 0.32) !important;
+}
+
+html.dark .text-red-700,
+html.dark .text-red-800 {
+  color: #fca5a5 !important;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.3) !important;
+}
+
+html.dark .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.32) !important;
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fde68a !important;
+}
+
 /* Preserve readable text contrast on converted badges/surfaces */
-html.dark .text-\[\#0F2E12\],
+html.dark .text-\[\#0F2E12\]:not(.pq-nav-active-text),
 html.dark .text-\[\#132A13\],
 html.dark .text-\[\#1B3B1E\],
 html.dark .text-\[\#2F3E2B\] {
@@ -1363,8 +1580,8 @@ html.dark .text-\[\#728359\] {
   color: #a9c499 !important;
 }
 
-html.dark .text-\[\#245A1F\],
-html.dark .text-\[\#3F7A2E\] {
+html.dark .text-\[\#245A1F\]:not(.pq-nav-active-icon),
+html.dark .text-\[\#3F7A2E\]:not(.pq-nav-active-icon) {
   color: #8fe07e !important;
 }
 
@@ -1376,15 +1593,20 @@ html.dark .bg-\[\#245A1F\] .text-white {
 
 /* Borders & Dividers in Dark Mode */
 html.dark .border-\[\#ddead1\],
+html.dark .border-\[\#dce6d5\],
+html.dark .border-\[\#DCE6D5\],
 html.dark .border-\[\#c7ddb5\],
 html.dark .border-\[\#b3cf99\],
+html.dark .border-\[\#97A97C\],
 html.dark .border-\[\#EEF3E9\],
+html.dark .border-\[\#E4EFE0\],
 html.dark .border-\[\#e2e8dd\],
 html.dark .border-\[\#DCE8D2\] {
-  border-color: rgba(169, 199, 139, 0.2) !important;
+  border-color: rgba(169, 199, 139, 0.22) !important;
 }
 
 html.dark .divide-\[\#EEF3E9\] > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-\[\#E4EFE0\] > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-\[\#ddead1\] > :not([hidden]) ~ :not([hidden]) {
   border-color: rgba(169, 199, 139, 0.16) !important;
 }
@@ -1405,8 +1627,10 @@ html.dark textarea::placeholder {
 @media (hover: hover) {
   html.dark .hover\:bg-\[\#EEF3E9\]:hover,
   html.dark .hover\:bg-\[\#F4F7F1\]:hover,
+  html.dark .hover\:bg-\[\#F4F8F0\]:hover,
   html.dark .hover\:bg-\[\#F8FAF6\]:hover,
-  html.dark .hover\:bg-\[\#E1ECDA\]:hover {
+  html.dark .hover\:bg-\[\#E1ECDA\]:hover,
+  html.dark .hover\:bg-\[\#ddead1\]:hover {
     background-color: #234129 !important;
   }
 }
@@ -1414,6 +1638,7 @@ html.dark textarea::placeholder {
 /* Skeletons in Dark Mode */
 html.dark .pq-skeleton {
   background-color: #1a311e;
+  animation-name: pqSkeletonBreathDark;
 }
 
 html.dark .pq-skeleton::after {

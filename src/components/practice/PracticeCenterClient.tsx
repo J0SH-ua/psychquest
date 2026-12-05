@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -26,7 +26,10 @@ import type {
 import {
   createPreviewAttempt,
   getPreviewFlashcardState,
+  getPreviewModuleMutations,
   getPreviewWeakTerms,
+  isPreviewModuleHiddenFromStudents,
+  MODULES_MUTATED_EVENT,
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
 
@@ -59,16 +62,39 @@ export function PracticeCenterClient({
   const router = useRouter();
   const hydrated = useIsHydrated();
   const [isPending, startTransition] = useTransition();
+  const [mutationTick, setMutationTick] = useState(0);
+
+  useEffect(() => {
+    const onMutated = () => setMutationTick((t) => t + 1);
+    window.addEventListener(MODULES_MUTATED_EVENT, onMutated);
+    window.addEventListener("storage", onMutated);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, onMutated);
+      window.removeEventListener("storage", onMutated);
+    };
+  }, []);
+
+  const effectiveModules = useMemo(() => {
+    void mutationTick;
+    if (!data.isPreviewMode || !hydrated) return data.modules;
+    const mut = getPreviewModuleMutations();
+    return data.modules
+      .filter((m) => !isPreviewModuleHiddenFromStudents(m.id))
+      .map((m) => {
+        const edit = mut.editsById[m.id];
+        return edit?.title ? { ...m, title: edit.title } : m;
+      });
+  }, [data.isPreviewMode, data.modules, hydrated, mutationTick]);
 
   const initialSelectedModuleIds = useMemo(() => {
     if (initialModuleParam) {
-      const match = data.modules.find(
+      const match = effectiveModules.find(
         (m) => m.slug === initialModuleParam || m.id === initialModuleParam,
       );
       if (match) return [match.id];
     }
-    return data.modules[0] ? [data.modules[0].id] : [];
-  }, [data.modules, initialModuleParam]);
+    return effectiveModules[0] ? [effectiveModules[0].id] : [];
+  }, [effectiveModules, initialModuleParam]);
 
   const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>(
     initialSelectedModuleIds,
@@ -81,54 +107,59 @@ export function PracticeCenterClient({
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [flashcardModuleId, setFlashcardModuleId] = useState<string>(() => {
     if (initialModuleParam) {
-      const match = data.modules.find(
+      const match = effectiveModules.find(
         (m) => m.slug === initialModuleParam || m.id === initialModuleParam,
       );
       if (match) return match.id;
     }
-    return data.modules[0]?.id ?? "all";
+    return effectiveModules[0]?.id ?? "all";
   });
   const [stillLearningOnly, setStillLearningOnly] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Merge server weak spots with local preview weak spots when in preview mode
   const effectiveWeakSpots: WeakSpotItem[] = useMemo(() => {
+    void mutationTick;
     if (!data.isPreviewMode || !hydrated) return data.weakSpots;
+    const validIds = new Set(effectiveModules.map((m) => m.id));
     const local = getPreviewWeakTerms(
-      data.previewTerms.map((t) => ({
-        id: t.id,
-        term: t.term,
-        module_id: t.module_id,
-        moduleTitle: t.moduleTitle,
-      })),
+      data.previewTerms
+        .filter((t) => validIds.has(t.module_id))
+        .map((t) => ({
+          id: t.id,
+          term: t.term,
+          module_id: t.module_id,
+          moduleTitle: t.moduleTitle,
+        })),
     );
-    const slugMap = new Map(data.modules.map((m) => [m.id, m.slug]));
+    const slugMap = new Map(effectiveModules.map((m) => [m.id, m.slug]));
+    const titleMap = new Map(effectiveModules.map((m) => [m.id, m.title]));
     return local.map((w) => ({
       key_term_id: w.key_term_id,
       manual_question_id: null,
       label: w.label,
       misses: w.misses,
       moduleId: w.module_id,
-      moduleTitle: w.moduleTitle,
+      moduleTitle: titleMap.get(w.module_id) ?? w.moduleTitle,
       moduleSlug: slugMap.get(w.module_id) ?? null,
     }));
-  }, [data.isPreviewMode, data.modules, data.previewTerms, data.weakSpots, hydrated]);
+  }, [data.isPreviewMode, data.previewTerms, data.weakSpots, effectiveModules, hydrated, mutationTick]);
 
   // Estimate available question pool for selected modules & question types
   const availableQuestionsCount = useMemo(() => {
     const chosenSet = new Set(selectedModuleIds);
-    const totalBaseTerms = data.modules
+    const totalBaseTerms = effectiveModules
       .filter((m) => chosenSet.has(m.id))
       .reduce((sum, m) => sum + m.termCount, 0);
     return totalBaseTerms * selectedTypes.length;
-  }, [data.modules, selectedModuleIds, selectedTypes]);
+  }, [effectiveModules, selectedModuleIds, selectedTypes]);
 
   // Compute flashcard count for the chosen module & "Still learning" filter
   const selectedFlashcardCount = useMemo(() => {
     const targetMods =
       flashcardModuleId === "all"
-        ? data.modules
-        : data.modules.filter((m) => m.id === flashcardModuleId);
+        ? effectiveModules
+        : effectiveModules.filter((m) => m.id === flashcardModuleId);
 
     if (!stillLearningOnly) {
       return targetMods.reduce((sum, m) => sum + m.flashcardCount, 0);
@@ -152,8 +183,8 @@ export function PracticeCenterClient({
     return learningTotal || targetMods.reduce((sum, m) => sum + m.flashcardCount, 0);
   }, [
     data.isPreviewMode,
-    data.modules,
     data.previewTerms,
+    effectiveModules,
     flashcardModuleId,
     hydrated,
     stillLearningOnly,
@@ -492,12 +523,12 @@ export function PracticeCenterClient({
                 <p className="text-xs font-semibold text-[#4b6043] sm:text-sm">
                   1. Choose one or more modules
                 </p>
-                {data.modules.length > 1 && (
+                {effectiveModules.length > 1 && (
                   <div className="flex items-center gap-2.5 text-xs font-semibold">
                     <button
                       type="button"
                       onClick={() =>
-                        setSelectedModuleIds(data.modules.map((m) => m.id))
+                        setSelectedModuleIds(effectiveModules.map((m) => m.id))
                       }
                       className="text-[#245A1F] hover:underline cursor-pointer"
                     >
@@ -517,13 +548,13 @@ export function PracticeCenterClient({
                 )}
               </div>
 
-              {data.modules.length === 0 ? (
+              {effectiveModules.length === 0 ? (
                 <div className="mt-2.5 rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-5 text-center text-xs text-[#606F49] sm:text-sm">
                   No published modules are available yet.
                 </div>
               ) : (
                 <div className="mt-2.5 overflow-hidden rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] divide-y divide-[#E4EFE0]">
-                  {data.modules.map((mod) => {
+                  {effectiveModules.map((mod) => {
                     const checked = selectedModuleIds.includes(mod.id);
                     return (
                       <button
@@ -710,7 +741,7 @@ export function PracticeCenterClient({
                     onChange={setFlashcardModuleId}
                     options={[
                       { value: "all", label: "All modules" },
-                      ...data.modules.map((mod) => ({
+                      ...effectiveModules.map((mod) => ({
                         value: mod.id,
                         label: mod.title,
                       })),

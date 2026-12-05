@@ -525,6 +525,131 @@ export function updatePreviewUploadedModuleContent(
   return updatedItem;
 }
 
+export const MODULES_MUTATED_EVENT = "pq-modules-mutated";
+
+export function emitModulesMutated() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(MODULES_MUTATED_EVENT));
+}
+
+const MODULE_MUTATIONS_KEY = "pq:preview:module-mutations:v1";
+
+export type PreviewModuleEditPatch = {
+  title?: string;
+  subtitle?: string | null;
+  status?: "draft" | "published";
+  sectionCount?: number;
+  sections?: PreviewUploadedModule["sections"];
+  terms?: PreviewUploadedModule["terms"];
+  updated_at?: string;
+};
+
+export type PreviewModuleMutationsState = {
+  trashedIds: string[];
+  purgedIds: string[];
+  statusById: Record<string, "draft" | "published">;
+  editsById: Record<string, PreviewModuleEditPatch>;
+};
+
+const EMPTY_MUTATIONS: PreviewModuleMutationsState = {
+  trashedIds: [],
+  purgedIds: [],
+  statusById: {},
+  editsById: {},
+};
+
+export function getPreviewModuleMutations(): PreviewModuleMutationsState {
+  const raw = safeReadJson<Partial<PreviewModuleMutationsState>>(
+    MODULE_MUTATIONS_KEY,
+    EMPTY_MUTATIONS,
+  );
+  return {
+    trashedIds: Array.isArray(raw.trashedIds) ? raw.trashedIds : [],
+    purgedIds: Array.isArray(raw.purgedIds) ? raw.purgedIds : [],
+    statusById: raw.statusById ?? {},
+    editsById: raw.editsById ?? {},
+  };
+}
+
+export function isPreviewModuleHiddenFromStudents(id: string): boolean {
+  const mut = getPreviewModuleMutations();
+  if (mut.trashedIds.includes(id) || mut.purgedIds.includes(id)) return true;
+  if (mut.statusById[id] === "draft") return true;
+  return false;
+}
+
+export function trashPreviewCatalogModule(id: string) {
+  const cur = getPreviewModuleMutations();
+  const next: PreviewModuleMutationsState = {
+    ...cur,
+    trashedIds: Array.from(new Set([...cur.trashedIds, id])),
+  };
+  safeWriteJson(MODULE_MUTATIONS_KEY, next);
+  deletePreviewUploadedModule(id);
+  emitModulesMutated();
+}
+
+export function restorePreviewCatalogModule(id: string) {
+  const cur = getPreviewModuleMutations();
+  const next: PreviewModuleMutationsState = {
+    ...cur,
+    trashedIds: cur.trashedIds.filter((x) => x !== id),
+  };
+  safeWriteJson(MODULE_MUTATIONS_KEY, next);
+  emitModulesMutated();
+}
+
+export function purgePreviewCatalogModule(id: string) {
+  const cur = getPreviewModuleMutations();
+  const next: PreviewModuleMutationsState = {
+    ...cur,
+    trashedIds: cur.trashedIds.filter((x) => x !== id),
+    purgedIds: Array.from(new Set([...cur.purgedIds, id])),
+  };
+  safeWriteJson(MODULE_MUTATIONS_KEY, next);
+  deletePreviewUploadedModule(id);
+  emitModulesMutated();
+}
+
+export function setPreviewCatalogModuleStatus(
+  id: string,
+  status: "draft" | "published",
+) {
+  const cur = getPreviewModuleMutations();
+  const next: PreviewModuleMutationsState = {
+    ...cur,
+    statusById: { ...cur.statusById, [id]: status },
+  };
+  safeWriteJson(MODULE_MUTATIONS_KEY, next);
+  updatePreviewUploadedModuleStatus(id, status);
+  emitModulesMutated();
+}
+
+export function savePreviewCatalogModuleEdit(
+  id: string,
+  patch: PreviewModuleEditPatch,
+) {
+  const cur = getPreviewModuleMutations();
+  const prevEdit = cur.editsById[id] ?? {};
+  const nextStatusById = patch.status
+    ? { ...cur.statusById, [id]: patch.status }
+    : cur.statusById;
+  const next: PreviewModuleMutationsState = {
+    ...cur,
+    statusById: nextStatusById,
+    editsById: {
+      ...cur.editsById,
+      [id]: {
+        ...prevEdit,
+        ...patch,
+        updated_at: new Date().toISOString(),
+      },
+    },
+  };
+  safeWriteJson(MODULE_MUTATIONS_KEY, next);
+  emitModulesMutated();
+}
+
 export function updatePreviewUploadedModuleStatus(
   id: string,
   status: "draft" | "published",
@@ -533,10 +658,12 @@ export function updatePreviewUploadedModuleStatus(
     m.id === id ? { ...m, status } : m,
   );
   safeWriteJson(UPLOADED_MODULES_KEY, next);
+  emitModulesMutated();
 }
 
 export function deletePreviewUploadedModule(id: string) {
   const next = getPreviewUploadedModules().filter((m) => m.id !== id);
   safeWriteJson(UPLOADED_MODULES_KEY, next);
+  emitModulesMutated();
 }
 

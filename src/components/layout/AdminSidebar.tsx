@@ -39,12 +39,12 @@ function AdminNavIcon({
   const iconProps = {
     className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
       active
-        ? "scale-105 text-[#DCEBCA]"
+        ? "pq-nav-active-icon scale-105 text-[#163F18]"
         : highlighted
           ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
           : "text-[#3F7A2E] dark:text-[#8BD97C]"
     }`,
-    strokeWidth: 1.9,
+    strokeWidth: active ? 2.15 : 1.9,
     "aria-hidden": true as const,
   };
   switch (href) {
@@ -175,15 +175,15 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
                 active
-                  ? "bg-[#245A1F] text-white shadow-2xs"
+                  ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
                   : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
               }`}
             >
               {isLoadingItem ? (
                 <Loader2
-                  className="h-3.5 w-3.5 animate-spin text-[#DCEBCA]"
+                  className="pq-nav-active-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
                   strokeWidth={2.2}
                   aria-hidden="true"
                 />
@@ -222,12 +222,12 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
             className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#b3cf99]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
           />
 
-          {/* Solid gliding active page highlight pill */}
+          {/* Light-green gliding active page highlight pill */}
           <span
             ref={activePillRef}
             aria-hidden="true"
             style={{ opacity: 0, height: 0 }}
-            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl bg-[#245A1F] shadow-2xs transition-[transform,height,opacity] duration-240 ease-[var(--pq-ease-out)]"
+            className="pq-nav-active-pill pointer-events-none absolute inset-x-2 top-0 rounded-xl bg-[#DCEBCA] shadow-2xs transition-[transform,height,opacity] duration-240 ease-[var(--pq-ease-out)]"
           />
 
           {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
@@ -255,13 +255,13 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   style={{
                     transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm ${
+                  className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
                     entered
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1.5 opacity-0"
                   } ${
                     active
-                      ? "font-semibold text-white"
+                      ? "pq-nav-active-text font-semibold text-[#0F2E12]"
                       : isHovered
                         ? "font-medium text-[#0F2E12] dark:text-white"
                         : "text-[#4b6043] dark:text-[#C4D7B6]"
@@ -278,7 +278,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
                   {isLoadingItem ? (
                     <Loader2
-                      className="h-4 w-4 shrink-0 animate-spin text-[#DCEBCA]"
+                      className="pq-nav-active-icon h-4 w-4 shrink-0 animate-spin text-[#163F18]"
                       strokeWidth={2.2}
                       aria-hidden="true"
                     />
@@ -286,7 +286,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                     <ChevronRight
                       className={`h-4 w-4 shrink-0 transition-all duration-200 ${
                         active
-                          ? "translate-x-0.5 text-[#DCEBCA] opacity-100"
+                          ? "pq-nav-active-icon translate-x-0.5 text-[#163F18] opacity-100"
                           : isHovered
                             ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
                             : "text-[#728359] opacity-0 group-hover:opacity-70"

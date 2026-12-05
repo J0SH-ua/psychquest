@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -22,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
+import { avatarUrl } from "@/lib/images/url";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
 import {
   getPreviewProfileOverrides,
@@ -31,10 +33,26 @@ import {
 import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
 
-function AccountLinkIcon({ href }: { href: string }) {
+function resolveAvatarSrc(raw?: string | null): string | null {
+  if (!raw || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("/")
+  ) {
+    return trimmed;
+  }
+  return avatarUrl(trimmed);
+}
+
+function AccountLinkIcon({ href, active }: { href: string; active?: boolean }) {
   const iconProps = {
-    className: "h-4 w-4 shrink-0 text-[#3F7A2E]",
-    strokeWidth: 1.9,
+    className: `h-4 w-4 shrink-0 ${
+      active ? "pq-nav-active-icon text-[#163F18]" : "text-[#3F7A2E]"
+    }`,
+    strokeWidth: active ? 2.1 : 1.9,
     "aria-hidden": true as const,
   };
   if (href === "/account/progress") return <BarChart3 {...iconProps} />;
@@ -59,6 +77,7 @@ export function UserMenu({
   const [visible, setVisible] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   // Sync live avatar_url / display_name / username changes onto the Profile button immediately
   useEffect(() => {
@@ -95,10 +114,18 @@ export function UserMenu({
   const effectiveDisplayName =
     livePatch.display_name ?? profile.display_name;
   const effectiveUsername = livePatch.username ?? profile.username;
-  const effectiveAvatarUrl =
+  const rawAvatarUrl =
     livePatch.avatar_url !== undefined
       ? livePatch.avatar_url
       : profile.avatar_url;
+
+  const resolvedAvatarUrl = useMemo(
+    () => resolveAvatarSrc(rawAvatarUrl),
+    [rawAvatarUrl],
+  );
+  const showAvatarImg = Boolean(
+    resolvedAvatarUrl && resolvedAvatarUrl !== failedSrc,
+  );
 
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -189,11 +216,12 @@ export function UserMenu({
   const isAdmin = profile.role === "admin";
   const roleLabel = isAdmin ? "Admin" : "Student";
 
+  const isActiveHighlight = isInsideAccountOrAdmin || visible;
+
   const mobileSheet =
     mounted && typeof document !== "undefined"
       ? createPortal(
           <div className="sm:hidden">
-            {/* Full-viewport mobile backdrop with smooth linear gradient & progressive blur ([8:36] Overlays) */}
             <div
               aria-hidden="true"
               onClick={closeMenu}
@@ -213,25 +241,25 @@ export function UserMenu({
                   : "translate-y-full opacity-0"
               }`}
             >
-              {/* Mobile grab handle */}
               <div className="mb-2.5 flex items-center justify-center">
                 <span className="h-1 w-10 rounded-full bg-[#c7ddb5]" />
               </div>
 
               {/* Profile Summary */}
               <div className="flex items-center gap-3 rounded-xl bg-[#F4F7F1] px-3.5 py-3">
-                {effectiveAvatarUrl ? (
+                {showAvatarImg && resolvedAvatarUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={effectiveAvatarUrl}
+                    src={resolvedAvatarUrl}
                     alt={effectiveDisplayName}
+                    onError={() => setFailedSrc(resolvedAvatarUrl)}
                     className="h-10 w-10 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
                   />
                 ) : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#245A1F] text-[#DCEBCA]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCEBCA] text-[#163F18]">
                     <CircleUser
                       className="h-5 w-5"
-                      strokeWidth={1.9}
+                      strokeWidth={2}
                       aria-hidden="true"
                     />
                   </span>
@@ -267,23 +295,25 @@ export function UserMenu({
                       style={{
                         transitionDelay: visible ? `${35 + idx * 30}ms` : "0ms",
                       }}
-                      className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] ${
+                      className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                         visible
                           ? "translate-y-0 opacity-100"
                           : "translate-y-2 opacity-0"
                       } ${
                         linkActive
-                          ? "bg-[#245A1F] font-semibold text-white"
+                          ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] font-semibold text-[#0F2E12]"
                           : "font-medium text-[#0F2E12] active:bg-[#ddead1] hover:bg-[#F4F7F1]"
                       }`}
                     >
                       <span className="inline-flex items-center gap-2.5">
-                        <AccountLinkIcon href={link.href} />
+                        <AccountLinkIcon href={link.href} active={linkActive} />
                         <span>{link.name}</span>
                       </span>
                       <ChevronRight
                         className={`h-4 w-4 shrink-0 ${
-                          linkActive ? "text-[#DCEBCA]" : "text-[#728359]"
+                          linkActive
+                            ? "pq-nav-active-icon text-[#163F18]"
+                            : "text-[#728359]"
                         }`}
                         strokeWidth={1.9}
                         aria-hidden="true"
@@ -292,7 +322,6 @@ export function UserMenu({
                   );
                 })}
 
-                {/* Strictly rendered ONLY for verified admins */}
                 {isAdmin && (
                   <Link
                     href="/admin"
@@ -302,42 +331,45 @@ export function UserMenu({
                         ? `${35 + STUDENT_ACCOUNT_LINKS.length * 30}ms`
                         : "0ms",
                     }}
-                    className={`flex min-h-11 items-center justify-between rounded-xl bg-[#EEF3E9] px-3.5 py-2.5 text-sm font-semibold text-[#245A1F] transition-all duration-220 ease-[var(--pq-ease-out)] active:bg-[#ddead1] hover:bg-[#ddead1]/80 ${
+                    className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                       visible
                         ? "translate-y-0 opacity-100"
                         : "translate-y-2 opacity-0"
+                    } ${
+                      effectivePathname.startsWith("/admin")
+                        ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
+                        : "bg-[#EEF3E9] text-[#245A1F] active:bg-[#ddead1] hover:bg-[#ddead1]/80"
                     }`}
                   >
                     <span className="inline-flex items-center gap-2.5">
                       <ShieldCheck
-                        className="h-4 w-4 shrink-0"
+                        className="h-4 w-4 shrink-0 text-[#163F18]"
                         strokeWidth={2}
                         aria-hidden="true"
                       />
                       <span>Admin Console</span>
                     </span>
-                    <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="rounded-full bg-[#163F18] px-2 py-0.5 text-[10px] font-semibold text-white">
                       Admin
                     </span>
                   </Link>
                 )}
               </div>
 
-              {/* Session / Sign Out Actions (Always visible on mobile, including in preview mode) */}
               <div className="mt-3 space-y-2 border-t border-[#EEF3E9] pt-3">
                 {isPreviewMode && (
                   <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/login"
                       onClick={closeMenu}
-                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#ddead1]"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-center text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#ddead1]"
                     >
                       <span>Sign In</span>
                     </Link>
                     <Link
                       href="/signup"
                       onClick={closeMenu}
-                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
                     >
                       <span>Register</span>
                     </Link>
@@ -357,45 +389,70 @@ export function UserMenu({
       : null;
 
   return (
-    <div ref={triggerRef} className="relative">
+    <div ref={triggerRef} className="relative shrink-0">
       <button
         type="button"
         onClick={toggleMenu}
         aria-expanded={visible}
         aria-haspopup="menu"
         aria-label={`Account menu for ${effectiveDisplayName}`}
-        className={`flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-left text-white transition-all duration-200 ease-[var(--pq-ease-out)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B] sm:min-h-10 sm:gap-2 sm:px-2.5 cursor-pointer ${
-          isInsideAccountOrAdmin
-            ? "border-[#A9C78B]/60 bg-[#245A1F] shadow-2xs"
-            : "border-white/12 bg-[#163B19] hover:bg-[#1B461B]"
+        className={`inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-xl px-2 py-1 text-center transition-colors duration-200 ease-[var(--pq-ease-out)] active:scale-95 outline-none focus:outline-none focus-visible:outline-none sm:h-10 sm:gap-2 sm:px-3 cursor-pointer ${
+          isActiveHighlight
+            ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
+            : "bg-white/[0.08] text-white hover:bg-white/[0.14]"
         }`}
       >
-        {effectiveAvatarUrl ? (
+        {showAvatarImg && resolvedAvatarUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={effectiveAvatarUrl}
+            src={resolvedAvatarUrl}
             alt=""
-            className="h-6 w-6 shrink-0 rounded-full border border-white/25 object-cover"
+            onError={() => setFailedSrc(resolvedAvatarUrl)}
+            className={`h-6 w-6 shrink-0 rounded-full object-cover sm:h-7 sm:w-7 ${
+              isActiveHighlight
+                ? "border border-[#163F18]/30"
+                : "border border-white/25"
+            }`}
           />
         ) : (
           <CircleUser
-            className="h-[18px] w-[18px] shrink-0 text-[#DCEBCA]"
-            strokeWidth={1.9}
+            className={`h-[18px] w-[18px] shrink-0 ${
+              isActiveHighlight
+                ? "pq-nav-active-icon text-[#163F18]"
+                : "text-[#DCEBCA]"
+            }`}
+            strokeWidth={isActiveHighlight ? 2.1 : 1.9}
             aria-hidden="true"
           />
         )}
-        <span className="hidden leading-tight sm:block">
-          <span className="block max-w-[132px] truncate text-xs font-semibold text-white">
+        <span className="hidden flex-col items-center justify-center text-center leading-tight sm:flex">
+          <span
+            className={`block max-w-[128px] truncate text-xs font-semibold ${
+              isActiveHighlight
+                ? "pq-nav-active-text text-[#0F2E12]"
+                : "text-white"
+            }`}
+          >
             {effectiveDisplayName}
           </span>
-          <span className="block text-[11px] text-[#B5C99A]">{roleLabel}</span>
+          <span
+            className={`block text-[10.5px] font-medium ${
+              isActiveHighlight
+                ? "pq-nav-active-icon text-[#1E4D1B]"
+                : "text-[#B5C99A]"
+            }`}
+          >
+            {roleLabel}
+          </span>
         </span>
         <ChevronDown
           aria-hidden="true"
           strokeWidth={2}
-          className={`h-3.5 w-3.5 shrink-0 text-[#B5C99A] transition-transform duration-250 ease-[var(--pq-ease-out)] ${
-            visible ? "rotate-180 text-[#DCEBCA]" : ""
-          }`}
+          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
+            isActiveHighlight
+              ? "pq-nav-active-icon text-[#163F18]"
+              : "text-[#B5C99A]"
+          } ${visible ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -416,18 +473,19 @@ export function UserMenu({
           }`}
         >
           <div className="flex items-center gap-2.5 border-b border-[#EEF3E9] px-3 py-2.5">
-            {effectiveAvatarUrl ? (
+            {showAvatarImg && resolvedAvatarUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={effectiveAvatarUrl}
+                src={resolvedAvatarUrl}
                 alt={effectiveDisplayName}
+                onError={() => setFailedSrc(resolvedAvatarUrl)}
                 className="h-8 w-8 shrink-0 rounded-full border border-[#c7ddb5] object-cover"
               />
             ) : (
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EEF3E9] text-[#245A1F]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCEBCA] text-[#163F18]">
                 <CircleUser
                   className="h-4 w-4"
-                  strokeWidth={1.9}
+                  strokeWidth={2}
                   aria-hidden="true"
                 />
               </span>
@@ -466,23 +524,25 @@ export function UserMenu({
                   style={{
                     transitionDelay: visible ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 ${
+                  className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
                     visible
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1 opacity-0"
                   } ${
                     linkActive
-                      ? "bg-[#245A1F] font-semibold text-white"
+                      ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] font-semibold text-[#0F2E12]"
                       : "font-medium text-[#0F2E12]"
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <AccountLinkIcon href={link.href} />
+                    <AccountLinkIcon href={link.href} active={linkActive} />
                     <span>{link.name}</span>
                   </span>
                   <ChevronRight
                     className={`h-4 w-4 shrink-0 ${
-                      linkActive ? "text-[#DCEBCA]" : "text-[#728359]"
+                      linkActive
+                        ? "pq-nav-active-icon text-[#163F18]"
+                        : "text-[#728359]"
                     }`}
                     strokeWidth={1.9}
                     aria-hidden="true"
@@ -504,21 +564,25 @@ export function UserMenu({
                     ? `${20 + STUDENT_ACCOUNT_LINKS.length * 24}ms`
                     : "0ms",
                 }}
-                className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-[#245A1F] transition-all duration-200 ${
+                className={`relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
                   visible
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1 opacity-0"
+                } ${
+                  effectivePathname.startsWith("/admin")
+                    ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
+                    : "text-[#245A1F]"
                 }`}
               >
                 <span className="inline-flex items-center gap-2.5">
                   <ShieldCheck
-                    className="h-4 w-4 shrink-0"
+                    className="h-4 w-4 shrink-0 text-[#163F18]"
                     strokeWidth={2}
                     aria-hidden="true"
                   />
                   <span>Admin Console</span>
                 </span>
-                <span className="rounded-full bg-[#245A1F] px-2 py-0.5 text-[10px] font-semibold text-white">
+                <span className="rounded-full bg-[#163F18] px-2 py-0.5 text-[10px] font-semibold text-white">
                   Admin
                 </span>
               </Link>
