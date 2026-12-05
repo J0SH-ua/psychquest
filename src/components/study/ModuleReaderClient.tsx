@@ -888,7 +888,7 @@ export function ModuleReaderClient({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href={adminPreviewBackHref ?? "/study"}
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-[#87ab69] transition-colors hover:text-[#DCEBCA] sm:text-sm"
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl px-1 py-1 text-xs font-semibold text-[#CFE1B9] transition-colors hover:text-[#DCEBCA] sm:text-sm"
             >
               <ArrowLeft
                 className="h-4 w-4"
@@ -954,7 +954,7 @@ export function ModuleReaderClient({
             )}
 
             {effectiveModule.authors.length > 0 && (
-              <p className="mt-1.5 text-xs font-medium text-[#A9C78B]">
+              <p className="mt-1.5 text-xs font-medium text-[#CFE1B9]">
                 By {effectiveModule.authors.map((a) => a.name).join(", ")}
               </p>
             )}

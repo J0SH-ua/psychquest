@@ -34,7 +34,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
           />
           <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-[#A9C78B] sm:text-xs">
+              <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold text-[#CFE1B9] sm:text-xs">
                 <Link href="/" className="hover:underline">
                   Student Portal
                 </Link>

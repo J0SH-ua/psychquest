@@ -133,7 +133,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
             placeholder="Search psychology modules, sections, or key terms..."
-            className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#728359] focus:outline-none sm:text-sm"
+            className="w-0 min-w-0 flex-1 bg-transparent text-base text-[#0F2E12] placeholder:text-[#606F49] focus:outline-none sm:text-sm"
           />
 
           {data.query && (
@@ -246,7 +246,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 data-sr-zoom=""
                 data-sr-zoom-min="0.96"
                 data-sr-zoom-max="1.02"
-                className="px-5 py-10 text-center sm:px-8 sm:py-12"
+                className="pq-search-spotlight px-5 py-10 text-center sm:px-8 sm:py-12"
                 style={{
                   backgroundImage:
                     "radial-gradient(circle at 85% 18%, rgba(169,199,139,0.22) 0%, transparent 45%), linear-gradient(180deg, #FAFDF8 0%, #EFF5EA 100%)",

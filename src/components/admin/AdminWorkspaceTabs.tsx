@@ -20,7 +20,6 @@ export function AdminWorkspaceTabs({
   showNewModuleButton = true,
 }: {
   showNewModuleButton?: boolean;
-  onOpenUpload?: () => void;
 }) {
   const pathname = usePathname() || "/admin";
   const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
@@ -43,23 +42,20 @@ export function AdminWorkspaceTabs({
 
         {showNewModuleButton && (
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              title="Document upload is temporarily disabled"
-              className="inline-flex min-h-11 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F4F7F1] px-4 py-2.5 text-xs font-semibold text-[#728359] opacity-65 sm:text-sm"
+            <Link
+              href="/admin/modules/new?mode=upload"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#245A1F] transition-all duration-200 hover:bg-[#EEF3E9] active:scale-[0.98] sm:text-sm"
             >
               <Upload
-                className="h-4 w-4 text-[#728359]"
+                className="h-4 w-4"
                 strokeWidth={2}
                 aria-hidden="true"
               />
               <span>Upload module</span>
-            </button>
+            </Link>
 
             <Link
-              href="/admin/modules/new?mode=upload"
+              href="/admin/modules/new?mode=blank"
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
@@ -93,7 +89,7 @@ export function AdminWorkspaceTabs({
               aria-current={active ? "page" : undefined}
               className={`pq-snap-item inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition-colors sm:text-sm ${
                 active
-                  ? "pq-nav-active-pill bg-[#DCEBCA] text-[#0F2E12]"
+                  ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                   : "text-[#606F49] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"
               }`}
             >

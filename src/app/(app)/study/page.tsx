@@ -77,7 +77,7 @@ async function StudyLibraryBody({
           className="relative mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4"
         >
           <div className="min-w-0 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A9C78B] sm:text-xs">
+            <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#CFE1B9] sm:text-xs">
               <span>Study Center</span>
               <ChevronRight
                 className="h-3.5 w-3.5 opacity-75"

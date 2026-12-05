@@ -13,7 +13,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ref={ref}
         className={cn(
           // Mobile-first: h-12 (48px) + text-base (16px) prevents iOS Safari zoom on input focus; scales to md:h-11 md:text-sm on desktop
-          "h-12 w-full rounded-xl border bg-[#FAFDF8] px-4 text-base text-[#0F2E12] placeholder:text-[#728359] outline-none transition-all duration-150 disabled:cursor-not-allowed disabled:bg-[#EFF4EB] disabled:opacity-55 md:h-11 md:text-sm",
+          "h-12 w-full rounded-xl border bg-[#FAFDF8] px-4 text-base text-[#0F2E12] placeholder:text-[#606F49] outline-none transition-all duration-150 disabled:cursor-not-allowed disabled:bg-[#EFF4EB] disabled:opacity-55 md:h-11 md:text-sm",
           hasError
             ? "border-red-500 bg-red-50/40 focus:border-red-600 focus:bg-white focus:ring-2 focus:ring-red-200"
             : hasWarning

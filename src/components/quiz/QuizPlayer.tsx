@@ -520,7 +520,7 @@ export function QuizPlayer({
                   disabled={isDone || pending}
                   placeholder="Type your answer..."
                   aria-label="Your answer"
-                  className="min-h-13 w-full rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] px-4 py-3 text-sm font-medium text-[#0F2E12] placeholder:text-[#728359] focus:border-[#245A1F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15 sm:text-base"
+                  className="min-h-13 w-full rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] px-4 py-3 text-sm font-medium text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15 sm:text-base"
                 />
                 {!isDone && typedAnswer.trim().length > 0 && (
                   <button

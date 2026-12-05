@@ -54,12 +54,12 @@ export function AuthShell({
                   staggerMs={55}
                   className="pq-auth-brand-name text-lg font-extrabold uppercase leading-none tracking-[0.2em] text-[#F1F8EB] sm:text-xl"
                 />
-                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#A9C78B] sm:text-[11px]">
+                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.13em] text-[#CFE1B9] sm:text-[11px]">
                   Psychology Academic Hub
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
+            <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
               <span>College of Arts &amp; Sciences</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
               <span className="text-[#DCEBCA]">Student Access</span>

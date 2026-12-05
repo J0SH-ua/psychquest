@@ -107,7 +107,7 @@ export function InDevelopment({
           }}
         />
         <div className="relative mx-auto max-w-5xl">
-          <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#A9C78B] sm:text-xs">
+          <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
             <Link href="/" className="hover:underline">
               Dashboard
             </Link>
