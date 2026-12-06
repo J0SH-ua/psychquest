@@ -510,24 +510,29 @@ export function PracticeCenterClient({
         )}
 
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* CARD 1: BUILD A PRACTICE QUIZ */}
-          <section
+          {/* QUIZ SETUP CONTROLS: a dedicated, sticky side panel on desktop */}
+          <aside
             data-sr="left"
             aria-labelledby="build-quiz-heading"
-            className="min-w-0 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7 lg:col-span-7"
+            className="min-w-0 overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 lg:sticky lg:top-[calc(var(--pq-header-h,64px)+1rem)] lg:col-span-4 xl:col-span-3"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="-mx-4 -mt-4 flex items-center gap-3 bg-[#0F2E12] px-4 py-4 text-white sm:-mx-5 sm:-mt-5 sm:px-5">
               <Layers
-                className="h-5 w-5 shrink-0 text-[#245A1F]"
+                className="h-5 w-5 shrink-0 text-[#A9C78B]"
                 strokeWidth={2}
                 aria-hidden="true"
               />
-              <h2
-                id="build-quiz-heading"
-                className="text-lg font-bold text-[#0F2E12] sm:text-xl"
-              >
-                Build a Practice Quiz
-              </h2>
+              <div className="min-w-0">
+                <h2
+                  id="build-quiz-heading"
+                  className="text-sm font-bold text-white sm:text-base"
+                >
+                  Quiz Controls
+                </h2>
+                <p className="mt-0.5 text-[11px] leading-snug text-[#CFE1B9]">
+                  Build a practice quiz
+                </p>
+              </div>
             </div>
 
             {/* Step 1: Choose one or more modules */}
@@ -761,10 +766,10 @@ export function PracticeCenterClient({
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
-          </section>
+          </aside>
 
-          {/* RIGHT COLUMN: FLASHCARDS + YOUR WEAK SPOTS */}
-          <div className="min-w-0 space-y-5 lg:col-span-5">
+          {/* STUDY TOOLS: Flashcards and weak-spot review beside the quiz controls */}
+          <div className="min-w-0 grid grid-cols-1 gap-5 lg:col-span-8 xl:grid-cols-2 xl:col-span-9">
             {/* CARD 2: FLASHCARDS (Practice Centerpng.png middle card) */}
             <section
               data-sr="up"

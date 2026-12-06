@@ -71,13 +71,13 @@ function useHydrated() {
   );
 }
 
-function ModuleSearchResultsSkeleton() {
+function ModuleResultsSkeleton() {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label="Searching module library"
+      aria-label="Loading module results"
       className="grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"
     >
       {[0, 1, 2].map((index) => (
@@ -96,7 +96,7 @@ function ModuleSearchResultsSkeleton() {
           </div>
         </div>
       ))}
-      <span className="sr-only">Loading matching modules…</span>
+      <span className="sr-only">Loading modules…</span>
     </div>
   );
 }
@@ -125,6 +125,13 @@ export function StudyLibraryClient({
     [initialFilters, isPending, optimisticPatch],
   );
   const isSearchResultsPending = isPending && optimisticPatch?.q !== undefined;
+  const isModuleResultsPending =
+    isPending &&
+    (optimisticPatch?.q !== undefined ||
+      optimisticPatch?.category !== undefined ||
+      optimisticPatch?.subject !== undefined ||
+      optimisticPatch?.tag !== undefined ||
+      optimisticPatch?.difficulty !== undefined);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -534,10 +541,14 @@ export function StudyLibraryClient({
               className="text-lg font-bold text-[#0F2E12] sm:text-xl"
             />
             <p className="mt-0.5 text-xs font-medium text-[#606F49]" aria-live="polite">
-              {isSearchResultsPending ? "Searching modules…" : <>
-                <CountUp value={combinedModules.length} />{" "}
-                {combinedModules.length === 1 ? "module" : "modules"} found
-              </>}
+              {isModuleResultsPending ? (
+                isSearchResultsPending ? "Searching modules…" : "Loading modules…"
+              ) : (
+                <>
+                  <CountUp value={combinedModules.length} />{" "}
+                  {combinedModules.length === 1 ? "module" : "modules"} found
+                </>
+              )}
             </p>
           </div>
 
@@ -558,8 +569,8 @@ export function StudyLibraryClient({
         </div>
 
         <AnimatedContentSwap swapKey={filterSignature} direction="fade">
-          {isSearchResultsPending ? (
-            <ModuleSearchResultsSkeleton />
+          {isModuleResultsPending ? (
+            <ModuleResultsSkeleton />
           ) : combinedModules.length === 0 ? (
             <div className="rounded-3xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-12 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
