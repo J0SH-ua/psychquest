@@ -28,7 +28,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
           <div
             aria-hidden="true"
             data-sr-parallax="0.26"
-            className="pointer-events-none absolute -inset-y-8 inset-x-0"
+            className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
             style={{
               backgroundImage:
                 "radial-gradient(circle at 80% 30%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #163B19 60%, #245A1F 100%)",

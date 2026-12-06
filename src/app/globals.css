@@ -7,6 +7,10 @@
   --font-serif: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  /* Keep Tailwind's `ease-out` utility aligned with the site's shared motion curve. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+
   /* Provided Botanical Green Palettes */
   --color-deep-moss: #0F2E12;
   --color-hunter-green: #245A1F;
@@ -43,6 +47,10 @@
   --pq-header-h: 56px;
   --pq-page-progress: 0;
   --pq-scrolly-scene-h: 224px;
+  --pq-ease-out: var(--ease-out);
+  --pq-ease-in-out: var(--ease-in-out);
+  --pq-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --default-transition-timing-function: var(--pq-ease-out);
 }
 
 /* Strictly vertical page scrolling (lock horizontal page scroll on mobile & desktop without breaking sticky) */
@@ -235,15 +243,15 @@ textarea,
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .pq-mobile-header-enter {
-    animation: pqHeaderSlideIn 360ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: pqHeaderSlideIn 360ms var(--pq-ease-out);
   }
 
   .pq-mobile-bottom-nav-enter {
-    animation: pqBottomNavEnter 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: pqBottomNavEnter 400ms var(--pq-ease-out);
   }
 
   .pq-mobile-nav-item-enter {
-    animation: pqBottomNavItemEnter 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: pqBottomNavItemEnter 360ms var(--pq-ease-out) backwards;
     animation-delay: var(--nav-delay, 0ms);
   }
 }
@@ -253,8 +261,8 @@ textarea,
   transform: translate3d(0, 0, 0);
   opacity: 1;
   transition:
-    transform 340ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 340ms var(--pq-ease-out),
+    opacity 260ms var(--pq-ease-out);
   box-shadow: 0 -4px 20px -6px rgba(15, 46, 18, 0.24);
   will-change: transform, opacity;
 }
@@ -269,8 +277,8 @@ textarea,
   opacity: 1;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms),
-    transform 340ms cubic-bezier(0.16, 1, 0.3, 1) var(--nav-delay, 0ms);
+    opacity 300ms var(--pq-ease-out) var(--nav-delay, 0ms),
+    transform 340ms var(--pq-ease-out) var(--nav-delay, 0ms);
 }
 
 .pq-mobile-bottom-nav[data-nav-shown="false"] .pq-mobile-nav-item {
@@ -303,8 +311,8 @@ textarea,
   z-index: 30;
   transition:
     box-shadow 240ms var(--pq-ease-out),
-    border-color 220ms ease,
-    background-color 220ms ease,
+    border-color 220ms var(--pq-ease-out),
+    background-color 220ms var(--pq-ease-out),
     transform 240ms var(--pq-ease-out);
 }
 
@@ -357,11 +365,11 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   box-shadow: 0 1px 2px rgba(15, 46, 18, 0.04), 0 6px 16px -8px rgba(15, 46, 18, 0.06);
   transform: translate3d(0, 0, 0);
   transition:
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 260ms ease,
-    background-color 260ms ease,
-    opacity 300ms ease;
+    transform 320ms var(--pq-ease-out),
+    box-shadow 320ms var(--pq-ease-out),
+    border-color 260ms var(--pq-ease-out),
+    background-color 260ms var(--pq-ease-out),
+    opacity 300ms var(--pq-ease-out);
 }
 
 .pq-scrolly-panel[data-stage-active="false"] {
@@ -383,8 +391,8 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   opacity: 0;
   transform: scale(0.92);
   transition:
-    opacity 340ms ease,
-    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 340ms var(--pq-ease-out),
+    transform 420ms var(--pq-ease-out);
 }
 
 .pq-scrolly-panel:hover .pq-panel-glow,
@@ -395,7 +403,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
 
 .pq-scrolly-panel .pq-panel-title {
   color: #0F2E12;
-  transition: color 240ms ease;
+  transition: color 240ms var(--pq-ease-out);
 }
 
 .pq-scrolly-panel:hover .pq-panel-title,
@@ -408,11 +416,11 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   background-color: #F4F7F1;
   color: #245A1F;
   transition:
-    background-color 240ms ease,
-    border-color 240ms ease,
-    color 240ms ease,
-    box-shadow 240ms ease,
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 240ms var(--pq-ease-out),
+    border-color 240ms var(--pq-ease-out),
+    color 240ms var(--pq-ease-out),
+    box-shadow 240ms var(--pq-ease-out),
+    transform 240ms var(--pq-ease-out);
 }
 
 .pq-scrolly-panel:hover .pq-panel-cta,
@@ -426,7 +434,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
 .pq-scrolly-panel .pq-panel-cta-arrow {
   display: inline-flex;
   transform: translate3d(0, 0, 0);
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 240ms var(--pq-ease-out);
 }
 
 .pq-scrolly-panel:hover .pq-panel-cta-arrow,
@@ -440,8 +448,8 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   transform: translate3d(0, 10px, 0) scale(0.99);
   pointer-events: none;
   transition:
-    opacity 360ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 360ms var(--pq-ease-out),
+    transform 420ms var(--pq-ease-out);
   will-change: opacity, transform;
 }
 
@@ -455,8 +463,8 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   opacity: 0;
   transform: translate3d(0, 8px, 0);
   transition:
-    opacity 380ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms),
-    transform 440ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 0ms);
+    opacity 380ms var(--pq-ease-out) var(--stagger, 0ms),
+    transform 440ms var(--pq-ease-out) var(--stagger, 0ms);
 }
 
 .pq-stage-scene[data-scene-active="true"] .pq-stage-el {
@@ -467,7 +475,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
 .pq-stage-bar-y {
   transform: scaleY(0);
   transform-origin: bottom center;
-  transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 120ms);
+  transition: transform 560ms var(--pq-ease-out) var(--stagger, 120ms);
 }
 
 .pq-stage-scene[data-scene-active="true"] .pq-stage-bar-y {
@@ -477,7 +485,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
 .pq-stage-bar-x {
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 580ms cubic-bezier(0.16, 1, 0.3, 1) var(--stagger, 140ms);
+  transition: transform 580ms var(--pq-ease-out) var(--stagger, 140ms);
 }
 
 .pq-stage-scene[data-scene-active="true"] .pq-stage-bar-x {
@@ -488,8 +496,8 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   opacity: 0;
   transform: translate3d(0, 10px, 0);
   transition:
-    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms),
-    transform 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--step-delay, 0ms);
+    opacity 420ms var(--pq-ease-out) var(--step-delay, 0ms),
+    transform 480ms var(--pq-ease-out) var(--step-delay, 0ms);
 }
 
 .pq-scrolly-panel[data-step-revealed="true"] .pq-step-reveal-el {
@@ -504,7 +512,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
     scale3d(var(--sr-scale, 1), var(--sr-scale, 1), 1);
   transition-property: opacity, transform;
   transition-duration: 580ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-timing-function: var(--pq-ease-out);
   transition-delay: var(--sr-delay, 0ms);
   will-change: opacity, transform;
 }
@@ -632,10 +640,10 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
     0 1px 2px rgba(15, 46, 18, 0.025),
     0 6px 18px -6px rgba(15, 46, 18, 0.05);
   transition:
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease,
-    background-color 200ms ease;
+    transform 220ms var(--pq-ease-out),
+    box-shadow 220ms var(--pq-ease-out),
+    border-color 200ms var(--pq-ease-out),
+    background-color 200ms var(--pq-ease-out);
 }
 
 @media (hover: hover) {
@@ -678,11 +686,6 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
    PSY E4 Cohesive Motion System
    (Inspired by logosystem.co, reactbits.dev, and purposeful UI motion principles)
    ========================================================================== */
-:root {
-  --pq-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --pq-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
-}
-
 @keyframes pqLogoReveal {
   0% {
     opacity: 0;
@@ -832,7 +835,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
 }
 
 .pq-logo-loop {
-  animation: pqLogoLoop 2.1s ease-in-out infinite;
+  animation: pqLogoLoop 2.1s var(--pq-ease-in-out) infinite;
 }
 
 .pq-logo-sheen::after {
@@ -875,7 +878,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
 }
 
 .pq-halo-pulse {
-  animation: pqHaloPulse 2.1s ease-in-out infinite;
+  animation: pqHaloPulse 2.1s var(--pq-ease-in-out) infinite;
 }
 
 .pq-blur-word {
@@ -1036,7 +1039,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   position: relative;
   overflow: hidden;
   background-color: #E7F0E1;
-  animation: pqSkeletonBreath 2.6s ease-in-out infinite;
+  animation: pqSkeletonBreath 2.6s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
 }
 
@@ -1052,7 +1055,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
     rgba(244, 249, 240, 0.85) 52%,
     transparent 85%
   );
-  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: pqSkeletonWave 1.85s linear infinite;
   animation-delay: var(--sk-delay, 0ms);
 }
 
@@ -1060,7 +1063,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   position: relative;
   overflow: hidden;
   background-color: rgba(36, 90, 31, 0.55);
-  animation: pqSkeletonBreathDark 2.6s ease-in-out infinite;
+  animation: pqSkeletonBreathDark 2.6s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
 }
 
@@ -1075,43 +1078,43 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
     rgba(207, 225, 185, 0.22) 50%,
     transparent 85%
   );
-  animation: pqSkeletonWave 1.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: pqSkeletonWave 1.85s linear infinite;
   animation-delay: var(--sk-delay, 0ms);
 }
 
 .pq-skeleton-idle-card {
-  animation: pqSkeletonFloat 3.2s ease-in-out infinite;
+  animation: pqSkeletonFloat 3.2s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
 }
 
 .pq-skeleton-sway {
-  animation: pqSkeletonSway 3.8s ease-in-out infinite;
+  animation: pqSkeletonSway 3.8s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
 }
 
 .pq-skeleton-move-x {
-  animation: pqSkeletonDriftX 3.1s ease-in-out infinite;
+  animation: pqSkeletonDriftX 3.1s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
 }
 
 .pq-skeleton-stretch {
   transform-origin: left center;
-  animation: pqSkeletonStretch 2.9s ease-in-out infinite;
+  animation: pqSkeletonStretch 2.9s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
 }
 
 .pq-skeleton-runner {
-  animation: pqSkeletonRunner 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: pqSkeletonRunner 2.8s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
 }
 
 .pq-skeleton-dot {
-  animation: pqSkeletonDotWave 1.25s ease-in-out infinite;
+  animation: pqSkeletonDotWave 1.25s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
 }
 
@@ -1193,7 +1196,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   stroke-dashoffset: 1;
   opacity: 0;
   animation: pqStrokeDrawAndFade var(--trace-dur, 900ms)
-    cubic-bezier(0.22, 1, 0.36, 1) var(--trace-delay, 0ms) forwards;
+    var(--pq-ease-out) var(--trace-delay, 0ms) forwards;
 }
 
 .pq-svg-wipe-out {
@@ -1201,7 +1204,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   clip-path: inset(0% 50% 0% 50%);
   will-change: clip-path, opacity;
   animation: pqSvgWipeOut var(--part-dur, 640ms)
-    cubic-bezier(0.22, 1, 0.36, 1) var(--part-delay, 0ms) forwards;
+    var(--pq-ease-out) var(--part-delay, 0ms) forwards;
 }
 
 .pq-svg-wipe-up {
@@ -1209,7 +1212,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   clip-path: inset(100% 0% 0% 0%);
   will-change: clip-path, opacity;
   animation: pqSvgWipeUp var(--part-dur, 680ms)
-    cubic-bezier(0.22, 1, 0.36, 1) var(--part-delay, 0ms) forwards;
+    var(--pq-ease-out) var(--part-delay, 0ms) forwards;
 }
 
 @keyframes pqLogoWhiteBgAppear {
@@ -1230,7 +1233,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 .pq-logo-white-bg-appear {
   opacity: 0;
   transform-origin: 20px 20px;
-  animation: pqLogoWhiteBgAppear 520ms cubic-bezier(0.16, 1, 0.3, 1) 40ms
+  animation: pqLogoWhiteBgAppear 520ms var(--pq-ease-out) 40ms
     forwards;
 }
 
@@ -1241,7 +1244,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 
 .pq-svg-lock-in {
   opacity: 0;
-  animation: pqSvgLockIn 440ms cubic-bezier(0.22, 1, 0.36, 1) 2160ms forwards;
+  animation: pqSvgLockIn 440ms var(--pq-ease-out) 2160ms forwards;
 }
 
 /* ==========================================================================
@@ -1270,7 +1273,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 [data-pq-loading="true"] {
   position: relative;
   box-shadow: 0 0 0 2px rgba(76, 166, 68, 0.55) !important;
-  transition: box-shadow 160ms ease, opacity 160ms ease;
+  transition: box-shadow 160ms var(--pq-ease-out), opacity 160ms var(--pq-ease-out);
 }
 
 /* Append an inline working spinner to links/cards/buttons without an existing .animate-spin icon */
@@ -1367,7 +1370,7 @@ html.dark .pq-nav-active-pill .pq-nav-active-icon {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 320ms;
-    animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+    animation-timing-function: var(--pq-ease-in-out);
   }
 
   ::view-transition-old(root) {
@@ -1541,7 +1544,19 @@ html.dark .pq-scrolly-panel[data-stage-active="true"] .pq-panel-cta {
   color: #ffffff;
 }
 
-/* Semantic validation, error and warning colors in Dark Mode */
+/* Semantic success, validation, error and warning colors in Dark Mode */
+html.dark .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.34) !important;
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.42) !important;
+}
+
+html.dark .text-emerald-900 {
+  color: #6ee7b7 !important;
+}
+
 html.dark .bg-red-50,
 html.dark .bg-red-50\/40,
 html.dark .bg-red-50\/75,
@@ -1577,9 +1592,16 @@ html.dark .bg-amber-50\/90 {
 }
 
 html.dark .border-amber-200,
+html.dark .border-amber-300,
+html.dark .border-amber-400,
 html.dark .border-amber-500,
-html.dark .border-amber-600 {
+html.dark .border-amber-600,
+html.dark .border-amber-700 {
   border-color: rgba(251, 191, 36, 0.42) !important;
+}
+
+html.dark .border-red-500 {
+  border-color: rgba(248, 113, 113, 0.55) !important;
 }
 
 html.dark .text-amber-700,
@@ -1846,7 +1868,7 @@ html.dark .pq-skeleton::after {
 }
 
 .pq-flip-card-inner[data-flipping="true"] {
-  animation: pqCardLift 620ms ease-in-out;
+  animation: pqCardLift 620ms var(--pq-ease-in-out);
 }
 
 .pq-flip-card-face {
@@ -1930,11 +1952,11 @@ html.dark .pq-flip-card-face span {
 }
 
 .pq-lb-idle-trophy {
-  animation: pqLbIdleFloat 3.4s ease-in-out infinite;
+  animation: pqLbIdleFloat 3.4s var(--pq-ease-in-out) infinite;
 }
 
 .pq-lb-idle-pillar {
-  animation: pqLbPillarPulse 3.2s ease-in-out infinite;
+  animation: pqLbPillarPulse 3.2s var(--pq-ease-in-out) infinite;
 }
 
 .pq-podium-rise {
@@ -1942,7 +1964,7 @@ html.dark .pq-flip-card-face span {
 }
 
 .pq-lb-crown {
-  animation: pqLbIdleFloat 2.8s ease-in-out infinite;
+  animation: pqLbIdleFloat 2.8s var(--pq-ease-in-out) infinite;
 }
 
 .pq-lb-row {
@@ -2449,7 +2471,7 @@ html.dark[data-pq-site-theme="active"] [class~="bg-[#3F7A2E]"] {
 @media (prefers-reduced-motion: no-preference) {
   html[data-pq-site-theme="active"] body,
   html[data-pq-site-theme="active"] [data-pq-page-header] {
-    transition: background-color 260ms ease, color 260ms ease;
+    transition: background-color 260ms var(--pq-ease-out), color 260ms var(--pq-ease-out);
   }
 }
 
@@ -2737,6 +2759,12 @@ html.dark[data-pq-site-theme="active"] [class~="hover:text-[#245A1F]"]:hover,
 html.dark[data-pq-site-theme="active"] [class~="hover:text-[#3F7A2E]"]:hover,
 html.dark[data-pq-site-theme="active"] .group:hover [class~="group-hover:text-[#245A1F]"] {
   color: var(--pq-site-accent-foreground-dark, #8bd97c) !important;
+}
+
+html[data-pq-site-theme="active"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-pq-site-theme="active"] textarea,
+html[data-pq-site-theme="active"] select {
+  color: var(--pq-theme-text) !important;
 }
 
 html[data-pq-site-theme="active"] input::placeholder,
@@ -3427,6 +3455,63 @@ html.dark[data-pq-site-theme="active"] [class~="[&_.ProseMirror_strong]:text-[#0
 }
 
 /* Bespoke component CSS follows the palette just like the utility classes. */
+html[data-pq-site-theme="active"],
+html[data-pq-site-theme="active"] * {
+  scrollbar-color: var(--pq-theme-accent) var(--pq-theme-soft-surface);
+}
+
+html[data-pq-site-theme="active"]::-webkit-scrollbar-track,
+html[data-pq-site-theme="active"] *::-webkit-scrollbar-track {
+  background-color: var(--pq-theme-soft-surface) !important;
+}
+
+html[data-pq-site-theme="active"]::-webkit-scrollbar-thumb,
+html[data-pq-site-theme="active"] *::-webkit-scrollbar-thumb {
+  border-color: var(--pq-theme-soft-surface) !important;
+  background-color: var(--pq-theme-accent) !important;
+}
+
+html[data-pq-site-theme="active"]::-webkit-scrollbar-thumb:hover,
+html[data-pq-site-theme="active"]::-webkit-scrollbar-thumb:active,
+html[data-pq-site-theme="active"] *::-webkit-scrollbar-thumb:hover,
+html[data-pq-site-theme="active"] *::-webkit-scrollbar-thumb:active {
+  background-color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-page-header-glow {
+  background-image: radial-gradient(
+    circle at 82% 28%,
+    var(--pq-theme-header-text) 0%,
+    transparent 45%
+  ) !important;
+  opacity: 0.16 !important;
+}
+
+html[data-pq-site-theme="active"]
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
+  background-color: var(--pq-theme-surface) !important;
+  color: var(--pq-theme-text) !important;
+  scrollbar-color: var(--pq-theme-accent) var(--pq-theme-soft-surface) !important;
+}
+
+html[data-pq-site-theme="active"]
+  :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
+  background-color: var(--pq-theme-page) !important;
+  color: var(--pq-theme-text) !important;
+  scrollbar-color: var(--pq-theme-accent) var(--pq-theme-soft-surface) !important;
+}
+
+html[data-pq-site-theme="active"]
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-track {
+  background-color: var(--pq-theme-soft-surface) !important;
+}
+
+html[data-pq-site-theme="active"]
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb {
+  border-color: var(--pq-theme-soft-surface) !important;
+  background-color: var(--pq-theme-accent) !important;
+}
+
 html[data-pq-site-theme="active"] .pq-scroll-x,
 html[data-pq-site-theme="active"] .pq-scroll-y {
   scrollbar-color: var(--pq-theme-accent) var(--pq-theme-soft-surface);

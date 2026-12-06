@@ -896,7 +896,7 @@ export function AdminSiteThemesClient({
       )}
       <header data-sr="up" className="overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card">
         <div data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-5 py-6 text-white sm:px-7">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70" style={{ backgroundImage: "radial-gradient(circle at 85% 10%, rgba(255,255,255,.16), transparent 38%)" }} />
+          <div aria-hidden="true" className="pq-page-header-glow pointer-events-none absolute inset-0 opacity-70" style={{ backgroundImage: "radial-gradient(circle at 85% 10%, rgba(255,255,255,.16), transparent 38%)" }} />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
               <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white opacity-80">Appearance studio</p>
@@ -1043,9 +1043,45 @@ export function AdminSiteThemesClient({
 
         <div className="mt-5 rounded-2xl border border-[#c7ddb5] bg-[#F8FAF6] p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-xl border border-[#ddead1] bg-white px-3 py-2 text-xs font-semibold text-[#0F2E12]"><span className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: draft.light.accent }} /> Light mode <span className="text-[10px] font-normal text-[#606F49]">{sources.find((source) => source.id === draft.lightSourceThemeId)?.name ?? "Custom"}</span></div>
-            <div aria-hidden="true" className="flex min-w-20 flex-1 items-center text-[#3F7A2E]"><span className="h-px flex-1 bg-[#95bb72]" /><Link2 className="mx-1 h-4 w-4 shrink-0" /><span className="h-px flex-1 bg-[#95bb72]" /></div>
-            <div className="flex items-center gap-2 rounded-xl border border-[#ddead1] bg-[#111318] px-3 py-2 text-xs font-semibold text-white"><span className="h-3 w-3 rounded-full border border-white/20" style={{ backgroundColor: draft.dark.accent }} /> Dark mode <span className="text-[10px] font-normal text-white/65">{sources.find((source) => source.id === draft.darkSourceThemeId)?.name ?? "Custom"}</span></div>
+            <div
+              className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: draft.light.page,
+                borderColor: draft.light.border,
+                color: draft.light.text,
+              }}
+            >
+              <span
+                className="h-3 w-3 rounded-full border"
+                style={{ backgroundColor: draft.light.accent, borderColor: draft.light.border }}
+              />
+              Light mode
+              <span className="text-[10px] font-normal" style={{ color: draft.light.muted }}>
+                {sources.find((source) => source.id === draft.lightSourceThemeId)?.name ?? "Custom"}
+              </span>
+            </div>
+            <div aria-hidden="true" className="flex min-w-20 flex-1 items-center">
+              <span className="h-px flex-1" style={{ backgroundColor: draft.light.accent }} />
+              <Link2 className="mx-1 h-4 w-4 shrink-0" style={{ color: draft.dark.accent }} />
+              <span className="h-px flex-1" style={{ backgroundColor: draft.dark.accent }} />
+            </div>
+            <div
+              className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: draft.dark.page,
+                borderColor: draft.dark.border,
+                color: draft.dark.text,
+              }}
+            >
+              <span
+                className="h-3 w-3 rounded-full border"
+                style={{ backgroundColor: draft.dark.accent, borderColor: draft.dark.border }}
+              />
+              Dark mode
+              <span className="text-[10px] font-normal" style={{ color: draft.dark.muted }}>
+                {sources.find((source) => source.id === draft.darkSourceThemeId)?.name ?? "Custom"}
+              </span>
+            </div>
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-[11px] text-[#606F49]">{pairedSources ? <><Link2 className="h-3.5 w-3.5 text-[#3F7A2E]" aria-hidden="true" /> Both modes use <strong className="text-[#245A1F]">{pairedSources}</strong>. Change either source or source mode below.</> : <><Link2 className="h-3.5 w-3.5 text-[#3F7A2E]" aria-hidden="true" /> Mixed pairing: the light and dark modes use separate sources. Select “This theme’s current palette” to unlink a mode, or choose one source for both.</>}</p>
         </div>

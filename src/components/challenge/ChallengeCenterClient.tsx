@@ -265,7 +265,7 @@ export function ChallengeCenterClient({
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 80% 25%, rgba(169,199,139,0.22) 0%, transparent 48%), linear-gradient(135deg, #0F2E12 0%, #1C4A1E 58%, #2E6B27 100%)",
