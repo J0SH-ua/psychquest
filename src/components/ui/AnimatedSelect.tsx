@@ -316,7 +316,8 @@ export function AnimatedSelect({
               left: `${coords.left}px`,
               width: `${coords.width}px`,
             }}
-            className={`z-[110] rounded-2xl border p-1.5 shadow-overlay transition-all duration-200 ease-[var(--pq-ease-out)] ${
+            data-variant={variant}
+            className={`pq-animated-select-popover z-[110] rounded-2xl border p-1.5 shadow-overlay transition-all duration-200 ease-[var(--pq-ease-out)] ${
               variant === "dark"
                 ? "border-white/12 bg-[#162C19] text-[#E6F5DE]"
                 : "border-[#c7ddb5] bg-white text-[#0F2E12]"
@@ -374,9 +375,7 @@ export function AnimatedSelect({
                 ref={glidePillRef}
                 aria-hidden="true"
                 style={{ opacity: 0, height: 0 }}
-                className={`pointer-events-none absolute inset-x-0.5 top-0 rounded-xl transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)] ${
-                  variant === "dark" ? "bg-[#234328]" : "bg-[#EEF3E9]"
-                }`}
+                className="pq-animated-select-hover-pill pointer-events-none absolute inset-x-0.5 top-0 rounded-xl transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
               />
 
               {filteredOptions.length === 0 ? (
@@ -403,7 +402,7 @@ export function AnimatedSelect({
                           ? `${Math.min(idx * 16, 120)}ms`
                           : "0ms",
                       }}
-                      className={`relative z-10 flex min-h-9.5 w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs transition-all duration-180 sm:text-sm ${
+                      className={`pq-animated-select-option relative z-10 flex min-h-9.5 w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs transition-all duration-180 sm:text-sm ${
                         visible
                           ? "translate-y-0 opacity-100"
                           : "translate-y-1 opacity-0"
@@ -436,9 +435,9 @@ export function AnimatedSelect({
                         )}
                       </span>
                       <span
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
+                        className={`pq-animated-select-selected-indicator flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${
                           isSelected
-                            ? "scale-100 bg-[#245A1F] text-white opacity-100"
+                            ? "scale-100 opacity-100"
                             : "scale-75 opacity-0"
                         }`}
                       >
@@ -465,6 +464,7 @@ export function AnimatedSelect({
         ref={triggerRef}
         id={triggerId}
         type="button"
+        data-variant={variant}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={visible}
@@ -472,7 +472,7 @@ export function AnimatedSelect({
         aria-label={ariaLabel}
         onClick={toggleMenu}
         onKeyDown={handleKeyDown}
-        className={`flex w-full items-center justify-between gap-2 border text-left transition-all duration-200 ease-[var(--pq-ease-out)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer ${sizeClass} ${triggerTone} ${
+        className={`pq-animated-select-trigger flex w-full items-center justify-between gap-2 border text-left transition-all duration-200 ease-[var(--pq-ease-out)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer ${sizeClass} ${triggerTone} ${
           visible ? "border-[#245A1F] ring-2 ring-[#A9C78B]/45" : ""
         }`}
       >
