@@ -5,6 +5,10 @@ import { requireAdminPage } from "@/lib/auth/guards";
 import { splitSections } from "@/lib/content/split-sections";
 import {
   getAdminOverview,
+  getAdminUserById,
+  getAdminUserLearningProgress,
+  getAdminUsersLearningProgress,
+  MODULE_CHALLENGE_PASS_PERCENT,
   getModuleForEditor,
   getMostMissedTerms,
   getSettings,
@@ -26,6 +30,9 @@ import {
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { DEFAULT_SITE_THEME, SITE_THEME_PRESETS, siteThemeFromDatabaseRow } from "@/lib/site-theme";
 import { isMissingSiteThemeConnectionColumn } from "@/lib/site-theme-db-error";
+import { averageModuleReadingPercent } from "@/lib/admin/module-progress";
+import { uuid } from "@/lib/validation/common";
+import type { AdminUserLearningProgress } from "@/types/admin-progress";
 import type { Choice, DifficultyLevel, ExamPeriod, QuestionType } from "@/types/db";
 
 export type AdminModuleCardItem = {
@@ -549,47 +556,100 @@ export async function loadAdminChallengesData() {
   };
 }
 
+function getPreviewAdminLearningProgress(userId: string): AdminUserLearningProgress {
+  const catalog = getPreviewCatalogSnapshot().modules;
+  const isKai = userId === "00000000-0000-4000-8000-000000009010";
+  const percentByIndex = isKai ? [100, 60, 0, 0] : [65, 40, 25, 100];
+  const passedIndexes = isKai ? new Set([0]) : new Set([0, 3]);
+  let startedModules = 0;
+  let completedModules = 0;
+  const modules = catalog.map((module, index) => {
+    const readingPercent = percentByIndex[index] ?? (index < 2 ? 10 : 0);
+    const hasReadingProgress = readingPercent > 0;
+    const challengeAttempts = isKai ? (index === 0 ? 1 : 0) : (index < 2 ? 1 : 0);
+    const challengeStarted = challengeAttempts > 0;
+    const challengePassed = passedIndexes.has(index);
+    const started = hasReadingProgress || challengeStarted;
+    const completed = readingPercent >= 100 && challengePassed;
+    if (started) startedModules += 1;
+    if (completed) completedModules += 1;
+    return {
+      moduleId: module.id,
+      slug: module.slug,
+      title: module.title,
+      readingPercent,
+      hasReadingProgress,
+      challengeStarted,
+      challengePassed,
+      challengeBestPercent: challengePassed ? 100 : (challengeAttempts > 0 ? 50 : null),
+      completed,
+      challengeAttempts,
+    };
+  });
+  return {
+    summary: {
+      totalModules: modules.length,
+      startedModules,
+      completedModules,
+      progressPercent: averageModuleReadingPercent(modules.map((module) => module.readingPercent)),
+      challengePoints: isKai ? 785 : 2135,
+      completedChallengeAttempts: isKai ? 3 : 8,
+    },
+    modules,
+  };
+}
+
 export async function loadAdminUsersData(search?: string) {
   const viewer = await requireAdminViewer();
 
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
+    const previewUsers = [
+      {
+        id: viewer.profile.id,
+        username: viewer.profile.username,
+        display_name: viewer.profile.display_name,
+        email: "admin@psy-e4.example",
+        role: "admin" as const,
+        is_active: true,
+        course: "BS Psychology",
+        year_level: 4,
+        section: "A",
+        created_at: "2026-08-15T08:00:00.000Z",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000009010",
+        username: "kai.r",
+        display_name: "Kai Reyes",
+        email: "kai.r@psy-e4.example",
+        role: "student" as const,
+        is_active: true,
+        course: "BS Psychology",
+        year_level: 2,
+        section: "A",
+        created_at: "2026-09-01T08:00:00.000Z",
+      },
+    ].filter((user) => {
+      const query = search?.trim().toLowerCase();
+      return !query || [user.username, user.display_name, user.email].some((value) => value.toLowerCase().includes(query));
+    });
     return {
       isPreviewMode: true,
       currentUserId: viewer.profile.id,
-      users: [
-        {
-          id: viewer.profile.id,
-          username: viewer.profile.username,
-          display_name: viewer.profile.display_name,
-          email: "admin@psy-e4.example",
-          role: "admin" as const,
-          is_active: true,
-          course: "BS Psychology",
-          year_level: 4,
-          section: "A",
-          created_at: "2026-08-15T08:00:00.000Z",
-        },
-        {
-          id: "00000000-0000-4000-8000-000000009010",
-          username: "kai.r",
-          display_name: "Kai Reyes",
-          email: "kai.r@psy-e4.example",
-          role: "student" as const,
-          is_active: true,
-          course: "BS Psychology",
-          year_level: 2,
-          section: "A",
-          created_at: "2026-09-01T08:00:00.000Z",
-        },
-      ],
+      passPercent: MODULE_CHALLENGE_PASS_PERCENT,
+      users: previewUsers.map((user) => ({
+        ...user,
+        progress: getPreviewAdminLearningProgress(user.id),
+      })),
     };
   }
 
   const ctx = await requireAdminPage();
   const users = await listUsers(search);
+  const progressByUser = await getAdminUsersLearningProgress(users.map((user) => user.id as string));
   return {
     isPreviewMode: false,
     currentUserId: ctx.user.id,
+    passPercent: MODULE_CHALLENGE_PASS_PERCENT,
     users: users.map((u) => ({
       id: u.id as string,
       username: u.username as string,
@@ -601,7 +661,51 @@ export async function loadAdminUsersData(search?: string) {
       year_level: (u.year_level as number | null) ?? null,
       section: (u.section as string | null) ?? null,
       created_at: u.created_at as string,
+      progress: progressByUser.get(u.id as string)!,
     })),
+  };
+}
+
+export async function loadAdminUserDetailsData(userId: string) {
+  const viewer = await requireAdminViewer();
+  const parsedUserId = uuid.safeParse(userId);
+  if (!parsedUserId.success) notFound();
+
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
+    const usersData = await loadAdminUsersData();
+    const user = usersData.users.find((candidate) => candidate.id === parsedUserId.data);
+    if (!user) notFound();
+    return {
+      isPreviewMode: true,
+      currentUserId: viewer.profile.id,
+      passPercent: MODULE_CHALLENGE_PASS_PERCENT,
+      user,
+      progress: user.progress,
+    };
+  }
+
+  const [user, progress] = await Promise.all([
+    getAdminUserById(parsedUserId.data),
+    getAdminUserLearningProgress(parsedUserId.data),
+  ]);
+  if (!user || !progress) notFound();
+  return {
+    isPreviewMode: false,
+    currentUserId: viewer.profile.id,
+    passPercent: MODULE_CHALLENGE_PASS_PERCENT,
+    user: {
+      id: user.id as string,
+      username: user.username as string,
+      display_name: user.display_name as string,
+      email: user.email,
+      role: (user.role === "admin" ? "admin" : "student") as "admin" | "student",
+      is_active: Boolean(user.is_active),
+      course: (user.course as string | null) ?? null,
+      year_level: (user.year_level as number | null) ?? null,
+      section: (user.section as string | null) ?? null,
+      created_at: user.created_at as string,
+    },
+    progress,
   };
 }
 

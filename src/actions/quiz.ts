@@ -85,7 +85,8 @@ export async function startAttempt(input: unknown): Promise<ActionResult<{ attem
       return { attemptId };
     }
 
-    // challenge: configuration comes from the challenge row, never from the client
+    // Challenge content comes from the admin configuration. Students may choose
+    // a per-attempt timer within the validated 60–3600 second bounds.
     const { data: challenge } = await admin
       .from("challenges")
       .select("id, question_types, question_count, time_limit_seconds, is_active, starts_at, ends_at")
@@ -130,7 +131,7 @@ export async function startAttempt(input: unknown): Promise<ActionResult<{ attem
       challengeId: challenge.id,
       moduleIds: modules.map((x) => x.id),
       types,
-      timeLimitSeconds: challenge.time_limit_seconds,
+      timeLimitSeconds: v.timeLimitSeconds ?? challenge.time_limit_seconds,
       items,
     });
     return { attemptId };

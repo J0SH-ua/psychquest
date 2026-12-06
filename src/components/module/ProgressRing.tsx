@@ -5,11 +5,13 @@ export function ProgressRing({
   size = 44,
   strokeWidth = 4,
   tone = "light",
+  ariaLabel,
 }: {
   percent: number;
   size?: number;
   strokeWidth?: number;
   tone?: "light" | "dark";
+  ariaLabel?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
   const activeColor = tone === "dark" ? "#A9C78B" : "#3F7A2E";
@@ -21,7 +23,7 @@ export function ProgressRing({
     <div
       className="relative inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size }}
-      aria-label={`${clamped}% complete`}
+      aria-label={ariaLabel ?? `${clamped}% complete`}
     >
       <span
         aria-hidden="true"

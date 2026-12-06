@@ -241,9 +241,11 @@ export const startAttemptSchema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("challenge"),
     challengeId: uuid,
-    // Scope chosen by the student (one module or a custom mix). Omitted = all of
-    // the challenge's modules. Must be a subset of the challenge's modules.
+    // Scope may be one module or a custom mix; omitted means all challenge modules.
     moduleIds: z.array(uuid).min(1).max(50).optional(),
+    // Optional per-attempt override. The server validates and stores the snapshot.
+
+    timeLimitSeconds: z.number().int().min(60).max(3600).optional(),
   }),
 ]);
 

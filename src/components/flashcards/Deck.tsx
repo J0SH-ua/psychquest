@@ -14,6 +14,8 @@ import {
   Shuffle,
   Sparkles,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -176,6 +178,8 @@ export function Deck({
   const [knownCount, setKnownCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [flipAnimating, setFlipAnimating] = useState(false);
+  const [flipSoundEnabled, setFlipSoundEnabled] = useState(true);
+  const flipSoundRef = useRef<HTMLAudioElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
@@ -332,7 +336,24 @@ export function Deck({
 
   const flipTimerRef = useRef<number | null>(null);
   const flipRafRef = useRef<number | null>(null);
+  const playCardFlipSound = useCallback(() => {
+    if (!flipSoundEnabled || typeof window === "undefined") return;
+    const player =
+      flipSoundRef.current ?? new Audio("/sounds/challenge/question-turn.ogg");
+    flipSoundRef.current = player;
+    player.volume = 0.2;
+    try {
+      player.currentTime = 0;
+    } catch {
+      // Playback will begin once the browser has loaded the short clip.
+    }
+    void player.play().catch(() => {
+      // Sound is optional; never interrupt the flashcard action.
+    });
+  }, [flipSoundEnabled]);
+
   const triggerPhysicalFlip = useCallback(() => {
+    playCardFlipSound();
     // A new tap restarts the lift cleanly instead of letting the previous tap's
     // timer cut it off mid-flip (which made the card visibly snap).
     if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
@@ -343,12 +364,13 @@ export function Deck({
       setFlipAnimating(true);
       flipTimerRef.current = window.setTimeout(() => setFlipAnimating(false), 640);
     });
-  }, []);
+  }, [playCardFlipSound]);
 
   useEffect(
     () => () => {
       if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
       if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
+      flipSoundRef.current?.pause();
     },
     [],
   );
@@ -666,6 +688,21 @@ export function Deck({
                   ]}
                 />
               </div>
+              <button
+                type="button"
+                onClick={() => setFlipSoundEnabled((enabled) => !enabled)}
+                aria-label={`${flipSoundEnabled ? "Mute" : "Enable"} card flip sound`}
+                aria-pressed={flipSoundEnabled}
+                title={`${flipSoundEnabled ? "Mute" : "Enable"} card flip sound`}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#E6F0DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
+              >
+                {flipSoundEnabled ? (
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">Flip sound {flipSoundEnabled ? "on" : "off"}</span>
+              </button>
               <button
                 type="button"
                 disabled={queue.length < 2 || pending}
