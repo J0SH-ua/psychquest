@@ -53,6 +53,8 @@ Fill in the three Supabase values and keep `NEXT_PUBLIC_SITE_URL=http://localhos
 
 **After `fresh.sql`:** all accounts are gone. Sign up again and repeat step 5 (make yourself admin). Uploaded images stay in Storage; empty the `module-images` and `avatars` buckets in **Storage** if you want those gone too.
 
+**Seeded module images:** after applying `setup.sql` or `fresh.sql`, run `npm run db:images` from the repository root. It uploads the local images under `supabase/seed/images` to the public `module-images` bucket at the paths used by the seed content. The command reads `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `.env.local` / `.env` and is safe to rerun.
+
 **Schema changes later:** edit or add files in `supabase/migrations/`, keep them re-runnable (`create table if not exists`, `alter table … add column if not exists`, `create or replace function`, `drop policy if exists` + `create policy`), then run `npm run db:bundle` and run `setup.sql` again.
 
 **Site themes and bulk deletion (migration `0019_site_theme_workspace.sql`):** From the repository root, run `npm run db:bundle`. In the same Supabase project, open **SQL Editor → New query**, paste the complete contents of the newly generated `supabase/.bundle/setup.sql`, and click **Run**. This is the preserving setup script; **do not run `fresh.sql`** because it removes users and app data. The migration creates the admin-only `site_themes` table, paired-mode links, database-protected presets, and the activation function. Verify it with:
@@ -81,7 +83,7 @@ npx supabase db push --remote
 If you set up the database with 3A and later want to use the CLI, first tell it the migrations are already applied:
 
 ```bash
-npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 0018 0019 --remote
+npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 0018 0019 0020 0021 0022 0023 0024 0025 --remote
 ```
 
 ### 3C. Security check (dashboard)

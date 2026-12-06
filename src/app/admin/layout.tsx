@@ -6,6 +6,7 @@ import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
 import { AdminWorkspaceSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { TutorialOnboardingGate } from "@/components/tutorial/TutorialExperience";
 import { PsyE4LogoMark } from "@/components/ui/PsyE4Logo";
 import { requireAdminViewer } from "@/lib/data/dashboard";
 
@@ -18,6 +19,9 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}
         isPreviewMode={viewer.isPreviewMode}
+      />
+      <TutorialOnboardingGate
+        shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
       />
       <PageShell className="flex-1">
         {/* Mobile-first compact Dark Moss Admin Banner with Pattern 6 - Parallax */}

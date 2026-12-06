@@ -39,6 +39,22 @@ export async function updateProfile(input: unknown): Promise<ActionResult<null>>
   });
 }
 
+/** Mark the first-login tutorial invitation as handled for this account. */
+export async function completeTutorialOnboarding(): Promise<ActionResult<null>> {
+  return runAction("completeTutorialOnboarding", async () => {
+    const { supabase, user, profile } = await requireUser();
+    if (!profile.tutorial_prompt_completed) {
+      check(
+        await supabase
+          .from("profiles")
+          .update({ tutorial_prompt_completed: true })
+          .eq("id", user.id),
+      );
+    }
+    return null;
+  });
+}
+
 /** 30-day cooldown is enforced by a DB trigger (USERNAME_COOLDOWN). */
 export async function changeUsername(value: unknown): Promise<ActionResult<null>> {
   return runAction("changeUsername", async () => {

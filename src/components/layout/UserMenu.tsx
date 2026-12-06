@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  BookOpenCheck,
   ChevronDown,
   ChevronRight,
   CircleUser,
@@ -23,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
+import { TutorialAccessModal } from "@/components/tutorial/TutorialExperience";
 import { avatarUrl } from "@/lib/images/url";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
 import {
@@ -77,6 +79,7 @@ export function UserMenu({
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -132,7 +135,7 @@ export function UserMenu({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const glidePillRef = useRef<HTMLSpanElement | null>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openMenu = useCallback(() => {
@@ -163,6 +166,18 @@ export function UserMenu({
       openMenu();
     }
   }, [mounted, visible, closeMenu, openMenu]);
+
+  const openTutorial = useCallback(() => {
+    closeMenu();
+    setTutorialOpen(true);
+  }, [closeMenu]);
+
+  const closeTutorial = useCallback(() => {
+    setTutorialOpen(false);
+    window.requestAnimationFrame(() => {
+      triggerRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    });
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -216,6 +231,7 @@ export function UserMenu({
 
   const isAdmin = profile.role === "admin";
   const roleLabel = isAdmin ? "Admin" : "Student";
+  const tutorialItemIdx = STUDENT_ACCOUNT_LINKS.length + (isAdmin ? 1 : 0);
 
   const isActiveHighlight = isInsideAccountOrAdmin || visible;
 
@@ -360,6 +376,25 @@ export function UserMenu({
                     </span>
                   </Link>
                 )}
+
+                <button
+                  type="button"
+                  onClick={openTutorial}
+                  style={{
+                    transitionDelay: visible
+                      ? `${35 + tutorialItemIdx * 30}ms`
+                      : "0ms",
+                  }}
+                  className={`cursor-pointer pq-user-menu-option flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] transition-all duration-220 ease-[var(--pq-ease-out)] outline-none hover:bg-[#F4F7F1] active:bg-[#ddead1] ${
+                    visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <BookOpenCheck className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                    <span>Tutorial</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#728359]" strokeWidth={1.9} aria-hidden="true" />
+                </button>
               </div>
 
               <div className="mt-3 space-y-2 border-t border-[#EEF3E9] pt-3">
@@ -598,6 +633,27 @@ export function UserMenu({
                 </span>
               </Link>
             )}
+
+            <button
+              ref={(el) => {
+                itemRefs.current[tutorialItemIdx] = el;
+              }}
+              type="button"
+              onMouseEnter={() => setHoverIdx(tutorialItemIdx)}
+              onClick={openTutorial}
+              style={{
+                transitionDelay: visible ? `${20 + tutorialItemIdx * 24}ms` : "0ms",
+              }}
+              className={`cursor-pointer pq-user-menu-option relative z-10 flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-[#0F2E12] transition-all duration-200 outline-none ${
+                visible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <BookOpenCheck className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                <span>Tutorial</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#728359]" strokeWidth={1.9} aria-hidden="true" />
+            </button>
           </div>
 
           <div className="mt-1 space-y-1 border-t border-[#EEF3E9] pt-1.5">
@@ -638,6 +694,7 @@ export function UserMenu({
           </div>
         </div>
       )}
+      <TutorialAccessModal open={tutorialOpen} onClose={closeTutorial} />
     </div>
   );
 }

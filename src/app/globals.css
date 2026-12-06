@@ -2024,14 +2024,14 @@ html.dark .pq-flip-card-face span {
 
 /* Fullscreen reader and authoring workspaces. The class variant keeps a usable
    immersive viewport on mobile browsers that expose but reject the Fullscreen API. */
-.pq-reader-fullscreen-context {
-  display: none;
+.pq-reader-fullscreen-layout,
+.pq-reader-fullscreen-main {
+  display: contents;
 }
 
-:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-context {
-  display: block;
-  min-width: 0;
-  flex: 0 0 auto;
+.pq-reader-fullscreen-context,
+.pq-reader-fullscreen-toc {
+  display: none;
 }
 
 :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
@@ -2045,32 +2045,100 @@ html.dark .pq-flip-card-face span {
   max-height: 100dvh;
   min-height: 100dvh;
   flex-direction: column;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   margin: 0;
   border: 0;
   border-radius: 0;
-  padding:
-    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-top))
-    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-right))
-    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-bottom))
-    max(clamp(0.75rem, 2.5vw, 2.25rem), env(safe-area-inset-left));
+  padding: 0;
   background: #ffffff;
+  color: #0f2e12;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-layout {
+  display: grid;
+  flex: 1 1 0%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding:
+    max(0.5rem, env(safe-area-inset-top))
+    max(0.5rem, env(safe-area-inset-right))
+    max(0.5rem, env(safe-area-inset-bottom))
+    max(0.5rem, env(safe-area-inset-left));
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-layout[data-has-nav="true"] {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-context {
+  display: block;
+  min-width: 0;
+  flex: 0 0 auto;
+  margin-bottom: 1rem;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc {
+  display: flex;
+  width: clamp(220px, 24vw, 280px);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #ddead1;
+  border-radius: 1rem;
+  transition: width 180ms ease;
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc[data-open="false"] {
+  width: 64px;
+}
+
+@media (max-width: 639px) {
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-layout {
+    gap: 0.5rem;
+  }
+
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc {
+    width: min(220px, 55vw);
+  }
+
+  :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc[data-open="false"] {
+    width: 52px;
+  }
+}
+
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
   scrollbar-width: thin;
   scrollbar-color: #3f7a2e #e3eed8;
 }
 
-:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar {
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar-track {
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-track {
   border-radius: 9999px;
   background: #e3eed8;
 }
 
-:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback)::-webkit-scrollbar-thumb {
+:is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-thumb {
   border: 1px solid #e3eed8;
   border-radius: 9999px;
   background: #3f7a2e;
@@ -2094,6 +2162,13 @@ html.dark .pq-flip-card-face span {
 html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) {
   background: #142517;
   color: #e6f2dc;
+}
+
+html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-toc {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main {
   scrollbar-color: #4ca644 #102013;
 }
 
@@ -2781,6 +2856,7 @@ html.dark[data-pq-site-theme="active"] textarea::placeholder {
 
 /* Stronger, palette-aware hover surfaces for admin and account navigation. */
 .pq-admin-hover-pill,
+.pq-dashboard-hover-pill,
 .pq-user-menu-hover-pill {
   border: 1px solid #b3cf99;
   background-color: #dcebca;
@@ -2788,6 +2864,7 @@ html.dark[data-pq-site-theme="active"] textarea::placeholder {
 }
 
 html.dark .pq-admin-hover-pill,
+html.dark .pq-dashboard-hover-pill,
 html.dark .pq-user-menu-hover-pill {
   border-color: rgba(169, 199, 139, 0.42);
   background-color: #234129;
@@ -2795,12 +2872,14 @@ html.dark .pq-user-menu-hover-pill {
 }
 
 html[data-pq-site-theme="active"] .pq-admin-hover-pill,
+html[data-pq-site-theme="active"] .pq-dashboard-hover-pill,
 html[data-pq-site-theme="active"] .pq-user-menu-hover-pill {
   border-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 52%, var(--pq-site-border-light, #ddead1)) !important;
   background-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 22%, var(--pq-site-surface-light, #fff)) !important;
 }
 
 html.dark[data-pq-site-theme="active"] .pq-admin-hover-pill,
+html.dark[data-pq-site-theme="active"] .pq-dashboard-hover-pill,
 html.dark[data-pq-site-theme="active"] .pq-user-menu-hover-pill {
   border-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 60%, var(--pq-site-border-dark, #28462d)) !important;
   background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
@@ -2857,6 +2936,48 @@ html.dark[data-pq-site-theme="active"] {
   --pq-theme-border: var(--pq-site-border-dark);
   --pq-theme-header: var(--pq-site-header-dark);
   --pq-theme-header-text: var(--pq-site-header-text-dark);
+}
+
+/* The inline PSY E4 mark keeps its white tile, while its botanical vector layers
+   tint themselves from the active site palette. The favicon stays official/static. */
+html[data-pq-site-theme="active"] [data-pq-logo-fill="deep"] {
+  fill: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-header)) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-fill="accent"] {
+  fill: var(--pq-theme-accent) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-fill="light"] {
+  fill: color-mix(in srgb, var(--pq-theme-accent) 46%, #ffffff 54%) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-fill="sage"] {
+  fill: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-muted)) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-fill="ink"] {
+  fill: var(--pq-theme-text) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-stroke="deep"] {
+  stroke: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-header)) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-stroke="accent"] {
+  stroke: var(--pq-theme-accent) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-stroke="light"] {
+  stroke: color-mix(in srgb, var(--pq-theme-accent) 46%, #ffffff 54%) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-stroke="sage"] {
+  stroke: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-muted)) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-logo-stroke="ink"] {
+  stroke: var(--pq-theme-text) !important;
 }
 
 /* AnimatedSelect glides use a high-contrast tint from the active site palette. */

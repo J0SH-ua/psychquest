@@ -3,6 +3,7 @@ import { AppNav } from "@/components/layout/AppNav";
 import { Footer } from "@/components/layout/Footer";
 import { PageShell } from "@/components/layout/PageShell";
 import { CompactStatusSkeleton } from "@/components/ui/AnimatedSkeleton";
+import { TutorialOnboardingGate } from "@/components/tutorial/TutorialExperience";
 import { requireViewer } from "@/lib/data/dashboard";
 
 async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,9 @@ async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
         profile={viewer.profile}
         dueFlashcardsCount={viewer.dueFlashcardsCount}
         isPreviewMode={viewer.isPreviewMode}
+      />
+      <TutorialOnboardingGate
+        shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
       />
       <PageShell className="flex-1">{children}</PageShell>
       <Footer hasMobileBottomNav />
