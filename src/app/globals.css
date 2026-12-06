@@ -2079,11 +2079,6 @@ html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fa
   background: #3f7a2e;
 }
 
-:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) .pq-sticky-handoff {
-  top: 0;
-  z-index: 30;
-}
-
 :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) .pq-editor-zoom-status {
   bottom: 0;
 }

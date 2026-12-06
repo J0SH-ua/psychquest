@@ -1579,6 +1579,8 @@ export function ModuleEditor({
   }
 
   const coverUrl = moduleImageUrl(coverPath);
+  const sectionZoomScale = sectionEditorZoom / 100;
+  const sectionCardMinWidth = Math.round(920 * sectionZoomScale);
 
   return (
     <div
@@ -1586,7 +1588,7 @@ export function ModuleEditor({
       className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
     >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
-      <section data-pq-page-header className="pq-sticky-handoff rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+      <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {title.trim() || "Untitled module"}
         </h1>
@@ -2150,7 +2152,12 @@ export function ModuleEditor({
           </div>
         </div>
 
-        <div className="space-y-4" style={{ zoom: `${sectionEditorZoom}%` }}>
+        <div
+          className="grid min-w-0 items-start gap-4"
+          style={{
+            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${sectionCardMinWidth}px), 1fr))`,
+          }}
+        >
           {sectionDrafts.map((sec, idx) => (
             <div
               key={sec.id}
@@ -2169,78 +2176,94 @@ export function ModuleEditor({
                   event.dataTransfer.getData("text/plain") || draggedSectionId;
                 if (sourceId) {
                   const bounds = event.currentTarget.getBoundingClientRect();
-                  reorderSection(
-                    sourceId,
-                    sec.id,
-                    event.clientY >= bounds.top + bounds.height / 2,
+                  const siblings = Array.from(
+                    event.currentTarget.parentElement?.children ?? [],
                   );
+                  const sharesRow = siblings.some(
+                    (sibling) =>
+                      sibling !== event.currentTarget &&
+                      sibling instanceof HTMLElement &&
+                      Math.abs(sibling.getBoundingClientRect().top - bounds.top) < 2,
+                  );
+                  const insertAfter = sharesRow
+                    ? event.clientX >= bounds.left + bounds.width / 2
+                    : event.clientY >= bounds.top + bounds.height / 2;
+                  reorderSection(sourceId, sec.id, insertAfter);
                 }
                 setDraggedSectionId(null);
               }}
-              className="scroll-mt-24"
+              className="min-w-0 scroll-mt-24"
             >
-              <SectionBodyEditor
-                sectionIndex={idx}
-                section={sec}
-                moduleId={moduleId}
-                editable={lock.held}
-                savedTerms={terms.map((t) => ({
-                  ...t,
-                  normalized: t.normalized || normalizeTerm(t.term),
-                }))}
-                isPreviewMode={isPreviewMode}
-                isDragging={draggedSectionId === sec.id}
-                onDragHandleStart={(event) => {
-                  if (!lock.held) {
-                    event.preventDefault();
-                    return;
-                  }
-                  event.dataTransfer.effectAllowed = "move";
-                  event.dataTransfer.setData("text/plain", sec.id);
-                  setDraggedSectionId(sec.id);
+              <div
+                className="min-w-0"
+                style={{
+                  zoom: `${sectionEditorZoom}%`,
+                  width: `${100 / sectionZoomScale}%`,
                 }}
-                onDragHandleEnd={() => setDraggedSectionId(null)}
-                canMoveUp={idx > 0}
-                canMoveDown={idx < sectionDrafts.length - 1}
-                canDelete={sectionDrafts.length > 1}
-                onChange={(next) => {
-                  setDirty(true);
-                  setSectionDrafts((prev) =>
-                    prev.map((s) => (s.id === sec.id ? next : s)),
-                  );
-                }}
-                onMoveUp={() => {
-                  if (idx === 0) return;
-                  setDirty(true);
-                  setSectionDrafts((prev) => {
-                    const arr = [...prev];
-                    [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
-                    return arr;
-                  });
-                }}
-                onMoveDown={() => {
-                  if (idx >= sectionDrafts.length - 1) return;
-                  setDirty(true);
-                  setSectionDrafts((prev) => {
-                    const arr = [...prev];
-                    [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
-                    return arr;
-                  });
-                }}
-                onDelete={async () => {
-                  if (sectionDrafts.length <= 1) return;
-                  const ok = await dialog.confirm({
-                    title: "Delete Section?",
-                    message: `"${sec.heading.trim() || `Section ${idx + 1}`}" and everything in it will be removed from this module when you save. Its key terms, questions and flashcards stop being used.`,
-                    confirmLabel: "Delete Section",
-                    tone: "danger",
-                  });
-                  if (!ok) return;
-                  setDirty(true);
-                  setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
-                }}
-                onRefreshTerms={() => router.refresh()}
-              />
+              >
+                <SectionBodyEditor
+                  sectionIndex={idx}
+                  section={sec}
+                  moduleId={moduleId}
+                  editable={lock.held}
+                  savedTerms={terms.map((t) => ({
+                    ...t,
+                    normalized: t.normalized || normalizeTerm(t.term),
+                  }))}
+                  isPreviewMode={isPreviewMode}
+                  isDragging={draggedSectionId === sec.id}
+                  onDragHandleStart={(event) => {
+                    if (!lock.held) {
+                      event.preventDefault();
+                      return;
+                    }
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", sec.id);
+                    setDraggedSectionId(sec.id);
+                  }}
+                  onDragHandleEnd={() => setDraggedSectionId(null)}
+                  canMoveUp={idx > 0}
+                  canMoveDown={idx < sectionDrafts.length - 1}
+                  canDelete={sectionDrafts.length > 1}
+                  onChange={(next) => {
+                    setDirty(true);
+                    setSectionDrafts((prev) =>
+                      prev.map((s) => (s.id === sec.id ? next : s)),
+                    );
+                  }}
+                  onMoveUp={() => {
+                    if (idx === 0) return;
+                    setDirty(true);
+                    setSectionDrafts((prev) => {
+                      const arr = [...prev];
+                      [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+                      return arr;
+                    });
+                  }}
+                  onMoveDown={() => {
+                    if (idx >= sectionDrafts.length - 1) return;
+                    setDirty(true);
+                    setSectionDrafts((prev) => {
+                      const arr = [...prev];
+                      [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+                      return arr;
+                    });
+                  }}
+                  onDelete={async () => {
+                    if (sectionDrafts.length <= 1) return;
+                    const ok = await dialog.confirm({
+                      title: "Delete Section?",
+                      message: `"${sec.heading.trim() || `Section ${idx + 1}`}" and everything in it will be removed from this module when you save. Its key terms, questions and flashcards stop being used.`,
+                      confirmLabel: "Delete Section",
+                      tone: "danger",
+                    });
+                    if (!ok) return;
+                    setDirty(true);
+                    setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
+                  }}
+                  onRefreshTerms={() => router.refresh()}
+                />
+              </div>
             </div>
           ))}
         </div>
@@ -2248,62 +2271,49 @@ export function ModuleEditor({
         <div
           role="group"
           aria-label="Section editor zoom"
-          className="pq-editor-zoom-status sticky bottom-16 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-[#3F7A2E]/70 bg-[#0F2E12]/95 px-4 py-3 text-white shadow-card backdrop-blur-md md:bottom-0"
+          className="pq-editor-zoom-status sticky bottom-16 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#3F7A2E]/70 bg-[#0F2E12]/95 px-4 py-3 text-white shadow-card backdrop-blur-md md:bottom-0"
         >
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-[#CFE1B9]">Editor zoom</span>
-            <output
-              htmlFor="section-editor-zoom"
-              aria-live="polite"
-              className="min-w-11 text-center text-xs font-bold tabular-nums text-white"
-            >
-              {sectionEditorZoom}%
-            </output>
-          </div>
-
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs">
-            <button
-              type="button"
-              disabled={sectionEditorZoom <= 50}
-              onClick={() => setSectionEditorZoom((zoom) => Math.max(50, zoom - 5))}
-              aria-label="Zoom out section editor"
-              title="Zoom out"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-            >
-              <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </button>
-            <input
-              id="section-editor-zoom"
-              type="range"
-              min={50}
-              max={150}
-              step={5}
-              value={sectionEditorZoom}
-              onChange={(event) => setSectionEditorZoom(Number(event.currentTarget.value))}
-              aria-label="Section editor zoom"
-              aria-valuetext={`${sectionEditorZoom}%`}
-              className="min-w-0 flex-1 cursor-pointer accent-[#9BE086]"
-            />
-            <button
-              type="button"
-              disabled={sectionEditorZoom >= 150}
-              onClick={() => setSectionEditorZoom((zoom) => Math.min(150, zoom + 5))}
-              aria-label="Zoom in section editor"
-              title="Zoom in"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-            >
-              <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </button>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-medium text-[#CFE1B9]">Section zoom</span>
+            <div className="inline-flex items-center overflow-hidden rounded-xl border border-white/15 bg-[#163B19]">
+              <button
+                type="button"
+                disabled={sectionEditorZoom <= 50}
+                onClick={() => setSectionEditorZoom((zoom) => Math.max(50, zoom - 10))}
+                aria-label="Zoom out sections"
+                title="Zoom out"
+                className="flex h-10 w-10 shrink-0 items-center justify-center text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              >
+                <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+              <output
+                aria-live="polite"
+                aria-label="Current section zoom"
+                className="min-w-14 px-2 text-center text-xs font-bold tabular-nums text-white"
+              >
+                {sectionEditorZoom}%
+              </output>
+              <button
+                type="button"
+                disabled={sectionEditorZoom >= 150}
+                onClick={() => setSectionEditorZoom((zoom) => Math.min(150, zoom + 10))}
+                aria-label="Zoom in sections"
+                title="Zoom in"
+                className="flex h-10 w-10 shrink-0 items-center justify-center text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              >
+                <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <button
             type="button"
             disabled={sectionEditorZoom === 100}
             onClick={() => setSectionEditorZoom(100)}
-            aria-label="Reset section editor zoom"
-            className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            aria-label="Reset section zoom to 100 percent"
+            className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
           >
-            Reset
+            Reset to 100%
           </button>
         </div>
       </section>

@@ -430,7 +430,13 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
         0,
         1,
       );
-      const maxTranslate = Math.max(0, track.scrollWidth - pin.clientWidth + 32);
+      // Use the pin's real content width so responsive padding never clips the last card.
+      const pinStyle = getComputedStyle(pin);
+      const horizontalPadding =
+        (Number.parseFloat(pinStyle.paddingLeft) || 0) +
+        (Number.parseFloat(pinStyle.paddingRight) || 0);
+      const visibleTrackWidth = Math.max(0, pin.clientWidth - horizontalPadding);
+      const maxTranslate = Math.max(0, track.scrollWidth - visibleTrackWidth);
       const previousProgress = hscrollProgressByStage.get(stage) ?? progress;
       const easedProgress = previousProgress + (progress - previousProgress) * 0.28;
       const nextProgress = Math.abs(progress - easedProgress) < 0.001

@@ -167,6 +167,16 @@ export function Deck({
   const [flipAnimating, setFlipAnimating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
+  const isSwitchingModule =
+    pendingModuleSlug !== null && pendingModuleSlug !== selectedModuleSlugOrAll;
+  const pendingModuleTitle =
+    pendingModuleSlug === "mine"
+      ? "My Flashcards"
+      : pendingModuleSlug === "all"
+        ? "All Modules"
+        : effectiveModules.find((module) => module.slug === pendingModuleSlug)?.title ??
+          "selected module";
   const [makerOpen, setMakerOpen] = useState(false);
   const [makerType, setMakerType] = useState<UserFlashcardType>("basic");
   const [makerFront, setMakerFront] = useState("");
@@ -566,9 +576,16 @@ export function Deck({
               setMakerError(null);
               setMakerOpen((open) => !open);
             }}
+            aria-label={makerOpen ? "Close flashcard maker" : "Create flashcard"}
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/20 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-all active:scale-[0.98] hover:border-[#A9C78B]/60 hover:bg-[#245A1F] hover:text-white cursor-pointer"
           >
-            <Plus className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+            <Plus
+              className={`h-4 w-4 transition-transform duration-300 ease-out ${
+                makerOpen ? "rotate-45" : "rotate-0"
+              }`}
+              strokeWidth={2.1}
+              aria-hidden="true"
+            />
             <span>{makerOpen ? "Close maker" : "Create flashcard"}</span>
           </button>
         </div>
@@ -592,13 +609,18 @@ export function Deck({
             </p>
           </div>
 
-          <div className="mt-3.5 border-t border-[#EEF3E9] pt-3.5">
+          <div
+            className="mt-3.5 border-t border-[#EEF3E9] pt-3.5"
+            aria-busy={isSwitchingModule}
+          >
             <AnimatedSelect
               size="sm"
               variant="subtle"
               ariaLabel="Switch flashcard deck"
               value={selectedModuleSlugOrAll}
               onChange={(val) => {
+                if (val === selectedModuleSlugOrAll) return;
+                setPendingModuleSlug(val);
                 const sp = new URLSearchParams();
                 sp.set("module", val);
                 if (stillLearningOnly) sp.set("learning", "1");
@@ -613,14 +635,32 @@ export function Deck({
                 })),
               ]}
             />
+            {isSwitchingModule && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-[#EEF3E9] px-3 py-2 text-xs font-semibold text-[#245A1F]"
+              >
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <span>Loading {pendingModuleTitle} flashcards…</span>
+              </p>
+            )}
           </div>
         </div>
 
-        {makerOpen && (
+        <div
+          id="custom-flashcard-maker"
+          aria-hidden={!makerOpen}
+          inert={!makerOpen}
+          className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out ${
+            makerOpen ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"
+          }`}
+        >
           <form
-            id="custom-flashcard-maker"
             onSubmit={handleCreateCustomCard}
-            className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6"
+            className={`min-h-0 overflow-hidden rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-transform duration-300 ease-out sm:p-6 ${
+              makerOpen ? "translate-y-0 scale-100" : "-translate-y-2 scale-[0.985]"
+            }`}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -633,7 +673,7 @@ export function Deck({
                 type="button"
                 onClick={() => setMakerOpen(false)}
                 aria-label="Close flashcard maker"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#606F49] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] cursor-pointer"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#606F49] transition-[transform,color,background-color] duration-200 hover:rotate-90 hover:bg-[#EEF3E9] hover:text-[#0F2E12] active:scale-90 cursor-pointer"
               >
                 <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </button>
@@ -769,7 +809,7 @@ export function Deck({
               <button
                 type="button"
                 onClick={() => setMakerOpen(false)}
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#c7ddb5] px-4 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#F8FAF6] cursor-pointer"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#c7ddb5] px-4 py-2 text-xs font-semibold text-[#245A1F] transition-all duration-200 hover:-translate-y-px hover:bg-[#F8FAF6] active:scale-[0.98] cursor-pointer"
               >
                 Cancel
               </button>
@@ -783,7 +823,7 @@ export function Deck({
               </button>
             </div>
           </form>
-        )}
+        </div>
 
         {message && (
           <div
