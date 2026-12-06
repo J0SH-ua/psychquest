@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -23,12 +24,96 @@ import {
 } from "lucide-react";
 import { completeTutorialOnboarding } from "@/actions/account";
 import { POST_LOGIN_LOGO_GATE_FINISHED_EVENT } from "@/components/ui/PsyE4Logo";
+import {
+  DEFAULT_DARK_PALETTE,
+  DEFAULT_LIGHT_PALETTE,
+  isThemeHexColor,
+  siteThemeAccentForeground,
+  siteThemeAccentText,
+  type SiteThemePalette,
+  type ThemeModeKey,
+} from "@/lib/site-theme";
 
 type TutorialDevice = "mobile" | "desktop";
 type TutorialStep = "invite" | "choose" | "video" | "thanks";
 type TutorialMode = "first-login" | "profile";
 
 const noopSubscribe = () => () => {};
+
+type TutorialTheme = Pick<
+  SiteThemePalette,
+  "page" | "surface" | "softSurface" | "text" | "muted" | "accent" | "accentText" | "border"
+> & {
+  mode: ThemeModeKey;
+  accentForeground: string;
+};
+
+type TutorialThemeColor = Exclude<keyof TutorialTheme, "mode">;
+
+const TUTORIAL_THEME_VARIABLES: Record<TutorialThemeColor, string> = {
+  page: "page",
+  surface: "surface",
+  softSurface: "soft-surface",
+  text: "text",
+  muted: "muted",
+  accent: "accent",
+  accentText: "accent-text",
+  accentForeground: "accent-foreground",
+  border: "border",
+};
+
+function defaultTutorialTheme(mode: ThemeModeKey): TutorialTheme {
+  const palette = mode === "dark" ? DEFAULT_DARK_PALETTE : DEFAULT_LIGHT_PALETTE;
+  return {
+    mode,
+    page: palette.page,
+    surface: palette.surface,
+    softSurface: palette.softSurface,
+    text: palette.text,
+    muted: palette.muted,
+    accent: palette.accent,
+    accentText: siteThemeAccentText(palette),
+    accentForeground: siteThemeAccentForeground(palette),
+    border: palette.border,
+  };
+}
+
+const SERVER_TUTORIAL_THEME_SNAPSHOT = JSON.stringify(defaultTutorialTheme("light"));
+
+function subscribeTutorialTheme(callback: () => void) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "style", "data-pq-site-theme"],
+  });
+  return () => observer.disconnect();
+}
+
+function getTutorialThemeSnapshot(): string {
+  if (typeof document === "undefined") return SERVER_TUTORIAL_THEME_SNAPSHOT;
+
+  const root = document.documentElement;
+  const mode: ThemeModeKey = root.classList.contains("dark") ? "dark" : "light";
+  const theme = defaultTutorialTheme(mode);
+  const rootStyles = window.getComputedStyle(root);
+
+  for (const key of Object.keys(TUTORIAL_THEME_VARIABLES) as TutorialThemeColor[]) {
+    const variable = TUTORIAL_THEME_VARIABLES[key];
+    const value = rootStyles.getPropertyValue(`--pq-site-${variable}-${mode}`).trim();
+    if (isThemeHexColor(value)) theme[key] = value;
+  }
+
+  return JSON.stringify(theme);
+}
+
+function useTutorialTheme(): TutorialTheme {
+  const serializedTheme = useSyncExternalStore(
+    subscribeTutorialTheme,
+    getTutorialThemeSnapshot,
+    () => SERVER_TUTORIAL_THEME_SNAPSHOT,
+  );
+  return useMemo(() => JSON.parse(serializedTheme) as TutorialTheme, [serializedTheme]);
+}
 
 /**
  * Paste the mobile and desktop tutorial links here when the videos are ready.
@@ -78,28 +163,71 @@ function tutorialEmbedUrl(device: TutorialDevice): string | null {
   return null;
 }
 
-function VideoPlaceholderDocument({ device }: { device: TutorialDevice }) {
+function escapeTutorialText(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function VideoPlaceholderDocument({
+  device,
+  theme,
+}: {
+  device: TutorialDevice;
+  theme: TutorialTheme;
+}) {
   const title = device === "mobile" ? "Mobile tutorial" : "Desktop tutorial";
   const description = device === "mobile"
     ? "A quick guide to using PSY E4 on your phone or tablet."
     : "A quick guide to using PSY E4 on a laptop or desktop computer.";
+  const cssVariables = [
+    `--pq-page:${theme.page}`,
+    `--pq-surface:${theme.surface}`,
+    `--pq-soft-surface:${theme.softSurface}`,
+    `--pq-text:${theme.text}`,
+    `--pq-muted:${theme.muted}`,
+    `--pq-accent:${theme.accent}`,
+    `--pq-accent-text:${theme.accentText}`,
+    `--pq-accent-foreground:${theme.accentForeground}`,
+    `--pq-border:${theme.border}`,
+  ].join(";");
 
-  const srcDoc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-    *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17391b}
-    body{display:grid;min-height:100vh;place-items:center;padding:24px;background:radial-gradient(circle at 10% 0%,#e4f0d9,transparent 48%),linear-gradient(145deg,#f8fbf5,#edf4e7)}
-    main{width:min(100%,560px);text-align:center}.mark{display:grid;width:58px;height:58px;margin:0 auto 16px;place-items:center;border:1px solid #c9dfb8;border-radius:20px;background:#fff;color:#245a1f;box-shadow:0 8px 24px #163f1818}
-    .mark svg{width:28px;height:28px}.eyebrow{margin:0;color:#507349;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}h1{margin:8px 0 7px;font-size:clamp(20px,4vw,28px);line-height:1.2}p{margin:0 auto;color:#5b6e50;font-size:14px;line-height:1.6;max-width:420px}.badge{display:inline-flex;margin-top:20px;align-items:center;gap:7px;border:1px solid #d3e4c6;border-radius:999px;background:#fff;padding:7px 12px;color:#365d2d;font-size:11px;font-weight:700}
-  </style></head><body><main><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v15.5M8 7h8M8 11h7"/></svg></span><p class="eyebrow">Video link coming soon</p><h1>${title}</h1><p>${description}</p><span class="badge">PSY E4 · Tutorial placeholder</span></main></body></html>`;
+  const srcDoc = `<!doctype html>
+    <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>
+      :root{color-scheme:${theme.mode};${cssVariables}}
+      *{box-sizing:border-box}
+      html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--pq-text)}
+      body{display:grid;min-height:100vh;place-items:center;padding:24px;background:radial-gradient(circle at 10% 0%,color-mix(in srgb,var(--pq-accent) 15%,transparent),transparent 48%),linear-gradient(145deg,var(--pq-soft-surface),var(--pq-page))}
+      main{width:min(100%,560px);text-align:center}
+      .mark{display:grid;width:58px;height:58px;margin:0 auto 16px;place-items:center;border:1px solid var(--pq-border);border-radius:20px;background:var(--pq-surface);color:var(--pq-accent-foreground);box-shadow:0 8px 24px color-mix(in srgb,var(--pq-accent) 12%,transparent)}
+      .mark svg{width:28px;height:28px}
+      .eyebrow{margin:0;color:var(--pq-accent-foreground);font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+      h1{margin:8px 0 7px;font-size:clamp(20px,4vw,28px);line-height:1.2}
+      p{max-width:420px;margin:0 auto;color:var(--pq-muted);font-size:14px;line-height:1.6}
+      .badge{display:inline-flex;margin-top:20px;align-items:center;gap:7px;border:1px solid var(--pq-accent);border-radius:999px;background:var(--pq-accent);padding:7px 12px;color:var(--pq-accent-text);font-size:11px;font-weight:700}
+    </style></head><body><main>
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v15.5M8 7h8M8 11h7"/></svg></span>
+      <p class="eyebrow">Video link coming soon</p><h1>${escapeTutorialText(title)}</h1>
+      <p>${escapeTutorialText(description)}</p><span class="badge">PSY E4 · Tutorial placeholder</span>
+    </main></body></html>`;
 
   return <iframe title={`${title} video placeholder`} srcDoc={srcDoc} sandbox="" className="h-full w-full border-0" />;
 }
 
 function TutorialVideoFrame({ device }: { device: TutorialDevice }) {
+  const theme = useTutorialTheme();
   const src = tutorialEmbedUrl(device);
   const title = device === "mobile" ? "Mobile tutorial video" : "Desktop tutorial video";
 
   return (
-    <div className="pq-tutorial-video-frame mt-4 aspect-video w-full overflow-hidden rounded-2xl border border-[#d5e4ca] bg-[#eef4e9] shadow-inner dark:border-white/12 dark:bg-[#0d1a0f]">
+    <div
+      className="pq-tutorial-video-frame mt-4 aspect-video w-full overflow-hidden rounded-2xl border shadow-inner"
+      style={{ borderColor: theme.border, backgroundColor: theme.softSurface }}
+    >
       {src ? (
         <iframe
           title={title}
@@ -110,7 +238,7 @@ function TutorialVideoFrame({ device }: { device: TutorialDevice }) {
           className="h-full w-full border-0"
         />
       ) : (
-        <VideoPlaceholderDocument device={device} />
+        <VideoPlaceholderDocument device={device} theme={theme} />
       )}
     </div>
   );

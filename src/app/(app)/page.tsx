@@ -472,7 +472,7 @@ async function DashboardContent() {
                             </div>
                           </div>
 
-                          <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors group-hover:border-[#245A1F] group-hover:bg-[#245A1F] group-hover:text-white">
+                          <span className="pq-group-hover-accent-foreground inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors group-hover:border-[#245A1F] group-hover:bg-[#245A1F] group-hover:text-white">
                             <span className="hidden sm:inline">Continue</span>
                             <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                           </span>
