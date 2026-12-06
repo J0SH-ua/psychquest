@@ -29,6 +29,7 @@ import {
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
 import { AnimatedContentSwap, BlurText } from "@/components/ui/MotionPrimitives";
 import type { PreviewTermWithModule } from "@/lib/data/practice";
+import { hasPassedAssessment } from "@/lib/quiz/score";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
   createPreviewAttempt,
@@ -38,7 +39,13 @@ import {
 } from "@/lib/preview-store";
 import type { PublicAttemptItem, QuestionType } from "@/types/db";
 
-type QuizSound = "quiz-start" | "question-turn" | "challenge-complete";
+type QuizSound =
+  | "quiz-start"
+  | "question-turn"
+  | "challenge-complete"
+  | "assessment-not-passed"
+  | "answer-correct"
+  | "answer-incorrect";
 
 type Feedback = {
   isCorrect: boolean;
@@ -70,7 +77,7 @@ function formatClock(seconds: number | null) {
 }
 
 const quizAudioPlayers = new Map<QuizSound, HTMLAudioElement>();
-const completedQuizSoundAttempts = new Set<string>();
+const finalizingQuizAttempts = new Set<string>();
 
 function playQuizAudio(sound: QuizSound, enabled: boolean) {
   if (!enabled || typeof window === "undefined") return;
@@ -78,7 +85,15 @@ function playQuizAudio(sound: QuizSound, enabled: boolean) {
   if (!player) {
     player = new Audio(`/sounds/challenge/${sound}.ogg`);
     player.preload = "auto";
-    player.volume = sound === "question-turn" ? 0.22 : sound === "challenge-complete" ? 0.38 : 0.28;
+    player.volume = sound === "question-turn"
+      ? 0.22
+      : sound === "challenge-complete"
+        ? 0.38
+        : sound === "assessment-not-passed"
+          ? 0.32
+          : sound === "quiz-start"
+            ? 0.28
+            : 0.22;
     quizAudioPlayers.set(sound, player);
   }
   try {
@@ -103,36 +118,12 @@ function stopQuizAudio() {
   });
 }
 
-function playQuizCompletion(attemptId: string, enabled: boolean) {
-  if (!enabled || completedQuizSoundAttempts.has(attemptId)) return;
-  completedQuizSoundAttempts.add(attemptId);
-  playQuizAudio("challenge-complete", enabled);
+function playAssessmentResultCue(passed: boolean, enabled: boolean) {
+  playQuizAudio(passed ? "challenge-complete" : "assessment-not-passed", enabled);
 }
 
 function playPracticeAnswerCue(isCorrect: boolean, enabled: boolean) {
-  if (!enabled || typeof window === "undefined") return;
-  const AudioContextConstructor = window.AudioContext;
-  if (!AudioContextConstructor) return;
-
-  try {
-    const context = new AudioContextConstructor();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    const now = context.currentTime;
-    oscillator.type = isCorrect ? "sine" : "triangle";
-    oscillator.frequency.setValueAtTime(isCorrect ? 620 : 260, now);
-    oscillator.frequency.exponentialRampToValueAtTime(isCorrect ? 880 : 190, now + 0.12);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.11, now + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + (isCorrect ? 0.18 : 0.14));
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.2);
-    window.setTimeout(() => void context.close(), 260);
-  } catch {
-    // Optional feedback audio must never interrupt answering.
-  }
+  playQuizAudio(isCorrect ? "answer-correct" : "answer-incorrect", enabled);
 }
 
 function useCountdown(deadline: string | null): number | null {
@@ -200,9 +191,9 @@ export function QuizPlayer({
   const item = items[index];
   const remaining = useCountdown(deadline);
 
-  const playQuizComplete = useCallback(() => {
-    playQuizCompletion(attemptId, soundsEnabled);
-  }, [attemptId, soundsEnabled]);
+  useEffect(() => () => {
+    finalizingQuizAttempts.delete(attemptId);
+  }, [attemptId]);
 
   const toggleSounds = () => {
     const enabled = !soundsEnabled;
@@ -227,21 +218,49 @@ export function QuizPlayer({
     playQuizAudio("question-turn", soundsEnabled);
   }, [index, soundsEnabled]);
 
-  const finalizeAndRedirect = useCallback(() => {
-    playQuizComplete();
-    startTransition(async () => {
+  const finishAttemptAndNavigate = useCallback(async () => {
+    if (finalizingQuizAttempts.has(attemptId)) return;
+    finalizingQuizAttempts.add(attemptId);
+    setError(null);
+
+    try {
       if (isPreviewMode) {
-        finishPreviewAttempt(attemptId);
-        router.push(
-          isChallenge
-            ? `/challenge/${attemptId}/results`
-            : `/practice/${attemptId}/results`,
+        const finished = finishPreviewAttempt(attemptId);
+        if (!finished) {
+          finalizingQuizAttempts.delete(attemptId);
+          setError("Quiz results could not be saved. Please try again.");
+          return;
+        }
+        playAssessmentResultCue(
+          hasPassedAssessment(finished.correct_count, finished.question_count),
+          soundsEnabled,
         );
-        return;
+      } else {
+        const result = await finishAttempt(attemptId);
+        if (!result.ok) {
+          finalizingQuizAttempts.delete(attemptId);
+          setError(result.message);
+          return;
+        }
+        playAssessmentResultCue(result.data.passed, soundsEnabled);
       }
-      await finishAttempt(attemptId);
+
+      router.push(
+        isChallenge
+          ? `/challenge/${attemptId}/results`
+          : `/practice/${attemptId}/results`,
+      );
+    } catch {
+      finalizingQuizAttempts.delete(attemptId);
+      setError("Quiz could not be finished just now. Please try again.");
+    }
+  }, [attemptId, isChallenge, isPreviewMode, router, soundsEnabled]);
+
+  const finalizeAndRedirect = useCallback(() => {
+    startTransition(async () => {
+      await finishAttemptAndNavigate();
     });
-  }, [attemptId, isChallenge, isPreviewMode, playQuizComplete, router]);
+  }, [finishAttemptAndNavigate]);
 
   // Auto-finalize timed challenge when countdown hits 0
   useEffect(() => {
@@ -286,9 +305,7 @@ export function QuizPlayer({
             }));
           } else if (isChallenge) {
             if (index >= items.length - 1) {
-              playQuizComplete();
-              finishPreviewAttempt(attemptId);
-              router.push(`/challenge/${attemptId}/results`);
+              await finishAttemptAndNavigate();
             } else {
               setTypedAnswer("");
               setIndex((prev) => Math.min(prev + 1, items.length - 1));
@@ -305,8 +322,7 @@ export function QuizPlayer({
         if (!res.ok) {
           setError(res.message);
           if (res.code === "TIME_UP" || res.code === "NOT_IN_PROGRESS") {
-            playQuizComplete();
-            await finishAttempt(attemptId);
+            await finishAttemptAndNavigate();
           }
           return;
         }
@@ -320,8 +336,7 @@ export function QuizPlayer({
           }));
         } else {
           if (index >= items.length - 1) {
-            playQuizComplete();
-            await finishAttempt(attemptId);
+            await finishAttemptAndNavigate();
           } else {
             setTypedAnswer("");
             setIndex((prev) => Math.min(prev + 1, items.length - 1));
@@ -337,8 +352,7 @@ export function QuizPlayer({
       isPreviewMode,
       item,
       items.length,
-      playQuizComplete,
-      router,
+      finishAttemptAndNavigate,
       soundsEnabled,
     ],
   );

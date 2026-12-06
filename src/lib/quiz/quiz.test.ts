@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gradeAnswer, typoTolerance } from "./grade";
-import { challengeScore } from "./score";
+import { challengeScore, hasPassedAssessment } from "./score";
 import { buildPool } from "./pool";
 import { computeQuotas, NotEnoughQuestionsError, selectAndGenerate } from "./select";
 import { shuffle } from "./shuffle";
@@ -46,6 +46,12 @@ describe("scoring", () => {
     expect(challengeScore(10, 30_000, 60, 10)).toEqual({ base: 1000, speedBonus: 250, score: 1250, max: 1500 });
     expect(challengeScore(0, 1_000, 60, 10).score).toBe(0);
     expect(challengeScore(5, 999_999, 60, 10).speedBonus).toBe(0);
+  });
+
+  it("uses the shared 60% pass mark for quiz and challenge result cues", () => {
+    expect(hasPassedAssessment(3, 5)).toBe(true);
+    expect(hasPassedAssessment(2, 5)).toBe(false);
+    expect(hasPassedAssessment(0, 0)).toBe(false);
   });
 });
 
