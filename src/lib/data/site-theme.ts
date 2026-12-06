@@ -11,7 +11,7 @@ import {
 import { IS_SUPABASE_CONFIGURED } from "@/lib/env";
 
 const SITE_THEME_COLUMNS =
-  "id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at";
+  "id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at";
 
 export async function getActiveSiteTheme(): Promise<SiteThemeRecord> {
   "use cache";

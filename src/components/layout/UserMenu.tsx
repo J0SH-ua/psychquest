@@ -272,6 +272,7 @@ export function UserMenu({
           role="menuitem"
           aria-expanded={themeMenuOpen}
           aria-controls={optionsId}
+          aria-busy={isSavingTheme}
           onClick={() => {
             setThemeMenuOpen((open) => !open);
             setThemeBrowserOpen(false);
@@ -290,6 +291,11 @@ export function UserMenu({
               </span>
             </span>
           </span>
+          {isSavingTheme && (
+            <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E6F0DF] text-[#245A1F]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            </span>
+          )}
           <ChevronDown
             className={`h-4 w-4 shrink-0 text-[#728359] transition-transform duration-200 ${
               themeMenuOpen ? "rotate-180" : ""
@@ -300,7 +306,7 @@ export function UserMenu({
         </button>
 
         {themeMenuOpen && (
-          <div id={optionsId} className="space-y-1.5">
+          <div id={optionsId} aria-busy={isSavingTheme} className="space-y-1.5">
             <div className="flex items-center gap-2.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-2">
               <span
                 aria-hidden="true"
@@ -444,7 +450,7 @@ export function UserMenu({
             {isSavingTheme && (
               <p className="flex items-center gap-2 px-2.5 py-1.5 text-[10px] font-medium text-[#606F49]" role="status">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                Saving your preference…
+                Applying and saving your theme…
               </p>
             )}
             {themeNotice && (

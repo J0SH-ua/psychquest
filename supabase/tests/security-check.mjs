@@ -299,12 +299,49 @@ ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
 // ---- admin: save_module_content, locks, last admin
 await as("authenticated", admin);
 ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 1, "admin RLS can inspect draft modules");
-ok((await db.query(`select id from public.site_themes where is_preset`)).rows.length === 3, "admin can read the three immutable site theme presets");
+ok((await db.query(`select id from public.site_themes where is_preset`)).rows.length === 3, "admin can read the three protected site theme presets");
 await expectError(
   `update public.site_themes set name='Changed preset' where preset_key='default'`,
   [],
   /SITE_THEME_PRESET_IMMUTABLE/,
-  "preset colors and labels cannot be edited directly",
+  "preset identity and labels cannot be edited directly",
+);
+const botanicalPresetId = "00000000-0000-4000-8000-000000000001";
+const bluePresetId = "00000000-0000-4000-8000-000000000003";
+await db.query(
+  `update public.site_themes
+   set dark_source_theme_id=$1,
+       dark_source_mode='light',
+       dark_palette=(select light_palette from public.site_themes where id=$1)
+   where id=$2`,
+  [botanicalPresetId, bluePresetId],
+);
+const crossModePreset = await one(
+  `select dark_source_theme_id, dark_source_mode, dark_palette->>'accent' as accent
+   from public.site_themes where id=$1`,
+  [bluePresetId],
+);
+ok(
+  crossModePreset.dark_source_theme_id === botanicalPresetId &&
+    crossModePreset.dark_source_mode === "light" &&
+    crossModePreset.accent === "#245A1F",
+  "admin can connect a preset dark mode to another preset's light palette",
+);
+await expectError(
+  `update public.site_themes
+   set dark_palette=jsonb_set(dark_palette, '{accent}', '"#000000"'::jsonb)
+   where id=$1`,
+  [bluePresetId],
+  /SITE_THEME_PRESET_IMMUTABLE/,
+  "preset palettes cannot be changed without a matching source connection",
+);
+await db.query(
+  `update public.site_themes
+   set dark_source_theme_id=$1,
+       dark_source_mode='dark',
+       dark_palette=(select dark_palette from public.site_themes where id=$1)
+   where id=$1`,
+  [bluePresetId],
 );
 await expectError(
   `delete from public.site_themes where preset_key='default'`,
