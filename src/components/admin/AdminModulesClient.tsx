@@ -22,7 +22,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { duplicateModule, setStatus, trashModule } from "@/actions/modules";
+import { duplicateModule, setStatus, trashModule, trashModules } from "@/actions/modules";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
 import {
   ModuleDeleteProgress,
@@ -74,6 +74,9 @@ export function AdminModulesClient({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [completedDeleteId, setCompletedDeleteId] = useState<string | null>(null);
+  const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>([]);
+  const [bulkDeletingIds, setBulkDeletingIds] = useState<string[]>([]);
+  const [bulkCompletedIds, setBulkCompletedIds] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -204,6 +207,7 @@ export function AdminModulesClient({
           invalidateRenderedRoutes();
           setMutationTick((t) => t + 1);
           setModules((prev) => prev.filter((m) => m.id !== mod.id));
+          setSelectedModuleIds((prev) => prev.filter((id) => id !== mod.id));
           return;
         }
 
@@ -216,6 +220,7 @@ export function AdminModulesClient({
         setCompletedDeleteId(mod.id);
         await waitForModuleDeleteCompletion();
         setModules((prev) => prev.filter((m) => m.id !== mod.id));
+        setSelectedModuleIds((prev) => prev.filter((id) => id !== mod.id));
         invalidateRenderedRoutes();
         router.refresh();
       } catch {
@@ -224,6 +229,57 @@ export function AdminModulesClient({
         setBusyId(null);
         setDeletingId(null);
         setCompletedDeleteId(null);
+      }
+    });
+  }
+
+  async function handleBulkTrash() {
+    const targets = allModules.filter((module) => selectedModuleIds.includes(module.id));
+    if (targets.length === 0) return;
+    const names = targets.slice(0, 3).map((module) => `“${module.title}”`).join(", ");
+    const more = targets.length > 3 ? ` and ${targets.length - 3} more` : "";
+    const ok = await dialog.confirm({
+      title: `Move ${targets.length} Module${targets.length === 1 ? "" : "s"} to Trash?`,
+      message: `${names}${more} will be hidden from students. You can restore them from Trash until the retention window ends.`,
+      confirmLabel: `Move ${targets.length} to Trash`,
+      tone: "warning",
+    });
+    if (!ok) return;
+
+    setErrorMsg(null);
+    const ids = targets.map((module) => module.id);
+    setBulkDeletingIds(ids);
+    setBulkCompletedIds([]);
+
+    startTransition(async () => {
+      try {
+        if (data.isPreviewMode) {
+          setBulkCompletedIds(ids);
+          await waitForModuleDeleteCompletion();
+          for (const id of ids) trashPreviewCatalogModule(id);
+          setModules((current) => current.filter((module) => !ids.includes(module.id)));
+          setSelectedModuleIds((current) => current.filter((id) => !ids.includes(id)));
+          invalidateRenderedRoutes();
+          setMutationTick((tick) => tick + 1);
+          return;
+        }
+
+        const result = await trashModules(ids);
+        if (!result.ok) {
+          setErrorMsg(result.message);
+          return;
+        }
+        setBulkCompletedIds(ids);
+        await waitForModuleDeleteCompletion();
+        setModules((current) => current.filter((module) => !ids.includes(module.id)));
+        setSelectedModuleIds((current) => current.filter((id) => !ids.includes(id)));
+        invalidateRenderedRoutes();
+        router.refresh();
+      } catch {
+        setErrorMsg("Could not move the selected modules to Trash. Please try again.");
+      } finally {
+        setBulkDeletingIds([]);
+        setBulkCompletedIds([]);
       }
     });
   }
@@ -258,6 +314,10 @@ export function AdminModulesClient({
       router.push(`/admin/modules/${res.data.id}/edit`);
     });
   }
+
+  const selectedCount = allModules.filter((module) => selectedModuleIds.includes(module.id)).length;
+  const allVisibleSelected =
+    filteredModules.length > 0 && filteredModules.every((module) => selectedModuleIds.includes(module.id));
 
   const publishedCount = allModules.filter(
     (m) => m.status === "published",
@@ -351,6 +411,39 @@ export function AdminModulesClient({
         />
       </div>
 
+      <div data-sr="up" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white px-4 py-3 shadow-news">
+        <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#0F2E12]">
+          <input
+            type="checkbox"
+            checked={allVisibleSelected}
+            disabled={pending || filteredModules.length === 0}
+            onChange={(event) => {
+              const visibleIds = filteredModules.map((module) => module.id);
+              setSelectedModuleIds((current) => event.target.checked
+                ? Array.from(new Set([...current, ...visibleIds]))
+                : current.filter((id) => !visibleIds.includes(id)));
+            }}
+            aria-label="Select all visible modules"
+            className="h-4 w-4 rounded accent-[#245A1F]"
+          />
+          Select visible modules <span className="font-normal text-[#606F49]">({filteredModules.length})</span>
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedCount > 0 && <span className="text-xs font-semibold text-[#606F49]">{selectedCount} selected</span>}
+          {selectedCount > 0 && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void handleBulkTrash()}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-red-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-wait disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Move selected to Trash
+            </button>
+          )}
+        </div>
+      </div>
+
       {errorMsg && (
         <div
           role="alert"
@@ -390,8 +483,9 @@ export function AdminModulesClient({
           <div data-sr-group data-sr-stagger="60" className="space-y-3.5 pt-2">
             {filteredModules.map((mod, idx) => {
               const isBusy = pending && busyId === mod.id;
-              const isDeleting = deletingId === mod.id;
-              const isDeleteComplete = completedDeleteId === mod.id;
+              const isBulkDeleting = bulkDeletingIds.includes(mod.id);
+              const isDeleting = deletingId === mod.id || isBulkDeleting;
+              const isDeleteComplete = completedDeleteId === mod.id || bulkCompletedIds.includes(mod.id);
               const isPublished = mod.status === "published";
               return (
                 <article
@@ -402,6 +496,16 @@ export function AdminModulesClient({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                      <input
+                        type="checkbox"
+                        checked={selectedModuleIds.includes(mod.id)}
+                        disabled={pending || isDeleting}
+                        onChange={() => setSelectedModuleIds((current) => current.includes(mod.id)
+                          ? current.filter((id) => id !== mod.id)
+                          : [...current, mod.id])}
+                        aria-label={`Select ${mod.title}`}
+                        className="mt-3 h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                      />
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F]">
                         <BookOpen
                           className="h-5 w-5"
@@ -463,7 +567,7 @@ export function AdminModulesClient({
 
                     <button
                       type="button"
-                      disabled={isBusy || isDeleting}
+                      disabled={pending || isBusy || isDeleting}
                       onClick={() => handleToggleStatus(mod)}
                       className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         isPublished
@@ -496,7 +600,7 @@ export function AdminModulesClient({
 
                     <button
                       type="button"
-                      disabled={isBusy || isDeleting}
+                      disabled={pending || isBusy || isDeleting}
                       aria-label={`Duplicate ${mod.title}`}
                       onClick={() => handleDuplicate(mod)}
                       className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
@@ -511,7 +615,7 @@ export function AdminModulesClient({
 
                     <button
                       type="button"
-                      disabled={isBusy || isDeleting}
+                      disabled={pending || isBusy || isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
                       onClick={() => void handleTrash(mod)}
                       className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"

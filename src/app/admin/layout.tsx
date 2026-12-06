@@ -22,7 +22,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
       />
       <PageShell className="flex-1">
         {/* Mobile-first compact Dark Moss Admin Banner with Pattern 6 - Parallax */}
-        <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-8 lg:px-8">
+        <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-8 lg:px-8">
           <div
             aria-hidden="true"
             data-sr-parallax="0.26"

@@ -55,6 +55,17 @@ Fill in the three Supabase values and keep `NEXT_PUBLIC_SITE_URL=http://localhos
 
 **Schema changes later:** edit or add files in `supabase/migrations/`, keep them re-runnable (`create table if not exists`, `alter table … add column if not exists`, `create or replace function`, `drop policy if exists` + `create policy`), then run `npm run db:bundle` and run `setup.sql` again.
 
+**Site themes and bulk deletion (migration `0019_site_theme_workspace.sql`):** From the repository root, run `npm run db:bundle`. In the same Supabase project, open **SQL Editor → New query**, paste the complete contents of the newly generated `supabase/.bundle/setup.sql`, and click **Run**. This is the preserving setup script; **do not run `fresh.sql`** because it removes users and app data. The migration creates the admin-only `site_themes` table, paired-mode links, database-protected presets, and the activation function. Verify it with:
+
+```sql
+select preset_key, name, is_active
+from public.site_themes
+where is_preset
+order by preset_key;
+```
+
+You should see the `default`, `grayscale`, and `blue` presets, with `default` active. If you prefer the CLI and the project is linked with migration history tracked, run `npx supabase db push --remote` instead.
+
 **Upload error: “Bucket not found”**: uploaded source documents use the private `module-originals` Storage bucket. Deploying the app does not apply database migrations. From the repository root, run `npm run db:bundle`, then run the refreshed `supabase/.bundle/setup.sql` in the **same Supabase project's SQL Editor** using step 3A. The setup is re-runnable and preserves data; migration `0011_module_original_files.sql` creates the bucket and its access policies. Alternatively, if the project is linked to the Supabase CLI, run `npx supabase db push --remote`. In **Storage → Buckets**, verify `module-originals` exists and is private, then retry the upload.
 
 ### 3B. Supabase CLI (optional, needs open Postgres ports)
@@ -70,7 +81,7 @@ npx supabase db push --remote
 If you set up the database with 3A and later want to use the CLI, first tell it the migrations are already applied:
 
 ```bash
-npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 0018 --remote
+npx supabase migration repair --status applied 0001 0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 0018 0019 --remote
 ```
 
 ### 3C. Security check (dashboard)

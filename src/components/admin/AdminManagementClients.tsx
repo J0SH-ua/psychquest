@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -32,7 +32,9 @@ import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import {
   purgeExpired,
   purgeModule,
+  purgeModules,
   purgeSection,
+  purgeSections,
   restoreModule,
   restoreSection,
 } from "@/actions/modules";
@@ -51,6 +53,9 @@ import {
 } from "@/components/admin/ModuleDeleteProgress";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import {
+  getPreviewModuleMutations,
+  getPreviewUploadedModules,
+  MODULES_MUTATED_EVENT,
   purgePreviewCatalogModule,
   restorePreviewCatalogModule,
 } from "@/lib/preview-store";
@@ -963,10 +968,12 @@ export function AdminUsersClient({
 export function AdminTrashClient({
   isPreviewMode,
   modules,
+  previewModuleCatalog = [],
   sections,
 }: {
   isPreviewMode: boolean;
   modules: { id: string; title: string; deleted_at: string }[];
+  previewModuleCatalog?: { id: string; title: string }[];
   sections: {
     id: string;
     title: string | null;
@@ -987,6 +994,12 @@ export function AdminTrashClient({
   const [deletingModuleId, setDeletingModuleId] = useState<string | null>(null);
   const [completedDeleteModuleId, setCompletedDeleteModuleId] =
     useState<string | null>(null);
+  const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>([]);
+  const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>([]);
+  const [bulkDeletingModuleIds, setBulkDeletingModuleIds] = useState<string[]>([]);
+  const [bulkDeletingSectionIds, setBulkDeletingSectionIds] = useState<string[]>([]);
+  const [bulkCompletedModuleIds, setBulkCompletedModuleIds] = useState<string[]>([]);
+  const [bulkCompletedSectionIds, setBulkCompletedSectionIds] = useState<string[]>([]);
 
   if (prevModulesProp !== modules) {
     setPrevModulesProp(modules);
@@ -996,6 +1009,33 @@ export function AdminTrashClient({
     setPrevSectionsProp(sections);
     setLocalSections(sections);
   }
+
+  useEffect(() => {
+    if (!isPreviewMode) return;
+    const syncPreviewTrash = () => {
+      const mutations = getPreviewModuleMutations();
+      const existingIds = new Set(modules.map((module) => module.id));
+      const previewCatalog = [
+        ...previewModuleCatalog,
+        ...getPreviewUploadedModules().map((module) => ({ id: module.id, title: module.title })),
+      ];
+      const previewTrash = previewCatalog
+        .filter((module) => mutations.trashedIds.includes(module.id) && !mutations.purgedIds.includes(module.id) && !existingIds.has(module.id))
+        .map((module) => ({
+          id: module.id,
+          title: mutations.editsById[module.id]?.title ?? module.title,
+          deleted_at: new Date().toISOString(),
+        }));
+      setLocalModules([...modules, ...previewTrash]);
+    };
+    syncPreviewTrash();
+    window.addEventListener(MODULES_MUTATED_EVENT, syncPreviewTrash);
+    window.addEventListener("storage", syncPreviewTrash);
+    return () => {
+      window.removeEventListener(MODULES_MUTATED_EVENT, syncPreviewTrash);
+      window.removeEventListener("storage", syncPreviewTrash);
+    };
+  }, [isPreviewMode, modules, previewModuleCatalog]);
 
   async function handlePurgeModule(module: { id: string; title: string }) {
     const ok = await dialog.confirm({
@@ -1016,6 +1056,7 @@ export function AdminTrashClient({
           await waitForModuleDeleteCompletion();
           purgePreviewCatalogModule(module.id);
           setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
+          setSelectedModuleIds((prev) => prev.filter((id) => id !== module.id));
           invalidateRenderedRoutes();
           setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
           return;
@@ -1030,6 +1071,7 @@ export function AdminTrashClient({
         setCompletedDeleteModuleId(module.id);
         await waitForModuleDeleteCompletion();
         setLocalModules((prev) => prev.filter((item) => item.id !== module.id));
+        setSelectedModuleIds((prev) => prev.filter((id) => id !== module.id));
         invalidateRenderedRoutes();
         setStatusMsg({ kind: "ok", text: "Module permanently deleted." });
         router.refresh();
@@ -1044,6 +1086,108 @@ export function AdminTrashClient({
       }
     });
   }
+
+  async function handleBulkPurgeModules() {
+    const targets = localModules.filter((module) => selectedModuleIds.includes(module.id));
+    if (targets.length === 0) return;
+    const ok = await dialog.confirm({
+      title: `Delete ${targets.length} Trashed Module${targets.length === 1 ? "" : "s"} Forever?`,
+      message: `${targets.length} selected module${targets.length === 1 ? "" : "s"} and their sections, questions, flashcards, pictures, and original documents will be permanently deleted. This can't be undone.`,
+      confirmLabel: `Delete ${targets.length} Forever`,
+      tone: "danger",
+    });
+    if (!ok) return;
+
+    const ids = targets.map((module) => module.id);
+    setStatusMsg(null);
+    setBulkDeletingModuleIds(ids);
+    setBulkCompletedModuleIds([]);
+    startTransition(async () => {
+      try {
+        if (isPreviewMode) {
+          setBulkCompletedModuleIds(ids);
+          await waitForModuleDeleteCompletion();
+          for (const id of ids) purgePreviewCatalogModule(id);
+          setLocalModules((current) => current.filter((module) => !ids.includes(module.id)));
+          setSelectedModuleIds((current) => current.filter((id) => !ids.includes(id)));
+          invalidateRenderedRoutes();
+          setStatusMsg({ kind: "ok", text: `${ids.length} module${ids.length === 1 ? "" : "s"} permanently deleted.` });
+          return;
+        }
+
+        const result = await purgeModules(ids);
+        if (!result.ok) {
+          setStatusMsg({ kind: "error", text: result.message });
+          router.refresh();
+          return;
+        }
+        setBulkCompletedModuleIds(ids);
+        await waitForModuleDeleteCompletion();
+        setLocalModules((current) => current.filter((module) => !ids.includes(module.id)));
+        setSelectedModuleIds((current) => current.filter((id) => !ids.includes(id)));
+        invalidateRenderedRoutes();
+        setStatusMsg({ kind: "ok", text: `${result.data.purged} module${result.data.purged === 1 ? "" : "s"} permanently deleted.` });
+        router.refresh();
+      } catch {
+        setStatusMsg({ kind: "error", text: "Could not permanently delete the selected modules. Please try again." });
+      } finally {
+        setBulkDeletingModuleIds([]);
+        setBulkCompletedModuleIds([]);
+      }
+    });
+  }
+
+  async function handleBulkPurgeSections() {
+    const targets = localSections.filter((section) => selectedSectionIds.includes(section.id));
+    if (targets.length === 0) return;
+    const ok = await dialog.confirm({
+      title: `Delete ${targets.length} Trashed Section${targets.length === 1 ? "" : "s"} Forever?`,
+      message: `${targets.length} selected section${targets.length === 1 ? "" : "s"} will be permanently deleted. Any images still used by other sections are kept. This can't be undone.`,
+      confirmLabel: `Delete ${targets.length} Forever`,
+      tone: "danger",
+    });
+    if (!ok) return;
+
+    const ids = targets.map((section) => section.id);
+    setStatusMsg(null);
+    setBulkDeletingSectionIds(ids);
+    setBulkCompletedSectionIds([]);
+    startTransition(async () => {
+      try {
+        if (isPreviewMode) {
+          setBulkCompletedSectionIds(ids);
+          await waitForModuleDeleteCompletion();
+          setLocalSections((current) => current.filter((section) => !ids.includes(section.id)));
+          setSelectedSectionIds((current) => current.filter((id) => !ids.includes(id)));
+          setStatusMsg({ kind: "ok", text: `${ids.length} section${ids.length === 1 ? "" : "s"} permanently deleted.` });
+          invalidateRenderedRoutes();
+          return;
+        }
+
+        const result = await purgeSections(ids);
+        if (!result.ok) {
+          setStatusMsg({ kind: "error", text: result.message });
+          router.refresh();
+          return;
+        }
+        setBulkCompletedSectionIds(ids);
+        await waitForModuleDeleteCompletion();
+        setLocalSections((current) => current.filter((section) => !ids.includes(section.id)));
+        setSelectedSectionIds((current) => current.filter((id) => !ids.includes(id)));
+        setStatusMsg({ kind: "ok", text: `${result.data.purged} section${result.data.purged === 1 ? "" : "s"} permanently deleted.` });
+        invalidateRenderedRoutes();
+        router.refresh();
+      } catch {
+        setStatusMsg({ kind: "error", text: "Could not permanently delete the selected sections. Please try again." });
+      } finally {
+        setBulkDeletingSectionIds([]);
+        setBulkCompletedSectionIds([]);
+      }
+    });
+  }
+
+  const selectedModuleCount = localModules.filter((module) => selectedModuleIds.includes(module.id)).length;
+  const selectedSectionCount = localSections.filter((section) => selectedSectionIds.includes(section.id)).length;
 
   return (
     <div className="space-y-5">
@@ -1099,22 +1243,30 @@ export function AdminTrashClient({
           <div className="mt-5 space-y-6">
             {localModules.length > 0 && (
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                  Modules ({localModules.length})
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">Modules ({localModules.length})</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex min-h-8 items-center gap-1.5 text-[11px] font-semibold text-[#4b6043]">
+                      <input type="checkbox" checked={localModules.length > 0 && selectedModuleCount === localModules.length} disabled={pending} onChange={(event) => setSelectedModuleIds(event.target.checked ? localModules.map((module) => module.id) : [])} aria-label="Select all trashed modules" className="h-4 w-4 rounded accent-[#245A1F]" />
+                      Select all
+                    </label>
+                    {selectedModuleCount > 0 && <button type="button" disabled={pending} onClick={() => void handleBulkPurgeModules()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedModuleCount})</button>}
+                  </div>
+                </div>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
                   {localModules.map((m) => {
-                    const isDeleting = deletingModuleId === m.id;
-                    const isDeleteComplete = completedDeleteModuleId === m.id;
+                    const isDeleting = deletingModuleId === m.id || bulkDeletingModuleIds.includes(m.id);
+                    const isDeleteComplete = completedDeleteModuleId === m.id || bulkCompletedModuleIds.includes(m.id);
                     return (
                       <li
                         key={m.id}
                         aria-busy={isDeleting}
                         className={`flex flex-wrap items-center justify-between gap-3 py-3 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                       >
-                        <span className="text-sm font-semibold text-[#0F2E12]">
-                          {m.title}
-                        </span>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <input type="checkbox" checked={selectedModuleIds.includes(m.id)} disabled={pending || isDeleting} onChange={() => setSelectedModuleIds((current) => current.includes(m.id) ? current.filter((id) => id !== m.id) : [...current, m.id])} aria-label={`Select ${m.title} for permanent deletion`} className="h-4 w-4 shrink-0 rounded accent-[#245A1F]" />
+                          <span className="text-sm font-semibold text-[#0F2E12]">{m.title}</span>
+                        </div>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -1126,6 +1278,7 @@ export function AdminTrashClient({
                                   setLocalModules((prev) =>
                                     prev.filter((x) => x.id !== m.id),
                                   );
+                                  setSelectedModuleIds((prev) => prev.filter((id) => id !== m.id));
                                   invalidateRenderedRoutes();
                                   setStatusMsg({
                                     kind: "ok",
@@ -1181,22 +1334,32 @@ export function AdminTrashClient({
 
             {localSections.length > 0 && (
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">
-                  Sections ({localSections.length})
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#245A1F]">Sections ({localSections.length})</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex min-h-8 items-center gap-1.5 text-[11px] font-semibold text-[#4b6043]">
+                      <input type="checkbox" checked={localSections.length > 0 && selectedSectionCount === localSections.length} disabled={pending} onChange={(event) => setSelectedSectionIds(event.target.checked ? localSections.map((section) => section.id) : [])} aria-label="Select all trashed sections" className="h-4 w-4 rounded accent-[#245A1F]" />
+                      Select all
+                    </label>
+                    {selectedSectionCount > 0 && <button type="button" disabled={pending} onClick={() => void handleBulkPurgeSections()} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-red-700 px-3 text-[11px] font-semibold text-white hover:bg-red-800 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete selected ({selectedSectionCount})</button>}
+                  </div>
+                </div>
                 <ul className="mt-2 divide-y divide-[#EEF3E9]">
-                  {localSections.map((s) => (
+                  {localSections.map((s) => {
+                    const isBulkDeleting = bulkDeletingSectionIds.includes(s.id);
+                    const isBulkComplete = bulkCompletedSectionIds.includes(s.id);
+                    return (
                     <li
                       key={s.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      aria-busy={isBulkDeleting}
+                      className={`flex flex-wrap items-center justify-between gap-3 py-3 ${isBulkDeleting ? "pq-module-delete-pending" : ""}`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#0F2E12]">
-                          {s.title ?? "Untitled section"}
-                        </p>
-                        <p className="text-xs text-[#606F49]">
-                          From {s.moduleTitle}
-                        </p>
+                      <div className="flex min-w-0 items-start gap-3">
+                        <input type="checkbox" checked={selectedSectionIds.includes(s.id)} disabled={pending || isBulkDeleting} onChange={() => setSelectedSectionIds((current) => current.includes(s.id) ? current.filter((id) => id !== s.id) : [...current, s.id])} aria-label={`Select ${s.title ?? "Untitled section"} for permanent deletion`} className="mt-1 h-4 w-4 shrink-0 rounded accent-[#245A1F]" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#0F2E12]">{s.title ?? "Untitled section"}</p>
+                          <p className="text-xs text-[#606F49]">From {s.moduleTitle}</p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -1215,6 +1378,7 @@ export function AdminTrashClient({
                               setLocalSections((prev) =>
                                 prev.filter((x) => x.id !== s.id),
                               );
+                              setSelectedSectionIds((prev) => prev.filter((id) => id !== s.id));
                               invalidateRenderedRoutes();
                               router.refresh();
                             })
@@ -1247,6 +1411,7 @@ export function AdminTrashClient({
                               setLocalSections((prev) =>
                                 prev.filter((x) => x.id !== s.id),
                               );
+                              setSelectedSectionIds((prev) => prev.filter((id) => id !== s.id));
                               invalidateRenderedRoutes();
                               router.refresh();
                             })
@@ -1256,8 +1421,15 @@ export function AdminTrashClient({
                           Delete Forever
                         </button>
                       </div>
+                      {isBulkDeleting && (
+                        <ModuleDeleteProgress
+                          label="Deleting section forever…"
+                          complete={isBulkComplete}
+                        />
+                      )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </div>
             )}

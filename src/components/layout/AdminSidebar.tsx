@@ -17,6 +17,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   Loader2,
+  Palette,
   Settings,
   SlidersHorizontal,
   Tags,
@@ -62,6 +63,8 @@ function AdminNavIcon({
       return <Trash2 {...iconProps} />;
     case "/admin/settings":
       return <Settings {...iconProps} />;
+    case "/admin/customize":
+      return <Palette {...iconProps} />;
     default:
       return <ClipboardList {...iconProps} />;
   }
