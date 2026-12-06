@@ -45,6 +45,7 @@ import {
   setPreviewCatalogModuleStatus,
   trashPreviewCatalogModule,
 } from "@/lib/preview-store";
+import { dialog } from "@/components/ui/Dialog";
 
 const noopSub = () => () => {};
 function useHydrated() {
@@ -181,7 +182,14 @@ export function AdminModulesClient({
     });
   }
 
-  function handleTrash(mod: AdminModuleCardItem) {
+  async function handleTrash(mod: AdminModuleCardItem) {
+    const ok = await dialog.confirm({
+      title: "Move Module to Trash?",
+      message: `"${mod.title}" will be hidden from students. You can restore it from Trash until the retention window ends.`,
+      confirmLabel: "Move to Trash",
+      tone: "warning",
+    });
+    if (!ok) return;
     setErrorMsg(null);
     setBusyId(mod.id);
     setDeletingId(mod.id);
@@ -268,7 +276,7 @@ export function AdminModulesClient({
             { label: "Drafts", value: draftCount },
             { label: "Students & Staff", value: data.overview.users },
             {
-              label: "Attempts this week",
+              label: "Attempts This Week",
               value: data.overview.attemptsThisWeek,
             },
           ].map((stat) => (
@@ -365,7 +373,7 @@ export function AdminModulesClient({
         {filteredModules.length === 0 ? (
           <div className="rounded-3xl border border-[#ddead1] bg-white p-10 text-center shadow-card">
             <p className="text-sm font-bold text-[#0F2E12]">
-              No modules match your filter
+              No Modules Match Your Filter
             </p>
             <p className="mt-1 text-xs text-[#606F49]">
               Create a new module from scratch to add sections and key terms.
@@ -375,7 +383,7 @@ export function AdminModulesClient({
               className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]"
             >
               <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>New module</span>
+              <span>New Module</span>
             </Link>
           </div>
         ) : (
@@ -390,7 +398,7 @@ export function AdminModulesClient({
                   key={mod.id}
                   data-sr-item
                   aria-busy={isDeleting}
-                  className={`${idx > 0 ? "pq-search-snap-target " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
+                  className={`${idx > 0 ? "pq-search-anchor " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -505,7 +513,7 @@ export function AdminModulesClient({
                       type="button"
                       disabled={isBusy || isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
-                      onClick={() => handleTrash(mod)}
+                      onClick={() => void handleTrash(mod)}
                       className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                     >
                       <Trash2
