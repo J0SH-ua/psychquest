@@ -125,7 +125,7 @@ type Props = {
 };
 
 const draftKey = (id: string) => `pq:editor:draft:v2:${id}`;
-const MOBILE_ZOOM_MIN_SCALE = 0.3;
+const MOBILE_ZOOM_MIN_SCALE = 0.2;
 const MOBILE_ZOOM_MAX_SCALE = 2.5;
 
 // The admin layout owns this stable portal target.
@@ -538,8 +538,12 @@ function SectionBodyEditor({
 
   return (
     <article
-      className={`rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-[opacity,border-color] sm:p-7 ${
-        isDragging ? "border-[#3F7A2E] opacity-60 pq-section-drag-highlight" : ""
+      className={`relative rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-[opacity,border-color,box-shadow,transform] duration-150 motion-reduce:transition-none sm:p-7 ${
+        isDragging
+          ? mobileZoomMode
+            ? "z-20 scale-[1.015] border-2 border-[#245A1F] bg-[#F8FAF6] opacity-100 shadow-2xl ring-4 ring-[#A9C78B]/80 pq-section-drag-highlight"
+            : "z-10 border-[#3F7A2E] opacity-70 shadow-lg pq-section-drag-highlight"
+          : ""
       }`}
     >
       {/* SECTION HEADER + REORDER / DELETE CONTROLS (Module Editor.png) */}
@@ -1231,6 +1235,13 @@ export function ModuleEditor({
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
     parseInitialSections(initialDoc),
   );
+  const draggedSectionIndex = draggedSectionId
+    ? sectionDrafts.findIndex((section) => section.id === draggedSectionId)
+    : -1;
+  const draggedSectionLabel =
+    draggedSectionIndex >= 0
+      ? `Section ${String(draggedSectionIndex + 1).padStart(2, "0")}`
+      : "section";
 
   useEffect(() => {
     if (!sectionToScrollTo) return;
@@ -2559,7 +2570,7 @@ export function ModuleEditor({
                   Zoom and drag sections
                 </h2>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
-                  Pinch with two fingers to zoom down to 30%. Drag open space to pan; use a section grip to reorder.
+                  Pinch with two fingers to zoom down to 20%. Drag open space to pan; use a section grip to reorder.
                 </p>
               </div>
               <button
@@ -2611,8 +2622,28 @@ export function ModuleEditor({
                 {mobileZoomPercent}%
               </output>
             </div>
-            <p role="status" aria-live="polite" className="mt-2 text-[11px] leading-relaxed text-[#A9C78B]">
-              {mobileZoomNotice ?? "Choose portrait or landscape. Rotate your device if it does not switch automatically."}
+            <p
+              role="status"
+              aria-live="polite"
+              className={`mt-2 flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed ${
+                draggedSectionId
+                  ? "bg-[#DCEBCA] font-bold text-[#0F2E12] shadow-sm"
+                  : "text-[#A9C78B]"
+              }`}
+            >
+              {draggedSectionId && (
+                <GripVertical
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={2.4}
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {draggedSectionId
+                  ? `Dragging ${draggedSectionLabel}. Release over another section to reorder.`
+                  : mobileZoomNotice ??
+                    "Choose portrait or landscape. Rotate your device if it does not switch automatically."}
+              </span>
             </p>
           </div>
         ) : (
