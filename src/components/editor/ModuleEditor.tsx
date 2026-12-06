@@ -1586,7 +1586,7 @@ export function ModuleEditor({
       className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
     >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
-      <section data-pq-page-header className="rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
+      <section data-pq-page-header className="pq-sticky-handoff rounded-3xl border border-[#3F7A2E]/50 bg-[#0F2E12] p-5 text-white shadow-card sm:p-7">
         <h1 className="text-2xl font-bold leading-tight text-white sm:text-3xl">
           {title.trim() || "Untitled module"}
         </h1>
@@ -2148,53 +2148,6 @@ export function ModuleEditor({
               {MODULE_CHARACTER_LIMIT.toLocaleString("en-US")} chars)
             </p>
           </div>
-
-          <div
-            role="group"
-            aria-label="Section editor zoom controls"
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#3F7A2E] bg-[#163B19] p-1"
-          >
-            <span className="px-2 text-xs font-semibold text-[#DCEBCA]">Zoom</span>
-            <button
-              type="button"
-              disabled={sectionEditorZoom <= 70}
-              onClick={() =>
-                setSectionEditorZoom((zoom) => Math.max(70, zoom - 10))
-              }
-              aria-label="Zoom out section editor"
-              title="Zoom out"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-            >
-              <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </button>
-            <output
-              aria-live="polite"
-              className="min-w-10 text-center text-xs font-semibold tabular-nums text-white"
-            >
-              {sectionEditorZoom}%
-            </output>
-            <button
-              type="button"
-              disabled={sectionEditorZoom >= 120}
-              onClick={() =>
-                setSectionEditorZoom((zoom) => Math.min(120, zoom + 10))
-              }
-              aria-label="Zoom in section editor"
-              title="Zoom in"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-            >
-              <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              disabled={sectionEditorZoom === 100}
-              onClick={() => setSectionEditorZoom(100)}
-              aria-label="Reset section editor zoom"
-              className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-            >
-              Reset
-            </button>
-          </div>
         </div>
 
         <div className="space-y-4" style={{ zoom: `${sectionEditorZoom}%` }}>
@@ -2292,6 +2245,67 @@ export function ModuleEditor({
           ))}
         </div>
 
+        <div
+          role="group"
+          aria-label="Section editor zoom"
+          className="pq-editor-zoom-status sticky bottom-16 z-30 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-[#3F7A2E]/70 bg-[#0F2E12]/95 px-4 py-3 text-white shadow-card backdrop-blur-md md:bottom-0"
+        >
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-[#CFE1B9]">Editor zoom</span>
+            <output
+              htmlFor="section-editor-zoom"
+              aria-live="polite"
+              className="min-w-11 text-center text-xs font-bold tabular-nums text-white"
+            >
+              {sectionEditorZoom}%
+            </output>
+          </div>
+
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:max-w-xs">
+            <button
+              type="button"
+              disabled={sectionEditorZoom <= 50}
+              onClick={() => setSectionEditorZoom((zoom) => Math.max(50, zoom - 5))}
+              aria-label="Zoom out section editor"
+              title="Zoom out"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            >
+              <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+            <input
+              id="section-editor-zoom"
+              type="range"
+              min={50}
+              max={150}
+              step={5}
+              value={sectionEditorZoom}
+              onChange={(event) => setSectionEditorZoom(Number(event.currentTarget.value))}
+              aria-label="Section editor zoom"
+              aria-valuetext={`${sectionEditorZoom}%`}
+              className="min-w-0 flex-1 cursor-pointer accent-[#9BE086]"
+            />
+            <button
+              type="button"
+              disabled={sectionEditorZoom >= 150}
+              onClick={() => setSectionEditorZoom((zoom) => Math.min(150, zoom + 5))}
+              aria-label="Zoom in section editor"
+              title="Zoom in"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            >
+              <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            disabled={sectionEditorZoom === 100}
+            onClick={() => setSectionEditorZoom(100)}
+            aria-label="Reset section editor zoom"
+            className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          >
+            Reset
+          </button>
+        </div>
       </section>
       {actionTarget
         ? createPortal(
