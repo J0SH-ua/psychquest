@@ -160,6 +160,7 @@ function AppNavInner({
       {/* Mobile-First Top App Bar */}
       <header
         data-pq-header=""
+        data-pq-page-header=""
         className="pq-mobile-header-enter sticky top-0 z-50 w-full max-w-full border-b border-white/10 bg-[#0F2E12] pt-[env(safe-area-inset-top)] text-white"
       >
         <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3.5 py-1.5 sm:gap-4 sm:px-6 md:h-16 md:py-0 lg:px-8">

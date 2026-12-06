@@ -845,90 +845,92 @@ export function PracticeCenterClient({
               </div>
               </div>
             </section>
+            <section
+              data-sr="up"
+              aria-labelledby="practice-module-selection-heading"
+              className="overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5 xl:col-span-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2
+                    id="practice-module-selection-heading"
+                    className="text-sm font-bold text-[#0F2E12] sm:text-base"
+                  >
+                    1. Choose one or more modules
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#606F49]">
+                    Select the content your quiz should draw from.
+                  </p>
+                </div>
+                {effectiveModules.length > 1 && (
+                  <div className="flex items-center gap-2.5 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModuleIds(effectiveModules.map((module) => module.id))}
+                      className="cursor-pointer text-[#245A1F] hover:underline"
+                    >
+                      Select All
+                    </button>
+                    <span className="text-[#c7ddb5]" aria-hidden="true">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModuleIds([])}
+                      className="cursor-pointer text-[#606F49] hover:text-[#0F2E12] hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {effectiveModules.length === 0 ? (
+                <div className="mt-3 rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-center text-xs text-[#606F49] sm:text-sm">
+                  No published modules are available yet.
+                </div>
+              ) : (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {effectiveModules.map((module) => {
+                    const checked = selectedModuleIds.includes(module.id);
+                    return (
+                      <button
+                        key={module.id}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => toggleModule(module.id)}
+                        className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+                          checked
+                            ? "border-[#b3cf99] bg-[#EEF3E9]"
+                            : "border-[#ddead1] bg-[#FAFDF8] hover:bg-[#F4F7F1]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                              checked
+                                ? "border-[#245A1F] bg-[#245A1F] text-white"
+                                : "border-[#97A97C] bg-white text-transparent"
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 break-words text-sm font-medium leading-snug text-[#0F2E12]">
+                            {module.title}
+                          </span>
+                        </span>
+                        <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
+                          {module.sectionCount} {module.sectionCount === 1 ? "section" : "sections"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
         </div>
 
-        <section
-          aria-labelledby="practice-module-selection-heading"
-          className="mt-5 overflow-hidden rounded-2xl border border-[#ddead1] bg-white p-4 shadow-card sm:p-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2
-                id="practice-module-selection-heading"
-                className="text-sm font-bold text-[#0F2E12] sm:text-base"
-              >
-                1. Choose one or more modules
-              </h2>
-              <p className="mt-0.5 text-xs text-[#606F49]">
-                Select the content your quiz should draw from.
-              </p>
-            </div>
-            {effectiveModules.length > 1 && (
-              <div className="flex items-center gap-2.5 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setSelectedModuleIds(effectiveModules.map((module) => module.id))}
-                  className="cursor-pointer text-[#245A1F] hover:underline"
-                >
-                  Select All
-                </button>
-                <span className="text-[#c7ddb5]" aria-hidden="true">|</span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedModuleIds([])}
-                  className="cursor-pointer text-[#606F49] hover:text-[#0F2E12] hover:underline"
-                >
-                  Clear
-                </button>
-              </div>
-            )}
-          </div>
 
-          {effectiveModules.length === 0 ? (
-            <div className="mt-3 rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-4 text-center text-xs text-[#606F49] sm:text-sm">
-              No published modules are available yet.
-            </div>
-          ) : (
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {effectiveModules.map((module) => {
-                const checked = selectedModuleIds.includes(module.id);
-                return (
-                  <button
-                    key={module.id}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    onClick={() => toggleModule(module.id)}
-                    className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-                      checked
-                        ? "border-[#b3cf99] bg-[#EEF3E9]"
-                        : "border-[#ddead1] bg-[#FAFDF8] hover:bg-[#F4F7F1]"
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                          checked
-                            ? "border-[#245A1F] bg-[#245A1F] text-white"
-                            : "border-[#97A97C] bg-white text-transparent"
-                        }`}
-                      >
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 break-words text-sm font-medium leading-snug text-[#0F2E12]">
-                        {module.title}
-                      </span>
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49]">
-                      {module.sectionCount} {module.sectionCount === 1 ? "section" : "sections"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
       </div>
     </div>
   );

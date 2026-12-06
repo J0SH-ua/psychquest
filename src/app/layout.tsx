@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { getActiveSiteTheme } from "@/lib/data/site-theme";
+import { siteThemeCssVariables } from "@/lib/site-theme";
+import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { GlobalNavigationFeedback } from "@/components/ui/NavigationFeedback";
 import { PostLoginLogoGate } from "@/components/ui/PsyE4Logo";
 import { Toaster } from "@/components/ui/Toaster";
@@ -55,15 +58,23 @@ export const metadata: Metadata = {
 
 const PRE_PAINT_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem("psy-e4-theme-dark");if(t===null){t=localStorage.getItem("psychquest-theme-dark");}if(t==="true"){d.classList.add("dark");d.style.colorScheme="dark";}else{d.classList.remove("dark");d.style.colorScheme="light";}var p=location.pathname||"/";var isAuth=/^\\/(login|signup|forgot-password|reset-password)(\\/|$)/.test(p);if(isAuth){sessionStorage.removeItem("pq_login_session_animated");d.removeAttribute("data-pq-logo-gate");}else{var hasCookie=document.cookie.indexOf("pq_post_login_logo=1")!==-1;var hasPending=sessionStorage.getItem("pq_post_login_logo")!==null;var animated=sessionStorage.getItem("pq_login_session_animated")==="1";var rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(!rm&&(hasCookie||hasPending||!animated)){d.dataset.pqLogoGate="1";}}}catch(e){}})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const activeSiteTheme = await getActiveSiteTheme();
+  const siteThemeHasImage = Boolean(
+    activeSiteTheme.light.imageUrl || activeSiteTheme.dark.imageUrl,
+  );
+
   return (
     <html
       lang="en"
       suppressHydrationWarning
+      data-pq-site-theme="active"
+      data-pq-site-theme-image={siteThemeHasImage ? "true" : "false"}
+      style={siteThemeCssVariables(activeSiteTheme)}
       className="w-full max-w-full overflow-x-clip"
     >
       <head>
@@ -72,7 +83,10 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning className="min-h-dvh w-full max-w-full overflow-x-clip bg-[#F3F6F0] text-[#0F2E12] antialiased selection:bg-[#A9C78B] selection:text-[#0F2E12]">
-        <ThemeProvider>
+        <ThemeProvider
+          initialSiteTheme={activeSiteTheme}
+          allowLocalThemeOverride={!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED}
+        >
           <PostLoginLogoGate />
           <GlobalNavigationFeedback />
           <div data-pq-app-shell="" className="min-h-dvh w-full max-w-full">

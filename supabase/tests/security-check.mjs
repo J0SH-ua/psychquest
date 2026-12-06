@@ -98,6 +98,8 @@ await db.query(
 await as("anon");
 await expectError(`select * from modules`, [], /permission denied/, "anon cannot read modules");
 await expectError(`select public.get_leaderboard()`, [], /permission denied/, "anon cannot call leaderboard");
+await expectError(`select id from public.site_themes`, [], /permission denied/, "anon cannot read site themes");
+await expectError(`select public.activate_site_theme('00000000-0000-4000-8000-000000000001')`, [], /permission denied/, "anon cannot activate a site theme");
 ok((await one(`select public.ping() as p`)).p === 1, "anon can ping (keep-alive)");
 
 // ---- student
@@ -106,6 +108,19 @@ ok((await db.query(`select id from modules`)).rows.length === 10, "student sees 
 ok((await db.query(`select id from manual_questions`)).rows.length === 0, "student cannot read manual questions");
 ok((await db.query(`select id from profiles`)).rows.length === 1, "student sees only own profile");
 ok((await db.query(`select key from app_settings`)).rows.length === 0, "student cannot read settings");
+ok((await db.query(`select id from public.site_themes`)).rows.length === 0, "student cannot read admin-managed site themes");
+await expectError(
+  `insert into public.site_themes (name, light_palette, dark_palette) values ('Student theme', '{}'::jsonb, '{}'::jsonb)`,
+  [],
+  /row-level security|permission denied/,
+  "student cannot create site themes",
+);
+await expectError(
+  `select public.activate_site_theme('00000000-0000-4000-8000-000000000001')`,
+  [],
+  /FORBIDDEN/,
+  "student cannot activate site themes",
+);
 await expectError(`insert into modules (slug, title) values ('x','x')`, [], /row-level security|permission/, "student cannot create modules");
 await expectError(`update profiles set role='admin' where id=$1`, [student], /permission denied/, "student cannot change own role");
 await expectError(`update profiles set avatar_url='https://evil.example/x.png' where id=$1`, [student], /permission denied/, "student cannot set avatar_url directly");
@@ -271,6 +286,29 @@ ok(allowed === 5, `rate limiter allows exactly the limit (${allowed}/7)`);
 // ---- admin: save_module_content, locks, last admin
 await as("authenticated", admin);
 ok((await db.query(`select id from modules where id=$1`, [draftSearchModuleId])).rows.length === 1, "admin RLS can inspect draft modules");
+ok((await db.query(`select id from public.site_themes where is_preset`)).rows.length === 3, "admin can read the three immutable site theme presets");
+await expectError(
+  `update public.site_themes set name='Changed preset' where preset_key='default'`,
+  [],
+  /SITE_THEME_PRESET_IMMUTABLE/,
+  "preset colors and labels cannot be edited directly",
+);
+await expectError(
+  `delete from public.site_themes where preset_key='default'`,
+  [],
+  /SITE_THEME_PRESET_IMMUTABLE/,
+  "presets cannot be deleted",
+);
+const copiedSiteThemeId = "00000000-0000-4000-8000-000000000004";
+await db.query(
+  `insert into public.site_themes (id, name, description, source_preset_key, light_source_theme_id, dark_source_theme_id, light_palette, dark_palette, created_by, updated_by)
+   select $1, 'Theme copy', description, preset_key, id, id, light_palette, dark_palette, $2, $2
+   from public.site_themes where preset_key='default'`,
+  [copiedSiteThemeId, admin],
+);
+await db.query(`select public.activate_site_theme($1)`, [copiedSiteThemeId]);
+ok((await one(`select count(*)::int as n from public.site_themes where is_active`)).n === 1, "theme activation keeps exactly one active palette pair");
+ok((await one(`select is_active from public.site_themes where id=$1`, [copiedSiteThemeId])).is_active === true, "admin can activate a saved theme copy");
 ok((await db.query(`select * from public.search_content('draftvisibilitymarker')`)).rows.length === 0, "student-facing search excludes drafts even for admins");
 const mod = await one(`select id, updated_at::text as ts from modules where slug='week-01-recruitment-and-placement-dole'`);
 await db.query(`update modules set editing_by=$1, editing_heartbeat_at=now() where id=$2`, [admin, mod.id]);
