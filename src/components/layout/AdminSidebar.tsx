@@ -192,15 +192,15 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
         <div
           id="pq-admin-mobile-section-panel"
-          className="pq-collapse-grid"
+          className="pq-admin-mobile-section-panel"
           data-open={mobileSectionsExpanded ? "true" : "false"}
           aria-hidden={!mobileSectionsExpanded}
           inert={!mobileSectionsExpanded}
         >
-          <div className="pq-collapse-inner">
+          <div className="pq-admin-mobile-section-panel-inner rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news">
             <nav
               aria-label="Admin sections"
-              className="pq-admin-mobile-sections grid grid-cols-2 gap-2 pt-2.5 sm:grid-cols-3"
+              className="pq-admin-mobile-sections grid grid-cols-2 gap-2 sm:grid-cols-3"
             >
               {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
                 const active = idx === activeIdx;
