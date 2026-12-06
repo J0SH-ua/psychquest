@@ -114,6 +114,25 @@ await expectError(`update profiles set username='support' where id=$1`, [student
 await db.query(`update profiles set username='student_one' where id=$1`, [student]);
 await expectError(`update profiles set username='student_two' where id=$1`, [student], /USERNAME_COOLDOWN/, "30-day username cooldown");
 await expectError(`insert into quiz_attempts (user_id, mode, module_ids, question_types, question_count) values ($1,'practice','{}','{identification}',5)`, [student], /permission denied/, "student cannot insert attempts");
+const privateCardId = (await one(
+  `insert into user_flashcards (user_id, card_type, front, back, choices)
+   values ($1, 'multiple_choice', 'Which one?', 'B', array['A', 'B']) returning id`,
+  [student],
+)).id;
+ok((await db.query(`select id from user_flashcards where id=$1`, [privateCardId])).rows.length === 1,
+  "student can create and read their own private flashcard");
+await expectError(
+  `insert into user_flashcards (user_id, front, back) values ($1, 'Not yours', 'Nope')`,
+  [admin],
+  /row-level security/,
+  "student cannot create a private flashcard for another user",
+);
+await as("authenticated", admin);
+ok((await db.query(`select id from user_flashcards where id=$1`, [privateCardId])).rows.length === 0,
+  "private flashcards are not visible to other users or admins");
+ok((await db.query(`delete from user_flashcards where id=$1 returning id`, [privateCardId])).rows.length === 0,
+  "another user cannot delete a private flashcard");
+await as("authenticated", student);
 await expectError(`select public.rate_limit_hit('k', 5, 60)`, [], /permission denied/, "student cannot call rate limiter");
 await expectError(`select public.create_attempt('{}'::jsonb, '[]'::jsonb)`, [], /permission denied/, "student cannot call create_attempt");
 await expectError(`truncate quiz_attempts`, [], /permission denied/, "student cannot truncate");

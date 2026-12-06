@@ -161,6 +161,57 @@ export const flashcardSchema = z.object({
   backImagePath: z.string().max(200).nullable().optional().transform((v) => v ?? null),
 });
 
+export const createUserFlashcardSchema = z
+  .object({
+    moduleId: uuid.nullable().optional().transform((v) => v ?? null),
+    cardType: z.enum(["basic", "multiple_choice", "fill_blank"]),
+    front: cleanText(500, 1),
+    back: cleanText(1000, 1),
+    choices: z.array(cleanText(200, 1)).max(6).default([]),
+    explanation: optionalText(1000),
+  })
+  .superRefine((value, ctx) => {
+    if (value.cardType === "multiple_choice") {
+      if (value.choices.length < 2) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["choices"],
+          message: "Add at least two answer choices.",
+        });
+      }
+      if (new Set(value.choices.map((choice) => choice.toLowerCase())).size !== value.choices.length) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["choices"],
+          message: "Answer choices must be unique.",
+        });
+      }
+      if (!value.choices.some((choice) => choice.toLowerCase() === value.back.toLowerCase())) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["back"],
+          message: "Choose the correct answer from your options.",
+        });
+      }
+    } else if (value.choices.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["choices"],
+        message: "Answer choices are only used for multiple-choice cards.",
+      });
+    }
+
+    if (value.cardType === "fill_blank" && !/(?:_{3,}|\[blank\])/i.test(value.front)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["front"],
+        message: "Mark the blank with [blank] or at least three underscores.",
+      });
+    }
+  });
+
+export const deleteUserFlashcardSchema = z.object({ id: uuid });
+
 // ---------------------------------------------------------------- labels
 export const categorySchema = z.object({ id: uuid.optional(), name: cleanText(60, 1), position: z.number().int().min(0).max(10000).default(0) });
 export const subjectSchema = z.object({
@@ -257,8 +308,14 @@ export const reviewFlashcardSchema = z
   .object({
     keyTermId: uuid.optional(),
     manualFlashcardId: uuid.optional(),
+    personalFlashcardId: uuid.optional(),
     result: z.enum(["know", "learning"]),
   })
-  .refine((v) => Boolean(v.keyTermId) !== Boolean(v.manualFlashcardId), {
-    message: "Provide exactly one card id.",
-  });
+  .refine(
+    (v) =>
+      [v.keyTermId, v.manualFlashcardId, v.personalFlashcardId].filter(Boolean)
+        .length === 1,
+    {
+      message: "Provide exactly one card id.",
+    },
+  );

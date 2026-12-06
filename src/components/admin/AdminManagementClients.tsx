@@ -572,7 +572,7 @@ export function AdminChallengesClient({
                             : prev.filter((id) => id !== m.id),
                         )
                       }
-                      className="accent-[#245A1F]"
+                      className="accent-[#245A1F] cursor-pointer"
                     />
                     <span>{m.title}</span>
                   </label>
@@ -1331,7 +1331,7 @@ export function AdminSettingsClient({
             type="checkbox"
             checked={showRealNames}
             onChange={(e) => setShowRealNames(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#245A1F]"
+            className="h-4 w-4 rounded accent-[#245A1F] cursor-pointer"
           />
           <span>Show display names instead of usernames on Leaderboard</span>
         </label>

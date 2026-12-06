@@ -213,7 +213,7 @@ export function GlidingTabs<T extends string>({
       ref={containerRef}
       role="tablist"
       aria-label={ariaLabel}
-      className={`relative inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1 ${shellClass} ${className}`}
+      className={`cursor-pointer relative inline-flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1 ${shellClass} ${className}`}
     >
       {pill && (
         <span

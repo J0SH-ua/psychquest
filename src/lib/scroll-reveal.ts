@@ -237,6 +237,7 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   let hscrollStages: HTMLElement[] = [];
   let spySections: HTMLElement[] = [];
   let spyLinks: HTMLElement[] = [];
+  const hscrollProgressByStage = new WeakMap<HTMLElement, number>();
 
   // Reset any preserved/cached DOM reveal nodes on fresh route entry so already-rendered
   // pages smoothly play their staggered reveal animation without needing a loading state.
@@ -408,6 +409,9 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     }
 
     // --- Pattern 7: Horizontal Scroll (Vertical -> sideways track) ---
+    // Ease the pinned card track toward its scroll-derived position. The short
+    // settle loop smooths wheel/touch input without running an idle animation.
+    let needsHscrollSettle = false;
     for (const stage of hscrollStages) {
       const track = stage.querySelector<HTMLElement>("[data-sr-hscroll-track]");
       const pin = stage.querySelector<HTMLElement>("[data-sr-hscroll-pin]");
@@ -427,13 +431,24 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
         1,
       );
       const maxTranslate = Math.max(0, track.scrollWidth - pin.clientWidth + 32);
-      const x = -progress * maxTranslate;
+      const previousProgress = hscrollProgressByStage.get(stage) ?? progress;
+      const easedProgress = previousProgress + (progress - previousProgress) * 0.28;
+      const nextProgress = Math.abs(progress - easedProgress) < 0.001
+        ? progress
+        : easedProgress;
+      hscrollProgressByStage.set(stage, nextProgress);
 
-      track.style.setProperty("--pq-hscroll-x", `${x.toFixed(1)}px`);
+      track.style.setProperty(
+        "--pq-hscroll-x",
+        `${(-nextProgress * maxTranslate).toFixed(1)}px`,
+      );
       if (bar) {
-        bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+        bar.style.transform = `scaleX(${nextProgress.toFixed(4)})`;
       }
+      if (nextProgress !== progress) needsHscrollSettle = true;
     }
+
+    if (needsHscrollSettle) requestTick();
   };
 
   const requestTick = () => {

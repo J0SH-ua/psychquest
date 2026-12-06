@@ -92,7 +92,7 @@ async function StudyLibraryBody({
 
           <Link
             href="/search"
-            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] hover:text-white"
+            className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] hover:text-white cursor-pointer"
           >
             <Search className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
             <span>Deep Content Search</span>

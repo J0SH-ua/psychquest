@@ -104,8 +104,20 @@ describe("leitner", () => {
   });
   it("orders due cards first, then new cards", () => {
     const card = (key: string, box: number | null, due: string | null): DeckCard => ({
-      key, key_term_id: key, manual_flashcard_id: null, module_id: "m", front: key, back: key,
-      front_image_path: null, back_image_path: null, box, next_review_at: due,
+      key,
+      key_term_id: key,
+      manual_flashcard_id: null,
+      personal_flashcard_id: null,
+      module_id: "m",
+      card_type: "term",
+      choices: [],
+      explanation: null,
+      front: key,
+      back: key,
+      front_image_path: null,
+      back_image_path: null,
+      box,
+      next_review_at: due,
     });
     const now = new Date("2026-01-10T00:00:00Z");
     const deck = orderDeck([card("later", 3, "2026-02-01T00:00:00Z"), card("new", null, null), card("due3", 3, "2026-01-01T00:00:00Z"), card("due1", 1, "2026-01-02T00:00:00Z")], { now });

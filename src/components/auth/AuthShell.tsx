@@ -185,7 +185,7 @@ export function AuthShell({
               <div
                 role="tablist"
                 aria-label="Authentication mode"
-                className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1"
+                className="relative mb-6 grid grid-cols-2 gap-1 rounded-xl border border-[#ddead1] bg-[#EEF3E9] p-1 cursor-pointer"
               >
                 {/* Gliding light-green active tab indicator */}
                 <span
@@ -200,7 +200,7 @@ export function AuthShell({
                   href={loginHref}
                   role="tab"
                   aria-selected={activeTab === "login"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
+                  className={`cursor-pointer relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "login"
                       ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
@@ -212,7 +212,7 @@ export function AuthShell({
                   href={signupHref}
                   role="tab"
                   aria-selected={activeTab === "signup"}
-                  className={`relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
+                  className={`cursor-pointer relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "signup"
                       ? "pq-nav-active-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"

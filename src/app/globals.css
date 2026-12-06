@@ -2199,3 +2199,13 @@ html.dark .pq-user-menu-admin-badge {
 html.dark .pq-module-delete-overlay {
   background: rgba(11, 23, 13, 0.82);
 }
+
+/* Responsive transparent surfaces should stay transparent in dark mode too.
+   The broad dark-surface overrides above intentionally map light backgrounds
+   with !important; without this matching responsive rule, mobile bottom sheets
+   keep a full rectangular fill on desktop after their sm:bg-transparent reset. */
+@media (min-width: 40rem) {
+  html.dark .sm\:bg-transparent {
+    background-color: transparent !important;
+  }
+}

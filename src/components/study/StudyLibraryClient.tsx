@@ -21,6 +21,10 @@ import {
 } from "lucide-react";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import {
+  SkeletonBlock,
+  SkeletonTrackRunner,
+} from "@/components/ui/AnimatedSkeleton";
+import {
   AnimatedContentSwap,
   BlurText,
   CountUp,
@@ -67,6 +71,36 @@ function useHydrated() {
   );
 }
 
+function ModuleSearchResultsSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      aria-label="Searching module library"
+      className="grid grid-cols-1 gap-5 pt-1 sm:gap-6 md:grid-cols-2 xl:grid-cols-3"
+    >
+      {[0, 1, 2].map((index) => (
+        <div
+          key={index}
+          className="pq-skeleton-idle-card overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news"
+          style={{ "--sk-delay": `${index * 120}ms` } as React.CSSProperties}
+        >
+          <SkeletonBlock delayMs={index * 80} className="h-24 w-full sm:h-28" />
+          <div className="space-y-3 p-5">
+            <SkeletonBlock delayMs={index * 80 + 40} className="h-3.5 w-28 rounded" />
+            <SkeletonBlock delayMs={index * 80 + 70} motion="stretch" className="h-6 w-4/5 rounded-lg" />
+            <SkeletonBlock delayMs={index * 80 + 100} className="h-4 w-full rounded" />
+            <SkeletonBlock delayMs={index * 80 + 130} className="h-4 w-3/4 rounded" />
+            <SkeletonTrackRunner delayMs={index * 100} />
+          </div>
+        </div>
+      ))}
+      <span className="sr-only">Loading matching modules…</span>
+    </div>
+  );
+}
+
 export function StudyLibraryClient({
   data,
   initialFilters,
@@ -90,6 +124,7 @@ export function StudyLibraryClient({
         : initialFilters,
     [initialFilters, isPending, optimisticPatch],
   );
+  const isSearchResultsPending = isPending && optimisticPatch?.q !== undefined;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -418,7 +453,7 @@ export function StudyLibraryClient({
       </div>
 
       {/* DEEP SECTION & KEY-TERM MATCHES */}
-      {initialFilters.q.trim() && data.searchGroups.length > 0 && (
+      {!isSearchResultsPending && initialFilters.q.trim() && data.searchGroups.length > 0 && (
         <section
           data-sr="up"
           aria-label="Matching module sections"
@@ -437,7 +472,7 @@ export function StudyLibraryClient({
             </div>
             <Link
               href={`/search?q=${encodeURIComponent(initialFilters.q.trim())}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
             >
               <span>Open Full Search</span>
               <ArrowRight
@@ -456,7 +491,7 @@ export function StudyLibraryClient({
                 <Link
                   key={`${group.slug}-${firstHit.section_id}`}
                   href={`/study/${group.slug}?s=${firstHit.section_id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-3.5 transition-colors hover:border-[#87ab69]"
+                  className="group flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-3.5 transition-colors hover:border-[#87ab69] cursor-pointer"
                 >
                   <div>
                     <p className="text-xs font-bold text-[#245A1F]">
@@ -498,9 +533,11 @@ export function StudyLibraryClient({
               triggerKey={initialFilters.category || "all"}
               className="text-lg font-bold text-[#0F2E12] sm:text-xl"
             />
-            <p className="mt-0.5 text-xs font-medium text-[#606F49]">
-              <CountUp value={combinedModules.length} />{" "}
-              {combinedModules.length === 1 ? "module" : "modules"} found
+            <p className="mt-0.5 text-xs font-medium text-[#606F49]" aria-live="polite">
+              {isSearchResultsPending ? "Searching modules…" : <>
+                <CountUp value={combinedModules.length} />{" "}
+                {combinedModules.length === 1 ? "module" : "modules"} found
+              </>}
             </p>
           </div>
 
@@ -521,7 +558,9 @@ export function StudyLibraryClient({
         </div>
 
         <AnimatedContentSwap swapKey={filterSignature} direction="fade">
-          {combinedModules.length === 0 ? (
+          {isSearchResultsPending ? (
+            <ModuleSearchResultsSkeleton />
+          ) : combinedModules.length === 0 ? (
             <div className="rounded-3xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-12 text-center">
               <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]">
                 <BookOpen

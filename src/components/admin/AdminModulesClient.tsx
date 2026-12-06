@@ -380,7 +380,7 @@ export function AdminModulesClient({
             </p>
             <Link
               href="/admin/modules/new?mode=blank"
-              className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]"
+              className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               <span>New Module</span>
@@ -439,7 +439,7 @@ export function AdminModulesClient({
                   <div className="mt-4 flex flex-wrap items-center gap-2">
                     <Link
                       href={`/admin/modules/${mod.id}/edit`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <Pencil
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -451,7 +451,7 @@ export function AdminModulesClient({
 
                     <Link
                       href={`/admin/modules/${mod.id}/preview`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <Eye
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -484,7 +484,7 @@ export function AdminModulesClient({
                     <Link
                       href={`/admin/modules/${mod.id}/report`}
                       aria-label={`Analytics report for ${mod.title}`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <BarChart3
                         className="h-3.5 w-3.5"

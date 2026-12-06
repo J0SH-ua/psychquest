@@ -564,7 +564,7 @@ function SectionBodyEditor({
                 onMoveDown();
               }
             }}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-grab enabled:active:cursor-grabbing"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-grab enabled:active:cursor-grabbing cursor-pointer"
           >
             <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           </button>
@@ -767,7 +767,7 @@ function SectionBodyEditor({
                       onChange={(e) =>
                         handleToggleTermEnabled(chip.savedId, e.target.checked)
                       }
-                      className="h-3.5 w-3.5 rounded accent-[#245A1F]"
+                      className="h-3.5 w-3.5 rounded accent-[#245A1F] cursor-pointer"
                     />
                     <span>{chip.term}</span>
                   </label>
@@ -945,7 +945,7 @@ function SectionBodyEditor({
                           onRefreshTerms();
                         });
                       }}
-                      className="rounded-full p-0.5 text-[#606F49] hover:bg-[#EEF3E9]"
+                      className="rounded-full p-0.5 text-[#606F49] hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <X className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                     </button>
@@ -1613,7 +1613,7 @@ export function ModuleEditor({
 
           <Link
             href={`/admin/modules/${moduleId}/preview`}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-4 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-4 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
           >
             <Eye className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             <span>Preview</span>
@@ -1631,19 +1631,19 @@ export function ModuleEditor({
           </span>
           <Link
             href={`/admin/modules/${moduleId}/questions`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm cursor-pointer"
           >
             Questions &amp; Flashcards
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/preview`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm cursor-pointer"
           >
             Student Preview
           </Link>
           <Link
             href={`/admin/modules/${moduleId}/report`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm"
+            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm cursor-pointer"
           >
             Missed Terms
           </Link>
@@ -2030,7 +2030,7 @@ export function ModuleEditor({
                             : prev.filter((y) => y !== item.yr),
                         );
                       }}
-                      className="h-4 w-4 rounded accent-[#245A1F]"
+                      className="h-4 w-4 rounded accent-[#245A1F] cursor-pointer"
                     />
                     <span>{item.label}</span>
                   </label>
@@ -2163,7 +2163,7 @@ export function ModuleEditor({
               }
               aria-label="Zoom out section editor"
               title="Zoom out"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
               <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
@@ -2181,7 +2181,7 @@ export function ModuleEditor({
               }
               aria-label="Zoom in section editor"
               title="Zoom in"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
               <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
@@ -2190,7 +2190,7 @@ export function ModuleEditor({
               disabled={sectionEditorZoom === 100}
               onClick={() => setSectionEditorZoom(100)}
               aria-label="Reset section editor zoom"
-              className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
               Reset
             </button>
@@ -2322,7 +2322,7 @@ export function ModuleEditor({
                   disabled={pending || !lock.held || !dirty}
                   onClick={() => persist()}
                   aria-busy={pending && actionInProgress === "save"}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                 >
                   {pending && actionInProgress === "save" ? (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
@@ -2343,7 +2343,7 @@ export function ModuleEditor({
                   disabled={pending || !lock.held}
                   onClick={() => persist("published")}
                   aria-busy={pending && actionInProgress === "publish"}
-                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                 >
                   {pending && actionInProgress === "publish" && (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
@@ -2360,7 +2360,7 @@ export function ModuleEditor({
                     type="button"
                     disabled={!lock.held}
                     onClick={addSection}
-                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#E4EFE0] disabled:cursor-not-allowed disabled:opacity-55"
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#E4EFE0] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                   >
                     <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                     <span>Add section</span>

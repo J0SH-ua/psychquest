@@ -322,7 +322,7 @@ export function DashboardDirectoryNav({
                 style={{
                   transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
                 }}
-                className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${
+                className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${
                   entered
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1.5 opacity-0"
@@ -391,7 +391,7 @@ export function DashboardDirectoryNav({
           <span className="font-semibold text-[#0F2E12]">Your Progress</span>
           <Link
             href="/account/progress"
-            className="font-semibold text-[#245A1F] hover:underline"
+            className="font-semibold text-[#245A1F] hover:underline cursor-pointer"
           >
             View History
           </Link>
