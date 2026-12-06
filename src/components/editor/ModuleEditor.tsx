@@ -37,8 +37,6 @@ import {
   Trash2,
   Underline as UnderlineIcon,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { upsertCategory, upsertSubject } from "@/actions/labels";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
@@ -240,6 +238,7 @@ function SectionBodyEditor({
   section,
   moduleId,
   editable,
+  mobileZoomMode,
   savedTerms,
   isPreviewMode,
   onChange,
@@ -258,6 +257,7 @@ function SectionBodyEditor({
   section: EditorSectionDraft;
   moduleId: string;
   editable: boolean;
+  mobileZoomMode: boolean;
   savedTerms: EditorTerm[];
   isPreviewMode: boolean;
   onChange: (next: EditorSectionDraft) => void;
@@ -550,9 +550,10 @@ function SectionBodyEditor({
           <button
             type="button"
             disabled={!editable}
-            draggable={editable}
+            draggable={editable && !mobileZoomMode}
+            data-pq-section-drag-handle=""
             aria-label={`Drag ${numLabel} to reorder`}
-            title="Drag to reorder; use the arrow buttons for keyboard reordering"
+            title={mobileZoomMode ? "Touch and drag to reorder" : "Drag to reorder; use the arrow buttons for keyboard reordering"}
             onDragStart={onDragHandleStart}
             onDragEnd={onDragHandleEnd}
             onKeyDown={(event) => {
@@ -1047,6 +1048,43 @@ function LockNotice({
   );
 }
 
+type MobileSectionPoint = { x: number; y: number };
+
+type MobileSectionGesture =
+  | {
+      kind: "pan";
+      pointerId: number;
+      startX: number;
+      startY: number;
+      startPanX: number;
+      startPanY: number;
+    }
+  | {
+      kind: "pinch";
+      startDistance: number;
+      startScale: number;
+      anchorX: number;
+      anchorY: number;
+    };
+
+function shouldInsertSectionAfter(
+  target: HTMLElement,
+  clientX: number,
+  clientY: number,
+) {
+  const bounds = target.getBoundingClientRect();
+  const hasRowSibling = Array.from(target.parentElement?.children ?? []).some(
+    (sibling) =>
+      sibling !== target &&
+      sibling instanceof HTMLElement &&
+      Math.abs(sibling.getBoundingClientRect().top - bounds.top) < 2,
+  );
+
+  return hasRowSibling
+    ? clientX >= bounds.left + bounds.width / 2
+    : clientY >= bounds.top + bounds.height / 2;
+}
+
 export function ModuleEditor({
   moduleId,
   initialStatus = "draft",
@@ -1115,7 +1153,29 @@ export function ModuleEditor({
   const [actionInProgress, setActionInProgress] = useState<
     "save" | "publish" | null
   >(null);
-  const [sectionEditorZoom, setSectionEditorZoom] = useState(100);
+  const [mobileZoomMode, setMobileZoomMode] = useState(false);
+  const [mobileZoomOrientation, setMobileZoomOrientation] = useState<"portrait" | "landscape">("portrait");
+  const [mobileZoomNotice, setMobileZoomNotice] = useState<string | null>(null);
+  const [mobileZoomPercent, setMobileZoomPercent] = useState(100);
+  const mobileZoomOwnsFullscreenRef = useRef(false);
+  const mobileZoomFocusPendingRef = useRef(false);
+  const mobileZoomReturnFocusRef = useRef<HTMLElement | null>(null);
+  const mobileZoomEntryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mobileZoomExitButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mobileZoomDialogRef = useRef<HTMLElement | null>(null);
+  const mobileZoomViewportRef = useRef<HTMLDivElement | null>(null);
+  const mobileZoomCanvasRef = useRef<HTMLDivElement | null>(null);
+  const mobileZoomScaleRef = useRef(1);
+  const mobileZoomPanRef = useRef({ x: 0, y: 0 });
+  const mobileZoomPointersRef = useRef(new Map<number, MobileSectionPoint>());
+  const mobileZoomGestureRef = useRef<MobileSectionGesture | null>(null);
+  const mobileSectionDragRef = useRef<{
+    pointerId: number;
+    sourceId: string;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
   const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(null);
   const sectionRefs = useRef(new Map<string, HTMLDivElement>());
@@ -1578,9 +1638,332 @@ export function ModuleEditor({
     });
   }
 
+  function applyMobileZoomTransform(scale: number, pan: MobileSectionPoint) {
+    const nextScale = Math.min(2.5, Math.max(0.45, scale));
+    mobileZoomScaleRef.current = nextScale;
+    mobileZoomPanRef.current = pan;
+    if (mobileZoomCanvasRef.current) {
+      mobileZoomCanvasRef.current.style.transform =
+        `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${nextScale})`;
+    }
+  }
+
+  function enterMobileZoomMode() {
+    mobileZoomFocusPendingRef.current = true;
+    mobileZoomReturnFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    mobileZoomScaleRef.current = 1;
+    mobileZoomPanRef.current = { x: 0, y: 0 };
+    mobileZoomPointersRef.current.clear();
+    mobileZoomGestureRef.current = null;
+    mobileSectionDragRef.current = null;
+    setDraggedSectionId(null);
+    setMobileZoomPercent(100);
+    setMobileZoomNotice(null);
+    const currentOrientation = window.screen.orientation?.type.startsWith("landscape")
+      ? "landscape"
+      : "portrait";
+    setMobileZoomOrientation(currentOrientation);
+    setMobileZoomMode(true);
+    if (mobileZoomCanvasRef.current) {
+      mobileZoomCanvasRef.current.style.transform = "translate3d(0, 0, 0) scale(1)";
+    }
+  }
+
+  const exitMobileZoomMode = useCallback(() => {
+    mobileZoomPointersRef.current.clear();
+    mobileZoomGestureRef.current = null;
+    mobileSectionDragRef.current = null;
+    mobileZoomScaleRef.current = 1;
+    mobileZoomPanRef.current = { x: 0, y: 0 };
+    if (mobileZoomCanvasRef.current) {
+      mobileZoomCanvasRef.current.style.removeProperty("transform");
+    }
+    setDraggedSectionId(null);
+    setMobileZoomPercent(100);
+    setMobileZoomMode(false);
+    const screenOrientation = window.screen.orientation as ScreenOrientation & {
+      unlock?: () => void;
+    };
+    screenOrientation?.unlock?.();
+
+    if (mobileZoomOwnsFullscreenRef.current) {
+      mobileZoomOwnsFullscreenRef.current = false;
+      if (isFullscreen) void toggleEditorFullscreen();
+    }
+  }, [isFullscreen, toggleEditorFullscreen]);
+
+  async function chooseMobileZoomOrientation(orientation: "portrait" | "landscape") {
+    setMobileZoomNotice(null);
+    const screenOrientation = window.screen.orientation as ScreenOrientation & {
+      lock?: (orientation: "portrait" | "landscape") => Promise<void>;
+    };
+    if (typeof screenOrientation?.lock !== "function") {
+      setMobileZoomOrientation(orientation);
+      setMobileZoomNotice(
+        `Rotate your device to ${orientation}; automatic orientation locking is not supported here.`,
+      );
+      return;
+    }
+
+    try {
+      if (!isFullscreen) {
+        mobileZoomOwnsFullscreenRef.current = true;
+        await toggleEditorFullscreen();
+      }
+      await screenOrientation.lock(orientation);
+      setMobileZoomOrientation(orientation);
+      setMobileZoomNotice(`${orientation === "landscape" ? "Landscape" : "Portrait"} view selected.`);
+    } catch {
+      setMobileZoomOrientation(orientation);
+      setMobileZoomNotice(
+        `Rotate your device to ${orientation}; this browser could not lock orientation automatically.`,
+      );
+    }
+  }
+
+  function handleMobileZoomPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (!mobileZoomMode || event.pointerType !== "touch") return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const dragHandle = target.closest<HTMLElement>("[data-pq-section-drag-handle]");
+    const sectionCard = dragHandle?.closest<HTMLElement>("[data-pq-section-id]");
+    if (dragHandle && sectionCard && lock.held) {
+      const sourceId = sectionCard.dataset.pqSectionId;
+      if (!sourceId) return;
+      event.preventDefault();
+      mobileZoomPointersRef.current.clear();
+      mobileZoomGestureRef.current = null;
+      mobileSectionDragRef.current = {
+        pointerId: event.pointerId,
+        sourceId,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
+
+    const viewport = mobileZoomViewportRef.current;
+    if (!viewport) return;
+    const bounds = viewport.getBoundingClientRect();
+    const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    const pointers = mobileZoomPointersRef.current;
+    pointers.set(event.pointerId, point);
+    const isInteractiveTarget = Boolean(
+      target.closest("button,input,textarea,select,a,[contenteditable='true']"),
+    );
+
+    if (pointers.size === 1) {
+      mobileZoomGestureRef.current = null;
+      if (isInteractiveTarget) return;
+      const pan = mobileZoomPanRef.current;
+      mobileZoomGestureRef.current = {
+        kind: "pan",
+        pointerId: event.pointerId,
+        startX: point.x,
+        startY: point.y,
+        startPanX: pan.x,
+        startPanY: pan.y,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } else if (pointers.size >= 2) {
+      const [first, second] = Array.from(pointers.values());
+      if (!first || !second) return;
+      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const scale = mobileZoomScaleRef.current;
+      const pan = mobileZoomPanRef.current;
+      mobileZoomGestureRef.current = {
+        kind: "pinch",
+        startDistance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+        startScale: scale,
+        anchorX: (midpoint.x - pan.x) / scale,
+        anchorY: (midpoint.y - pan.y) / scale,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    }
+  }
+
+  function handleMobileZoomPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!mobileZoomMode || event.pointerType !== "touch") return;
+    const sectionDrag = mobileSectionDragRef.current;
+    if (sectionDrag?.pointerId === event.pointerId) {
+      if (
+        !sectionDrag.moved &&
+        Math.hypot(event.clientX - sectionDrag.startX, event.clientY - sectionDrag.startY) > 8
+      ) {
+        sectionDrag.moved = true;
+        setDraggedSectionId(sectionDrag.sourceId);
+      }
+      if (sectionDrag.moved) event.preventDefault();
+      return;
+    }
+
+    const viewport = mobileZoomViewportRef.current;
+    const pointers = mobileZoomPointersRef.current;
+    if (!viewport || !pointers.has(event.pointerId)) return;
+    const bounds = viewport.getBoundingClientRect();
+    pointers.set(event.pointerId, {
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+    });
+
+    const gesture = mobileZoomGestureRef.current;
+    if (gesture?.kind === "pan" && gesture.pointerId === event.pointerId && pointers.size === 1) {
+      const point = pointers.get(event.pointerId);
+      if (!point) return;
+      applyMobileZoomTransform(mobileZoomScaleRef.current, {
+        x: gesture.startPanX + point.x - gesture.startX,
+        y: gesture.startPanY + point.y - gesture.startY,
+      });
+      event.preventDefault();
+    } else if (gesture?.kind === "pinch" && pointers.size >= 2) {
+      const [first, second] = Array.from(pointers.values());
+      if (!first || !second) return;
+      const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+      const scale = Math.min(2.5, Math.max(0.45, gesture.startScale * distance / gesture.startDistance));
+      const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      applyMobileZoomTransform(scale, {
+        x: midpoint.x - gesture.anchorX * scale,
+        y: midpoint.y - gesture.anchorY * scale,
+      });
+      event.preventDefault();
+    }
+  }
+
+  function handleMobileZoomPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (!mobileZoomMode || event.pointerType !== "touch") return;
+    const sectionDrag = mobileSectionDragRef.current;
+    if (sectionDrag?.pointerId === event.pointerId) {
+      mobileSectionDragRef.current = null;
+      if (sectionDrag.moved) {
+        const target = document
+          .elementFromPoint(event.clientX, event.clientY)
+          ?.closest<HTMLElement>("[data-pq-section-id]");
+        const targetId = target?.dataset.pqSectionId;
+        if (target && targetId && targetId !== sectionDrag.sourceId) {
+          reorderSection(
+            sectionDrag.sourceId,
+            targetId,
+            shouldInsertSectionAfter(target, event.clientX, event.clientY),
+          );
+        }
+      }
+      setDraggedSectionId(null);
+      return;
+    }
+
+    const pointers = mobileZoomPointersRef.current;
+    if (!pointers.has(event.pointerId)) return;
+    const wasPinching = mobileZoomGestureRef.current?.kind === "pinch";
+    pointers.delete(event.pointerId);
+    if (wasPinching) setMobileZoomPercent(Math.round(mobileZoomScaleRef.current * 100));
+
+    if (pointers.size === 1) {
+      const [pointerId, point] = Array.from(pointers.entries())[0] ?? [];
+      if (pointerId !== undefined && point) {
+        const pan = mobileZoomPanRef.current;
+        mobileZoomGestureRef.current = {
+          kind: "pan",
+          pointerId,
+          startX: point.x,
+          startY: point.y,
+          startPanX: pan.x,
+          startPanY: pan.y,
+        };
+      }
+    } else if (pointers.size === 0) {
+      mobileZoomGestureRef.current = null;
+    }
+  }
+
+  function handleMobileZoomPointerCancel(event: React.PointerEvent<HTMLDivElement>) {
+    if (!mobileZoomMode || event.pointerType !== "touch") return;
+    if (mobileSectionDragRef.current?.pointerId === event.pointerId) {
+      mobileSectionDragRef.current = null;
+      setDraggedSectionId(null);
+      return;
+    }
+    const pointers = mobileZoomPointersRef.current;
+    if (!pointers.has(event.pointerId)) return;
+    const wasPinching = mobileZoomGestureRef.current?.kind === "pinch";
+    pointers.delete(event.pointerId);
+    if (wasPinching) setMobileZoomPercent(Math.round(mobileZoomScaleRef.current * 100));
+    if (pointers.size === 1) {
+      const [pointerId, point] = Array.from(pointers.entries())[0] ?? [];
+      if (pointerId !== undefined && point) {
+        const pan = mobileZoomPanRef.current;
+        mobileZoomGestureRef.current = {
+          kind: "pan",
+          pointerId,
+          startX: point.x,
+          startY: point.y,
+          startPanX: pan.x,
+          startPanY: pan.y,
+        };
+      }
+    } else if (pointers.size === 0) {
+      mobileZoomGestureRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    if (mobileZoomMode) {
+      mobileZoomExitButtonRef.current?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (!mobileZoomFocusPendingRef.current) return;
+    mobileZoomFocusPendingRef.current = false;
+    const previousFocus = mobileZoomReturnFocusRef.current;
+    mobileZoomReturnFocusRef.current = null;
+    if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    else mobileZoomEntryButtonRef.current?.focus({ preventScroll: true });
+  }, [mobileZoomMode]);
+
+  useEffect(() => {
+    if (!mobileZoomMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        exitMobileZoomMode();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialogElement = mobileZoomDialogRef.current;
+      const focusableElements = Array.from(
+        dialogElement?.querySelectorAll<HTMLElement>(
+          'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]',
+        ) ?? [],
+      ).filter((element) => element.getClientRects().length > 0);
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+      if (!firstElement || !lastElement) {
+        event.preventDefault();
+        return;
+      }
+
+      const focusIsOutsideDialog = !dialogElement?.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === firstElement || focusIsOutsideDialog)) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === lastElement || focusIsOutsideDialog)
+      ) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [exitMobileZoomMode, mobileZoomMode]);
+
   const coverUrl = moduleImageUrl(coverPath);
-  const sectionZoomScale = sectionEditorZoom / 100;
-  const sectionCardMinWidth = Math.round(920 * sectionZoomScale);
 
   return (
     <div
@@ -2138,74 +2521,163 @@ export function ModuleEditor({
       </section>
 
       {/* WRITE YOUR MODULE + SECTION CARDS (Module Editor.png) */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#ddead1] bg-[#0F2E12] px-5 py-4 text-white sm:px-6">
-          <div>
-            <h2 className="text-lg font-bold text-white sm:text-xl">
-              Write Your Module
-            </h2>
-            <p className="mt-0.5 text-xs text-[#A9C78B]">
-              Use bold for terms that should become quiz questions. (
-              {totalChars.toLocaleString("en-US")} /{" "}
-              {MODULE_CHARACTER_LIMIT.toLocaleString("en-US")} chars)
+      <section
+        ref={mobileZoomDialogRef}
+        role={mobileZoomMode ? "dialog" : undefined}
+        aria-modal={mobileZoomMode || undefined}
+        aria-labelledby={mobileZoomMode ? "mobile-section-zoom-heading" : undefined}
+        className={
+          mobileZoomMode
+            ? "fixed inset-0 z-[10001] flex h-[100dvh] min-h-0 flex-col gap-3 overflow-hidden bg-[#0B220E] p-3 text-white"
+            : "space-y-4"
+        }
+        style={mobileZoomMode ? {
+          paddingTop: "max(0.75rem, env(safe-area-inset-top))",
+          paddingRight: "max(0.75rem, env(safe-area-inset-right))",
+          paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+          paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
+        } : undefined}
+      >
+        {mobileZoomMode ? (
+          <div className="shrink-0 rounded-2xl border border-white/15 bg-[#123317] p-3 shadow-card">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="mobile-section-zoom-heading" className="text-sm font-bold text-white">
+                  Zoom and drag sections
+                </h2>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
+                  Pinch with two fingers to zoom. Drag open space to pan; use a section grip to reorder.
+                </p>
+              </div>
+              <button
+                ref={mobileZoomExitButtonRef}
+                type="button"
+                onClick={exitMobileZoomMode}
+                aria-label="Exit zoom and drag mode"
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-[#163B19] px-3 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
+              >
+                <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <span>Exit zoom</span>
+              </button>
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Section workspace orientation"
+                className="inline-flex rounded-xl border border-white/15 bg-[#0F2E12] p-1"
+              >
+                <button
+                  type="button"
+                  aria-pressed={mobileZoomOrientation === "portrait"}
+                  onClick={() => void chooseMobileZoomOrientation("portrait")}
+                  className={`min-h-9 rounded-lg px-3 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    mobileZoomOrientation === "portrait"
+                      ? "bg-[#DCEBCA] text-[#0F2E12]"
+                      : "text-[#DCEBCA] hover:bg-white/10"
+                  }`}
+                >
+                  Portrait
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mobileZoomOrientation === "landscape"}
+                  onClick={() => void chooseMobileZoomOrientation("landscape")}
+                  className={`min-h-9 rounded-lg px-3 text-[11px] font-semibold transition-colors cursor-pointer ${
+                    mobileZoomOrientation === "landscape"
+                      ? "bg-[#DCEBCA] text-[#0F2E12]"
+                      : "text-[#DCEBCA] hover:bg-white/10"
+                  }`}
+                >
+                  Landscape
+                </button>
+              </div>
+              <output
+                aria-label="Current mobile section zoom"
+                className="min-w-12 text-right text-xs font-bold tabular-nums text-[#DCEBCA]"
+              >
+                {mobileZoomPercent}%
+              </output>
+            </div>
+            <p role="status" aria-live="polite" className="mt-2 text-[11px] leading-relaxed text-[#A9C78B]">
+              {mobileZoomNotice ?? "Choose portrait or landscape. Rotate your device if it does not switch automatically."}
             </p>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#ddead1] bg-[#0F2E12] px-5 py-4 text-white sm:px-6">
+            <div>
+              <h2 className="text-lg font-bold text-white sm:text-xl">
+                Write Your Module
+              </h2>
+              <p className="mt-0.5 text-xs text-[#A9C78B]">
+                Use bold for terms that should become quiz questions. (
+                {totalChars.toLocaleString("en-US")} /{" "}
+                {MODULE_CHARACTER_LIMIT.toLocaleString("en-US")} chars)
+              </p>
+            </div>
+            <button
+              ref={mobileZoomEntryButtonRef}
+              type="button"
+              onClick={enterMobileZoomMode}
+              className="pq-mobile-zoom-entry inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#A9C78B]/45 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
+            >
+              <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <span>Zoom and drag</span>
+            </button>
+          </div>
+        )}
 
         <div
-          className="grid min-w-0 items-start gap-4"
-          style={{
-            gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${sectionCardMinWidth}px), 1fr))`,
-          }}
+          ref={mobileZoomViewportRef}
+          onPointerDown={handleMobileZoomPointerDown}
+          onPointerMove={handleMobileZoomPointerMove}
+          onPointerUp={handleMobileZoomPointerUp}
+          onPointerCancel={handleMobileZoomPointerCancel}
+          className={mobileZoomMode
+            ? "relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/15 bg-[#F3F6F0] touch-none overscroll-contain select-none"
+            : "min-w-0"}
         >
-          {sectionDrafts.map((sec, idx) => (
-            <div
-              key={sec.id}
-              ref={(element) => {
-                if (element) sectionRefs.current.set(sec.id, element);
-                else sectionRefs.current.delete(sec.id);
-              }}
-              onDragOver={(event) => {
-                if (!draggedSectionId || draggedSectionId === sec.id) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                const sourceId =
-                  event.dataTransfer.getData("text/plain") || draggedSectionId;
-                if (sourceId) {
-                  const bounds = event.currentTarget.getBoundingClientRect();
-                  const siblings = Array.from(
-                    event.currentTarget.parentElement?.children ?? [],
-                  );
-                  const sharesRow = siblings.some(
-                    (sibling) =>
-                      sibling !== event.currentTarget &&
-                      sibling instanceof HTMLElement &&
-                      Math.abs(sibling.getBoundingClientRect().top - bounds.top) < 2,
-                  );
-                  const insertAfter = sharesRow
-                    ? event.clientX >= bounds.left + bounds.width / 2
-                    : event.clientY >= bounds.top + bounds.height / 2;
-                  reorderSection(sourceId, sec.id, insertAfter);
-                }
-                setDraggedSectionId(null);
-              }}
-              className="min-w-0 scroll-mt-24"
-            >
+          <div
+            ref={mobileZoomCanvasRef}
+            className={`grid min-w-0 items-start gap-4 ${mobileZoomMode ? "w-full origin-top-left p-3 will-change-transform" : ""}`}
+            style={{
+              gridTemplateColumns: `repeat(${mobileZoomMode ? "auto-fill" : "auto-fit"}, minmax(min(100%, ${mobileZoomMode ? 384 : 768}px), 1fr))`,
+            }}
+          >
+            {sectionDrafts.map((sec, idx) => (
               <div
-                className="min-w-0"
-                style={{
-                  zoom: `${sectionEditorZoom}%`,
-                  width: `${100 / sectionZoomScale}%`,
+                key={sec.id}
+                ref={(element) => {
+                  if (element) sectionRefs.current.set(sec.id, element);
+                  else sectionRefs.current.delete(sec.id);
                 }}
+                onDragOver={(event) => {
+                  if (!draggedSectionId || draggedSectionId === sec.id) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const sourceId =
+                    event.dataTransfer.getData("text/plain") || draggedSectionId;
+                  if (sourceId) {
+                    const insertAfter = shouldInsertSectionAfter(
+                      event.currentTarget,
+                      event.clientX,
+                      event.clientY,
+                    );
+                    reorderSection(sourceId, sec.id, insertAfter);
+                  }
+                  setDraggedSectionId(null);
+                }}
+                data-pq-section-id={sec.id}
+                className="min-w-0 scroll-mt-24"
               >
                 <SectionBodyEditor
                   sectionIndex={idx}
                   section={sec}
                   moduleId={moduleId}
                   editable={lock.held}
+                  mobileZoomMode={mobileZoomMode}
                   savedTerms={terms.map((t) => ({
                     ...t,
                     normalized: t.normalized || normalizeTerm(t.term),
@@ -2264,57 +2736,9 @@ export function ModuleEditor({
                   onRefreshTerms={() => router.refresh()}
                 />
               </div>
-            </div>
-          ))}
-        </div>
-
-        <div
-          role="group"
-          aria-label="Section editor zoom"
-          className="pq-editor-zoom-status sticky bottom-16 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#3F7A2E]/70 bg-[#0F2E12]/95 px-4 py-3 text-white shadow-card backdrop-blur-md md:bottom-0"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-medium text-[#CFE1B9]">Section zoom</span>
-            <div className="inline-flex items-center overflow-hidden rounded-xl border border-white/15 bg-[#163B19]">
-              <button
-                type="button"
-                disabled={sectionEditorZoom <= 50}
-                onClick={() => setSectionEditorZoom((zoom) => Math.max(50, zoom - 10))}
-                aria-label="Zoom out sections"
-                title="Zoom out"
-                className="flex h-10 w-10 shrink-0 items-center justify-center text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-              >
-                <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </button>
-              <output
-                aria-live="polite"
-                aria-label="Current section zoom"
-                className="min-w-14 px-2 text-center text-xs font-bold tabular-nums text-white"
-              >
-                {sectionEditorZoom}%
-              </output>
-              <button
-                type="button"
-                disabled={sectionEditorZoom >= 150}
-                onClick={() => setSectionEditorZoom((zoom) => Math.min(150, zoom + 10))}
-                aria-label="Zoom in sections"
-                title="Zoom in"
-                className="flex h-10 w-10 shrink-0 items-center justify-center text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-              >
-                <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </button>
-            </div>
+            ))}
           </div>
 
-          <button
-            type="button"
-            disabled={sectionEditorZoom === 100}
-            onClick={() => setSectionEditorZoom(100)}
-            aria-label="Reset section zoom to 100 percent"
-            className="rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-          >
-            Reset to 100%
-          </button>
         </div>
       </section>
       {actionTarget

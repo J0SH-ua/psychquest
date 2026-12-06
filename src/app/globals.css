@@ -2041,6 +2041,16 @@ html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fa
   scrollbar-color: #4ca644 #102013;
 }
 
+.pq-mobile-zoom-entry {
+  display: none;
+}
+
+@media (pointer: coarse) and (max-width: 1024px) {
+  .pq-mobile-zoom-entry {
+    display: inline-flex;
+  }
+}
+
 :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
   position: fixed;
   inset: 0;
@@ -2077,10 +2087,6 @@ html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fa
   border: 1px solid #e3eed8;
   border-radius: 9999px;
   background: #3f7a2e;
-}
-
-:is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) .pq-editor-zoom-status {
-  bottom: 0;
 }
 
 html.dark :is(.pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback) {
