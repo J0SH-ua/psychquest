@@ -99,13 +99,13 @@ export function FullscreenSectionNavigation({
                     aria-current={selected ? "location" : undefined}
                     className={`group flex min-h-10 w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left text-xs leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] cursor-pointer ${
                       selected
-                        ? "border-[#245A1F] bg-[#245A1F] font-semibold text-white dark:border-[#4C8B37] dark:bg-[#2D6429]"
+                        ? "pq-reader-toc-current font-semibold"
                         : darkSurface
                           ? "border-transparent text-[#DCEBCA] hover:border-white/10 hover:bg-[#203A24] hover:text-white"
                           : "border-transparent text-[#34482F] hover:border-[#b3cf99] hover:bg-[#E8F1E1] hover:text-[#0F2E12]"
                     }`}
                   >
-                    <span className={`mt-px shrink-0 font-bold tabular-nums ${selected ? "text-[#DCEBCA]" : "text-[#3F7A2E] dark:text-[#9BE086]"}`}>
+                    <span className={`mt-px shrink-0 font-bold tabular-nums ${selected ? "pq-reader-toc-current-number" : "text-[#3F7A2E] dark:text-[#9BE086]"}`}>
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span className="min-w-0 flex-1 break-words">

@@ -1181,6 +1181,7 @@ export function ModuleEditor({
     startX: number;
     startY: number;
     moved: boolean;
+    pointerCaptured: boolean;
   } | null>(null);
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
   const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(null);
@@ -1744,12 +1745,38 @@ export function ModuleEditor({
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
+    // A single touch on the card can become a reorder; keep controls clickable
+    // and wait for movement before capturing card touches so taps can set the caret.
+    let resumePendingSectionAsPinch = false;
+    const pendingSectionDrag = mobileSectionDragRef.current;
+    if (pendingSectionDrag) {
+      if (pendingSectionDrag.pointerCaptured || pendingSectionDrag.moved) return;
+      const viewport = mobileZoomViewportRef.current;
+      if (!viewport) return;
+      const bounds = viewport.getBoundingClientRect();
+      mobileZoomPointersRef.current.clear();
+      mobileZoomPointersRef.current.set(pendingSectionDrag.pointerId, {
+        x: pendingSectionDrag.startX - bounds.left,
+        y: pendingSectionDrag.startY - bounds.top,
+      });
+      mobileSectionDragRef.current = null;
+      resumePendingSectionAsPinch = true;
+    }
+
     const dragHandle = target.closest<HTMLElement>("[data-pq-section-drag-handle]");
-    const sectionCard = dragHandle?.closest<HTMLElement>("[data-pq-section-id]");
-    if (dragHandle && sectionCard && lock.held) {
+    const sectionCard = target.closest<HTMLElement>("[data-pq-section-id]");
+    const isSectionControl = Boolean(
+      target.closest("button:not([data-pq-section-drag-handle]),input,textarea,select,a,[role='button']"),
+    );
+    if (
+      !resumePendingSectionAsPinch &&
+      sectionCard &&
+      lock.held &&
+      (dragHandle || (!isSectionControl && mobileZoomPointersRef.current.size === 0))
+    ) {
       const sourceId = sectionCard.dataset.pqSectionId;
       if (!sourceId) return;
-      event.preventDefault();
+      const pointerCaptured = Boolean(dragHandle);
       mobileZoomPointersRef.current.clear();
       mobileZoomGestureRef.current = null;
       mobileSectionDragRef.current = {
@@ -1758,8 +1785,12 @@ export function ModuleEditor({
         startX: event.clientX,
         startY: event.clientY,
         moved: false,
+        pointerCaptured,
       };
-      event.currentTarget.setPointerCapture(event.pointerId);
+      if (dragHandle) {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
       return;
     }
 
@@ -1813,6 +1844,10 @@ export function ModuleEditor({
         Math.hypot(event.clientX - sectionDrag.startX, event.clientY - sectionDrag.startY) > 8
       ) {
         sectionDrag.moved = true;
+        if (!sectionDrag.pointerCaptured) {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          sectionDrag.pointerCaptured = true;
+        }
         setDraggedSectionId(sectionDrag.sourceId);
       }
       if (sectionDrag.moved) event.preventDefault();
@@ -2570,7 +2605,7 @@ export function ModuleEditor({
                   Zoom and drag sections
                 </h2>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
-                  Pinch with two fingers to zoom down to 20%. Drag open space to pan; use a section grip to reorder.
+                  Pinch with two fingers to zoom down to 20%. Drag open space to pan; touch-drag a section card (not its buttons or inputs) to reorder.
                 </p>
               </div>
               <button
