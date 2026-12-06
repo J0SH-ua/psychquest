@@ -24,18 +24,13 @@ import {
 } from "@/components/ui/MotionPrimitives";
 import type { ChallengeCenterPayload } from "@/lib/data/practice";
 import type { LeaderboardRow } from "@/lib/data/quiz";
+import { formatChallengeTimer, parseChallengeTimerInput } from "@/lib/quiz/timer";
 import {
   createPreviewAttempt,
   getPreviewAttempts,
   getPreviewProfileOverrides,
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
-
-function formatTimerLabel(seconds: number) {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins}:${String(secs).padStart(2, "0")}`;
-}
 
 function formatDurationSec(ms: number) {
   const totalSeconds = Math.max(1, Math.round(ms / 1000));
@@ -107,13 +102,10 @@ export function ChallengeCenterClient({
     [data.challenges, selectedId],
   );
   const selectedTimerText = selectedChallenge
-    ? timerDrafts[selectedChallenge.id] ?? String(selectedChallenge.time_limit_seconds)
+    ? timerDrafts[selectedChallenge.id] ?? formatChallengeTimer(selectedChallenge.time_limit_seconds)
     : "";
-  const selectedTimeLimitSeconds = Number(selectedTimerText);
-  const isSelectedTimerValid =
-    Number.isInteger(selectedTimeLimitSeconds) &&
-    selectedTimeLimitSeconds >= 60 &&
-    selectedTimeLimitSeconds <= 3600;
+  const selectedTimeLimitSeconds = parseChallengeTimerInput(selectedTimerText);
+  const isSelectedTimerValid = selectedTimeLimitSeconds !== null;
 
   // Modules this challenge can be scoped to, in course order.
   const poolModules = useMemo(() => {
@@ -229,8 +221,8 @@ export function ChallengeCenterClient({
 
   function handleStartChallenge() {
     if (!selectedChallenge || scopeModuleIds.length === 0) return;
-    if (!isSelectedTimerValid) {
-      setErrorMsg("Choose a time limit from 60 to 3600 seconds (1–60 minutes).");
+    if (selectedTimeLimitSeconds === null) {
+      setErrorMsg("Enter a timer between 01:00 and 60:00 in minutes:seconds format.");
       return;
     }
     setErrorMsg(null);
@@ -488,10 +480,8 @@ export function ChallengeCenterClient({
                           />
                           <span>
                             <strong className="font-bold">
-                              {formatTimerLabel(
-                                isSelectedTimerValid
-                                  ? selectedTimeLimitSeconds
-                                  : selectedChallenge.time_limit_seconds,
+                              {formatChallengeTimer(
+                                selectedTimeLimitSeconds ?? selectedChallenge.time_limit_seconds,
                               )}
                             </strong>{" "}
                             timer for this run
@@ -514,12 +504,13 @@ export function ChallengeCenterClient({
 
                       <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[#b3cf99]/70 pt-3">
                         <label className="block">
-                          <span className="block text-xs font-semibold text-[#245A1F]">Your timer (seconds)</span>
+                          <span className="block text-xs font-semibold text-[#245A1F]">Your timer (mins:seconds)</span>
                           <input
-                            type="number"
-                            min={60}
-                            max={3600}
-                            step={1}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={5}
+                            placeholder="02:30"
+                            pattern="\d{1,2}:[0-5]\d"
                             value={selectedTimerText}
                             aria-describedby="challenge-timer-help"
                             aria-invalid={!isSelectedTimerValid}
@@ -537,8 +528,8 @@ export function ChallengeCenterClient({
                           className={`max-w-sm text-[11px] leading-relaxed ${isSelectedTimerValid ? "text-[#4b6043]" : "font-semibold text-red-700"}`}
                         >
                           {isSelectedTimerValid
-                            ? `Default: ${formatTimerLabel(selectedChallenge.time_limit_seconds)}. Choose 60–3600 seconds (1–60 minutes); your choice applies only to this attempt.`
-                            : "Enter a whole number from 60 to 3600 seconds."}
+                            ? `Default: ${formatChallengeTimer(selectedChallenge.time_limit_seconds)}. Enter mins:seconds from 01:00 to 60:00 (for example, 02:30); your choice applies only to this attempt.`
+                            : "Enter mins:seconds between 01:00 and 60:00 (for example, 02:30)."}
                         </p>
                       </div>
 
