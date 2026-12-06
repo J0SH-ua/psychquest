@@ -163,8 +163,8 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   return (
     <>
-      {/* Mobile admin navigation stays reachable beneath the app bar and can fold away while scrolling. */}
-      <div className="pq-admin-mobile-sticky mb-4 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-40 rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news md:top-[calc(4rem+env(safe-area-inset-top))] lg:hidden">
+      {/* Keep the compact mobile admin navigator sticky below the app bar; its section list expands on demand. */}
+      <div className="pq-admin-mobile-sticky sticky top-[calc(var(--pq-header-h,56px)+0.5rem)] z-40 w-full min-w-0 rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news lg:hidden">
         <div className="flex items-center justify-between gap-3 px-1 py-0.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#E6F0DF] text-[#245A1F]">

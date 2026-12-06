@@ -19,6 +19,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { notifyWorking } from "@/components/ui/NavigationFeedback";
+import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 
 export type DashboardDirectoryItem = {
   num: string;
@@ -233,7 +234,10 @@ export function DashboardDirectoryNav({
 
       const targetEl = document.getElementById(id);
       if (targetEl) {
-        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        targetEl.scrollIntoView({
+          behavior: getPreferredScrollBehavior(),
+          block: "start",
+        });
         window.history.replaceState(null, "", `#${id}`);
       }
 

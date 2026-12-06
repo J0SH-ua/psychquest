@@ -153,6 +153,7 @@ textarea,
 .pq-scroll-x {
   overflow-x: auto;
   overflow-y: hidden;
+  scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
@@ -294,7 +295,7 @@ textarea,
    4. Scroll driven       - Progress follows scroll ([data-sr-progress-bar])
    5. Zoom on scroll      - Image grows as it passes ([data-sr-zoom])
    6. Parallax            - Background moves slower ([data-sr-parallax])
-   7. Horizontal scroll   - Vertical -> sideways track ([data-sr-hscroll])
+   7. Horizontal scroll   - Native touch/trackpad rails (.pq-scroll-x)
    8. Scrollytelling      - Steps play, scene stays put ([data-sr-scrolly])
    ========================================================================== */
 
@@ -549,35 +550,19 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   will-change: transform;
 }
 
-/* 7. Horizontal scroll: Vertical scroll translates sideways track inside clipped sticky stage */
-[data-sr-hscroll-track] {
-  transform: translate3d(var(--pq-hscroll-x, 0px), 0, 0);
-  will-change: transform;
-}
-
+/* 7. Horizontal scroll: Native overflow rails use `.pq-scroll-x`; no vertical-scroll translation. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  html[data-pq-dashboard-practice-snap="true"] {
+  .pq-scroll-x {
+    scroll-behavior: auto;
     scroll-snap-type: none;
   }
 
-  .pq-dashboard-module-track {
-    min-height: 0 !important;
-  }
-
-  .pq-dashboard-module-track [data-sr-hscroll-pin] {
-    position: static !important;
-    top: auto !important;
-    overflow: visible !important;
-  }
-
-  .pq-dashboard-module-track [data-sr-hscroll-track] {
-    width: 100% !important;
-    flex-wrap: wrap;
-    transform: none !important;
+  html[data-pq-dashboard-practice-snap="true"] {
+    scroll-snap-type: none;
   }
 
   .sr-reveal,
@@ -594,8 +579,7 @@ html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
   .pq-stage-bar-y,
   .pq-stage-bar-x,
   [data-sr-zoom],
-  [data-sr-parallax],
-  [data-sr-hscroll-track] {
+  [data-sr-parallax] {
     transform: none !important;
     transition: none !important;
   }
@@ -3527,6 +3511,31 @@ html[data-pq-site-theme="active"] [class~="ring-[#9BE086]/60"] {
 
 html[data-pq-site-theme="active"] [class~="ring-[#A9C78B]/45"] {
   --tw-ring-color: color-mix(in srgb, var(--pq-theme-accent-soft) 45%, transparent) !important;
+}
+
+/* Keep the module section workspace's drag and keyboard-focus indicators in
+   the selected site palette, including the dark mobile zoom controls. */
+[data-pq-mobile-section-workspace] button:focus-visible {
+  outline: 2px solid #6e9a47;
+  outline-offset: 2px;
+}
+
+html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] button:focus-visible {
+  outline-color: var(--pq-theme-accent) !important;
+  border-color: var(--pq-theme-accent) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] .pq-section-drag-highlight {
+  border-color: var(--pq-theme-accent) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="border-white/15"],
+html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="border-white/20"] {
+  border-color: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-border)) !important;
+}
+
+html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="hover:bg-white/10"]:hover {
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 18%, var(--pq-theme-header)) !important;
 }
 
 html[data-pq-site-theme="active"] [class~="from-[#245A1F]"][class~="via-[#59B04E]"][class~="to-[#A9C78B]"],

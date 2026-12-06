@@ -25,6 +25,10 @@ import { ProgressRing } from "@/components/module/ProgressRing";
 import { DashboardPageSkeleton } from "@/components/ui/AnimatedSkeleton";
 import { Badge } from "@/components/ui/Badge";
 import { loadDashboardData } from "@/lib/data/dashboard";
+import {
+  normalizeCourseName,
+  PSYCHOLOGY_COURSE_NAME,
+} from "@/lib/course";
 
 function formatQuestionType(qt: string) {
   switch (qt) {
@@ -107,8 +111,11 @@ async function DashboardContent() {
     },
   ];
 
+  const profileCourse =
+    normalizeCourseName(data.profile.course) || PSYCHOLOGY_COURSE_NAME;
+
   const profileSubline = [
-    data.profile.course || "College of Arts & Sciences",
+    profileCourse,
     data.profile.year_level ? `Year ${data.profile.year_level}` : null,
     data.profile.section ? `Section ${data.profile.section}` : null,
   ]
@@ -132,7 +139,7 @@ async function DashboardContent() {
         <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div data-sr="left" className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-[#CFE1B9] sm:text-xs">
-              <span>{data.profile.course || "BS Psychology"}</span>
+              <span>{profileCourse}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-75" strokeWidth={2} aria-hidden="true" />
               <span className="text-[#DCEBCA]">Dashboard</span>
             </div>
@@ -396,7 +403,6 @@ async function DashboardContent() {
               {/* SECTION 01: Continue Reading - Pattern 1: Sticky Positioning ("Headers pin, then hand off") */}
               <section
                 id="section-reading"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -486,7 +492,6 @@ async function DashboardContent() {
               {/* SECTION 02: Flashcards & Practice - Pattern 1 (Sticky Handoff) + Pattern 8 (Scrollytelling) */}
               <section
                 id="section-practice"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -517,7 +522,6 @@ async function DashboardContent() {
               {/* SECTION 03: Timed Challenges - Pattern 1 (Sticky Handoff) */}
               <section
                 id="section-challenges"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -632,7 +636,6 @@ async function DashboardContent() {
               {/* SECTION 04: Weekly Standing - Pattern 1 (Sticky Handoff) + Pattern 3 (Scroll Triggered) */}
               <section
                 id="section-leaderboard"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">
@@ -660,7 +663,6 @@ async function DashboardContent() {
               {/* SECTION 05: Module Library - Pattern 1 (Sticky Handoff) + Pattern 7 (Horizontal Scroll) */}
               <section
                 id="section-library"
-                data-sr-spy-section=""
                 className="relative min-w-0 scroll-mt-20 space-y-4"
               >
                 <div className="pq-sticky-handoff flex items-center justify-between gap-2 border-b border-[#EEF3E9] bg-white/95 py-2.5 backdrop-blur-md">

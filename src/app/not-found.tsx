@@ -15,7 +15,7 @@ export default function NotFound() {
                 PSY E4
               </span>
               <span className="mt-0.5 block text-[8px] font-medium uppercase leading-tight tracking-[0.02em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
-                College of Arts &amp; Sciences
+                Bachelor of Science in Psychology
               </span>
             </span>
           </Link>
