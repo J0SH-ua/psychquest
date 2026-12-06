@@ -39,6 +39,11 @@ type TutorialStep = "invite" | "choose" | "video" | "thanks";
 type TutorialMode = "first-login" | "profile";
 
 const noopSubscribe = () => () => {};
+const TUTORIAL_PROMPT_DISMISSED_SESSION_PREFIX = "pq_tutorial_prompt_dismissed_session";
+
+function tutorialPromptDismissedSessionKey(userId: string): string {
+  return `${TUTORIAL_PROMPT_DISMISSED_SESSION_PREFIX}:${userId}`;
+}
 
 type TutorialTheme = Pick<
   SiteThemePalette,
@@ -255,6 +260,7 @@ function TutorialExperience({
   const [step, setStep] = useState<TutorialStep>(isFirstLogin ? "invite" : "choose");
   const [device, setDevice] = useState<TutorialDevice | null>(null);
   const [saving, setSaving] = useState(false);
+  const [dontShowAgain, setDontShowAgain] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const portalReady = useSyncExternalStore(
     noopSubscribe,
@@ -338,7 +344,7 @@ function TutorialExperience({
     }
     if (event.key !== "Tab" || !panelRef.current) return;
     const focusables = panelRef.current.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), iframe, a[href], [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), input:not([disabled]), iframe, a[href], [tabindex]:not([tabindex="-1"])',
     );
     if (!focusables.length) return;
     const first = focusables[0];
@@ -460,19 +466,33 @@ function TutorialExperience({
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">
                 Learn where to find modules, track your reading, review flashcards, and join weekly challenges.
               </p>
-              <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
+              <label className="mx-auto mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#F8FAF6] dark:text-[#DCEBCA] dark:hover:bg-white/5">
+                <input
+                  type="checkbox"
+                  checked={dontShowAgain}
+                  onChange={(event) => setDontShowAgain(event.currentTarget.checked)}
+                  disabled={saving}
+                  className="h-4 w-4 shrink-0 cursor-pointer accent-[#245A1F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] dark:accent-[#9BE086]"
+                />
+                <span>Don’t show this again</span>
+              </label>
+              <div className="mt-5 flex flex-col justify-center gap-2.5 sm:flex-row">
                 <button
                   ref={initialFocusRef}
                   type="button"
                   onClick={() => setStep("choose")}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A95B] focus-visible:ring-offset-2 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
+                  disabled={saving}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A95B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
                 >
                   <span>Yes, show me</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => void finishFirstLogin()}
+                  onClick={() => {
+                    if (dontShowAgain) void finishFirstLogin();
+                    else requestClose();
+                  }}
                   disabled={saving}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-3 text-sm font-semibold text-[#245A1F] transition-colors hover:bg-[#F4F7F1] disabled:cursor-wait disabled:opacity-70 dark:border-white/15 dark:bg-[#172B1A] dark:text-[#DCEBCA] dark:hover:bg-[#203A24] cursor-pointer"
                 >
@@ -626,11 +646,23 @@ function TutorialExperience({
 }
 
 /** Blocks the first app visit until the user chooses or skips the introduction. */
-export function TutorialOnboardingGate({ shouldPrompt }: { shouldPrompt: boolean }) {
+export function TutorialOnboardingGate({
+  shouldPrompt,
+  userId,
+}: {
+  shouldPrompt: boolean;
+  userId: string;
+}) {
   const [ready, setReady] = useState(false);
+  const sessionDismissalKey = tutorialPromptDismissedSessionKey(userId);
 
   useEffect(() => {
     if (!shouldPrompt) return;
+    try {
+      if (window.sessionStorage.getItem(sessionDismissalKey) === "1") return;
+    } catch {
+      // Continue to the prompt when browser storage is unavailable.
+    }
 
     let active = true;
     let gateFallbackTimer: number | null = null;
@@ -674,9 +706,16 @@ export function TutorialOnboardingGate({ shouldPrompt }: { shouldPrompt: boolean
     return () => {
       active = false;
     };
-  }, [shouldPrompt]);
+  }, [sessionDismissalKey, shouldPrompt]);
 
-  const close = useCallback(() => setReady(false), []);
+  const close = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(sessionDismissalKey, "1");
+    } catch {
+      // The gate still closes for this mounted layout if storage is unavailable.
+    }
+    setReady(false);
+  }, [sessionDismissalKey]);
   if (!shouldPrompt || !ready) return null;
   return <TutorialExperience mode="first-login" onClose={close} />;
 }

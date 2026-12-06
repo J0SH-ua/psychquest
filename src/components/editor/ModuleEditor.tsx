@@ -18,6 +18,7 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import {
   AlertCircle,
   ArrowDown,
+  ArrowLeftRight,
   ArrowUp,
   Bold,
   BookOpen,
@@ -249,7 +250,10 @@ function SectionBodyEditor({
   onDelete,
   onDragHandleStart,
   onDragHandleEnd,
+  onSelectForSwap,
   isDragging,
+  isSelectedForSwap,
+  selectedSectionLabel,
   canMoveUp,
   canMoveDown,
   canDelete,
@@ -268,7 +272,10 @@ function SectionBodyEditor({
   onDelete: () => void;
   onDragHandleStart: (event: React.DragEvent<HTMLButtonElement>) => void;
   onDragHandleEnd: () => void;
+  onSelectForSwap: () => void;
   isDragging: boolean;
+  isSelectedForSwap: boolean;
+  selectedSectionLabel: string | null;
   canMoveUp: boolean;
   canMoveDown: boolean;
   canDelete: boolean;
@@ -535,6 +542,20 @@ function SectionBodyEditor({
   }
 
   const numLabel = `SECTION ${String(sectionIndex + 1).padStart(2, "0")}`;
+  const reorderControlLabel = mobileZoomMode
+    ? isSelectedForSwap
+      ? `Cancel swap selection for ${numLabel}`
+      : selectedSectionLabel
+        ? `Swap ${selectedSectionLabel} with ${numLabel}`
+        : `Select ${numLabel} to swap with another section`
+    : `Drag ${numLabel} to reorder`;
+  const reorderControlTitle = mobileZoomMode
+    ? isSelectedForSwap
+      ? "Tap again to cancel the selection."
+      : selectedSectionLabel
+        ? `Tap to swap positions with ${selectedSectionLabel}.`
+        : "Tap to select this section, then tap another section label to swap positions."
+    : "Drag to reorder; use the arrow buttons for keyboard reordering";
 
   return (
     <article
@@ -543,38 +564,63 @@ function SectionBodyEditor({
           ? mobileZoomMode
             ? "z-20 scale-[1.015] border-2 border-[#245A1F] bg-[#F8FAF6] opacity-100 shadow-2xl ring-4 ring-[#A9C78B]/80 pq-section-drag-highlight"
             : "z-10 border-[#3F7A2E] opacity-70 shadow-lg pq-section-drag-highlight"
-          : ""
+          : isSelectedForSwap
+            ? "z-20 scale-[1.015] border-2 border-[#245A1F] bg-[#F8FAF6] shadow-2xl ring-4 ring-[#A9C78B]/80 pq-section-drag-highlight"
+            : ""
       }`}
     >
       {/* SECTION HEADER + REORDER / DELETE CONTROLS (Module Editor.png) */}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#245A1F]">
-          {numLabel}
-        </span>
-
-        <div className="flex items-center gap-1.5">
+        {mobileZoomMode ? (
           <button
             type="button"
             disabled={!editable}
-            draggable={editable && !mobileZoomMode}
-            data-pq-section-drag-handle=""
-            aria-label={`Drag ${numLabel} to reorder`}
-            title={mobileZoomMode ? "Touch and drag to reorder" : "Drag to reorder; use the arrow buttons for keyboard reordering"}
-            onDragStart={onDragHandleStart}
-            onDragEnd={onDragHandleEnd}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowUp") {
-                event.preventDefault();
-                onMoveUp();
-              } else if (event.key === "ArrowDown") {
-                event.preventDefault();
-                onMoveDown();
-              }
-            }}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-grab enabled:active:cursor-grabbing cursor-pointer"
+            aria-label={reorderControlLabel}
+            aria-pressed={isSelectedForSwap}
+            title={reorderControlTitle}
+            onClick={onSelectForSwap}
+            className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.14em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
+              isSelectedForSwap
+                ? "border-[#245A1F] bg-[#DCEBCA] text-[#0F2E12] ring-2 ring-[#A9C78B]"
+                : selectedSectionLabel
+                  ? "border-[#6E9A47] bg-[#EEF3E9] text-[#245A1F]"
+                  : "border-[#ddead1] bg-[#F8FAF6] text-[#245A1F]"
+            }`}
           >
-            <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <span>{numLabel}</span>
+            <ArrowLeftRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           </button>
+        ) : (
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#245A1F]">
+            {numLabel}
+          </span>
+        )}
+
+        <div className="flex items-center gap-1.5">
+          {!mobileZoomMode && (
+            <button
+              type="button"
+              disabled={!editable}
+              draggable={editable}
+              data-pq-section-drag-handle=""
+              aria-label={`Drag ${numLabel} to reorder`}
+              title="Drag to reorder; use the arrow buttons for keyboard reordering"
+              onDragStart={onDragHandleStart}
+              onDragEnd={onDragHandleEnd}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowUp") {
+                  event.preventDefault();
+                  onMoveUp();
+                } else if (event.key === "ArrowDown") {
+                  event.preventDefault();
+                  onMoveDown();
+                }
+              }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-grab enabled:active:cursor-grabbing cursor-pointer"
+            >
+              <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             disabled={!editable || !canMoveUp}
@@ -1175,15 +1221,8 @@ export function ModuleEditor({
   const mobileZoomPanRef = useRef({ x: 0, y: 0 });
   const mobileZoomPointersRef = useRef(new Map<number, MobileSectionPoint>());
   const mobileZoomGestureRef = useRef<MobileSectionGesture | null>(null);
-  const mobileSectionDragRef = useRef<{
-    pointerId: number;
-    sourceId: string;
-    startX: number;
-    startY: number;
-    moved: boolean;
-    pointerCaptured: boolean;
-  } | null>(null);
   const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
+  const [sectionToSwapId, setSectionToSwapId] = useState<string | null>(null);
   const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(null);
   const sectionRefs = useRef(new Map<string, HTMLDivElement>());
 
@@ -1243,6 +1282,13 @@ export function ModuleEditor({
     draggedSectionIndex >= 0
       ? `Section ${String(draggedSectionIndex + 1).padStart(2, "0")}`
       : "section";
+  const sectionToSwapIndex = sectionToSwapId
+    ? sectionDrafts.findIndex((section) => section.id === sectionToSwapId)
+    : -1;
+  const selectedSectionLabel =
+    sectionToSwapIndex >= 0
+      ? `SECTION ${String(sectionToSwapIndex + 1).padStart(2, "0")}`
+      : null;
 
   useEffect(() => {
     if (!sectionToScrollTo) return;
@@ -1652,6 +1698,50 @@ export function ModuleEditor({
     });
   }
 
+  function handleSectionSwapTap(sectionId: string) {
+    if (!lock.held) return;
+
+    if (!sectionToSwapId) {
+      if (!sectionDrafts.some((section) => section.id === sectionId)) return;
+      setSectionToSwapId(sectionId);
+      setMobileZoomNotice(null);
+      return;
+    }
+
+    const sourceIndex = sectionDrafts.findIndex(
+      (section) => section.id === sectionToSwapId,
+    );
+    const destinationIndex = sectionDrafts.findIndex(
+      (section) => section.id === sectionId,
+    );
+    if (sourceIndex < 0 || destinationIndex < 0) {
+      setSectionToSwapId(null);
+      setMobileZoomNotice("Select a section again to swap its position.");
+      return;
+    }
+
+    const sourceLabel = `SECTION ${String(sourceIndex + 1).padStart(2, "0")}`;
+    if (sectionToSwapId === sectionId) {
+      setSectionToSwapId(null);
+      setMobileZoomNotice(`${sourceLabel} swap selection canceled.`);
+      return;
+    }
+
+    const destinationLabel = `SECTION ${String(destinationIndex + 1).padStart(2, "0")}`;
+    setDirty(true);
+    setSectionDrafts((prev) => {
+      const fromIndex = prev.findIndex((section) => section.id === sectionToSwapId);
+      const toIndex = prev.findIndex((section) => section.id === sectionId);
+      if (fromIndex < 0 || toIndex < 0) return prev;
+
+      const next = [...prev];
+      [next[fromIndex], next[toIndex]] = [next[toIndex], next[fromIndex]];
+      return next;
+    });
+    setSectionToSwapId(null);
+    setMobileZoomNotice(`${sourceLabel} and ${destinationLabel} swapped.`);
+  }
+
   function applyMobileZoomTransform(scale: number, pan: MobileSectionPoint) {
     const nextScale = Math.min(
       MOBILE_ZOOM_MAX_SCALE,
@@ -1675,8 +1765,8 @@ export function ModuleEditor({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     mobileZoomPointersRef.current.clear();
     mobileZoomGestureRef.current = null;
-    mobileSectionDragRef.current = null;
     setDraggedSectionId(null);
+    setSectionToSwapId(null);
     applyMobileZoomTransform(1, { x: 0, y: 0 });
     setMobileZoomPercent(100);
     setMobileZoomNotice(null);
@@ -1690,7 +1780,6 @@ export function ModuleEditor({
   const exitMobileZoomMode = useCallback(() => {
     mobileZoomPointersRef.current.clear();
     mobileZoomGestureRef.current = null;
-    mobileSectionDragRef.current = null;
     mobileZoomScaleRef.current = 1;
     mobileZoomPanRef.current = { x: 0, y: 0 };
     if (mobileZoomCanvasRef.current) {
@@ -1698,6 +1787,7 @@ export function ModuleEditor({
       mobileZoomCanvasRef.current.style.removeProperty("width");
     }
     setDraggedSectionId(null);
+    setSectionToSwapId(null);
     setMobileZoomPercent(100);
     setMobileZoomMode(false);
     const screenOrientation = window.screen.orientation as ScreenOrientation & {
@@ -1745,55 +1835,8 @@ export function ModuleEditor({
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
-    // A single touch on the card can become a reorder; keep controls clickable
-    // and wait for movement before capturing card touches so taps can set the caret.
-    let resumePendingSectionAsPinch = false;
-    const pendingSectionDrag = mobileSectionDragRef.current;
-    if (pendingSectionDrag) {
-      if (pendingSectionDrag.pointerCaptured || pendingSectionDrag.moved) return;
-      const viewport = mobileZoomViewportRef.current;
-      if (!viewport) return;
-      const bounds = viewport.getBoundingClientRect();
-      mobileZoomPointersRef.current.clear();
-      mobileZoomPointersRef.current.set(pendingSectionDrag.pointerId, {
-        x: pendingSectionDrag.startX - bounds.left,
-        y: pendingSectionDrag.startY - bounds.top,
-      });
-      mobileSectionDragRef.current = null;
-      resumePendingSectionAsPinch = true;
-    }
-
-    const dragHandle = target.closest<HTMLElement>("[data-pq-section-drag-handle]");
-    const sectionCard = target.closest<HTMLElement>("[data-pq-section-id]");
-    const isSectionControl = Boolean(
-      target.closest("button:not([data-pq-section-drag-handle]),input,textarea,select,a,[role='button']"),
-    );
-    if (
-      !resumePendingSectionAsPinch &&
-      sectionCard &&
-      lock.held &&
-      (dragHandle || (!isSectionControl && mobileZoomPointersRef.current.size === 0))
-    ) {
-      const sourceId = sectionCard.dataset.pqSectionId;
-      if (!sourceId) return;
-      const pointerCaptured = Boolean(dragHandle);
-      mobileZoomPointersRef.current.clear();
-      mobileZoomGestureRef.current = null;
-      mobileSectionDragRef.current = {
-        pointerId: event.pointerId,
-        sourceId,
-        startX: event.clientX,
-        startY: event.clientY,
-        moved: false,
-        pointerCaptured,
-      };
-      if (dragHandle) {
-        event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }
-      return;
-    }
-
+    // Section reordering in mobile zoom mode is tap-to-swap. Keep pointer
+    // gestures reserved for panning and pinching so taps on controls remain native.
     const viewport = mobileZoomViewportRef.current;
     if (!viewport) return;
     const bounds = viewport.getBoundingClientRect();
@@ -1837,23 +1880,6 @@ export function ModuleEditor({
 
   function handleMobileZoomPointerMove(event: React.PointerEvent<HTMLDivElement>) {
     if (!mobileZoomMode || event.pointerType !== "touch") return;
-    const sectionDrag = mobileSectionDragRef.current;
-    if (sectionDrag?.pointerId === event.pointerId) {
-      if (
-        !sectionDrag.moved &&
-        Math.hypot(event.clientX - sectionDrag.startX, event.clientY - sectionDrag.startY) > 8
-      ) {
-        sectionDrag.moved = true;
-        if (!sectionDrag.pointerCaptured) {
-          event.currentTarget.setPointerCapture(event.pointerId);
-          sectionDrag.pointerCaptured = true;
-        }
-        setDraggedSectionId(sectionDrag.sourceId);
-      }
-      if (sectionDrag.moved) event.preventDefault();
-      return;
-    }
-
     const viewport = mobileZoomViewportRef.current;
     const pointers = mobileZoomPointersRef.current;
     if (!viewport || !pointers.has(event.pointerId)) return;
@@ -1894,26 +1920,6 @@ export function ModuleEditor({
 
   function handleMobileZoomPointerUp(event: React.PointerEvent<HTMLDivElement>) {
     if (!mobileZoomMode || event.pointerType !== "touch") return;
-    const sectionDrag = mobileSectionDragRef.current;
-    if (sectionDrag?.pointerId === event.pointerId) {
-      mobileSectionDragRef.current = null;
-      if (sectionDrag.moved) {
-        const target = document
-          .elementFromPoint(event.clientX, event.clientY)
-          ?.closest<HTMLElement>("[data-pq-section-id]");
-        const targetId = target?.dataset.pqSectionId;
-        if (target && targetId && targetId !== sectionDrag.sourceId) {
-          reorderSection(
-            sectionDrag.sourceId,
-            targetId,
-            shouldInsertSectionAfter(target, event.clientX, event.clientY),
-          );
-        }
-      }
-      setDraggedSectionId(null);
-      return;
-    }
-
     const pointers = mobileZoomPointersRef.current;
     if (!pointers.has(event.pointerId)) return;
     const wasPinching = mobileZoomGestureRef.current?.kind === "pinch";
@@ -1940,11 +1946,6 @@ export function ModuleEditor({
 
   function handleMobileZoomPointerCancel(event: React.PointerEvent<HTMLDivElement>) {
     if (!mobileZoomMode || event.pointerType !== "touch") return;
-    if (mobileSectionDragRef.current?.pointerId === event.pointerId) {
-      mobileSectionDragRef.current = null;
-      setDraggedSectionId(null);
-      return;
-    }
     const pointers = mobileZoomPointersRef.current;
     if (!pointers.has(event.pointerId)) return;
     const wasPinching = mobileZoomGestureRef.current?.kind === "pinch";
@@ -2602,17 +2603,17 @@ export function ModuleEditor({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 id="mobile-section-zoom-heading" className="text-sm font-bold text-white">
-                  Zoom and drag sections
+                  Zoom and reorder sections
                 </h2>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
-                  Pinch with two fingers to zoom down to 20%. Drag open space to pan; touch-drag a section card (not its buttons or inputs) to reorder.
+                  Pinch with two fingers to zoom; drag open space to pan. Tap a section label to select it, then another section label to swap their positions.
                 </p>
               </div>
               <button
                 ref={mobileZoomExitButtonRef}
                 type="button"
                 onClick={exitMobileZoomMode}
-                aria-label="Exit zoom and drag mode"
+                aria-label="Exit zoom and reorder mode"
                 className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-[#163B19] px-3 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
               >
                 <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -2661,23 +2662,23 @@ export function ModuleEditor({
               role="status"
               aria-live="polite"
               className={`mt-2 flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed ${
-                draggedSectionId
+                sectionToSwapId || draggedSectionId
                   ? "bg-[#DCEBCA] font-bold text-[#0F2E12] shadow-sm"
                   : "text-[#A9C78B]"
               }`}
             >
-              {draggedSectionId && (
-                <GripVertical
-                  className="h-3.5 w-3.5 shrink-0"
-                  strokeWidth={2.4}
-                  aria-hidden="true"
-                />
-              )}
+              {sectionToSwapId ? (
+                <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+              ) : draggedSectionId ? (
+                <GripVertical className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+              ) : null}
               <span>
-                {draggedSectionId
-                  ? `Dragging ${draggedSectionLabel}. Release over another section to reorder.`
-                  : mobileZoomNotice ??
-                    "Choose portrait or landscape. Rotate your device if it does not switch automatically."}
+                {sectionToSwapId
+                  ? `${selectedSectionLabel ?? "Selected section"} selected. Tap another section label to swap positions, or tap it again to cancel.`
+                  : draggedSectionId
+                    ? `Dragging ${draggedSectionLabel}. Release over another section to reorder.`
+                    : mobileZoomNotice ??
+                      "Tap a section label, then another section label to swap positions."}
               </span>
             </p>
           </div>
@@ -2700,7 +2701,7 @@ export function ModuleEditor({
               className="pq-mobile-zoom-entry inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#A9C78B]/45 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
             >
               <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>Zoom and drag</span>
+              <span>Zoom and reorder</span>
             </button>
           </div>
         )}
@@ -2763,6 +2764,9 @@ export function ModuleEditor({
                   }))}
                   isPreviewMode={isPreviewMode}
                   isDragging={draggedSectionId === sec.id}
+                  isSelectedForSwap={sectionToSwapId === sec.id}
+                  selectedSectionLabel={selectedSectionLabel}
+                  onSelectForSwap={() => handleSectionSwapTap(sec.id)}
                   onDragHandleStart={(event) => {
                     if (!lock.held) {
                       event.preventDefault();
@@ -2810,6 +2814,7 @@ export function ModuleEditor({
                     });
                     if (!ok) return;
                     setDirty(true);
+                    if (sectionToSwapId === sec.id) setSectionToSwapId(null);
                     setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
                   }}
                   onRefreshTerms={() => router.refresh()}

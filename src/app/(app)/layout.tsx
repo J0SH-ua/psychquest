@@ -18,6 +18,7 @@ async function AuthedAppChrome({ children }: { children: React.ReactNode }) {
       />
       <TutorialOnboardingGate
         shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
+        userId={viewer.profile.id}
       />
       <PageShell className="flex-1">{children}</PageShell>
       <Footer hasMobileBottomNav />
