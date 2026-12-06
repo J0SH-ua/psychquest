@@ -53,7 +53,7 @@ function DirectoryIcon({
   const iconProps = {
     className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
       isSelected
-        ? "scale-105 text-[#DCEBCA]"
+        ? "pq-nav-active-accent-icon scale-105 text-[#DCEBCA]"
         : isHovered
           ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
           : "text-[#3F7A2E] dark:text-[#8BD97C]"
@@ -328,7 +328,7 @@ export function DashboardDirectoryNav({
                     : "translate-y-1.5 opacity-0"
                 } ${
                   isSelected
-                    ? "font-semibold text-white"
+                    ? "font-semibold text-white pq-nav-active-accent-text"
                     : isHovered
                       ? "font-medium text-[#0F2E12] dark:text-white"
                       : "text-[#4b6043] dark:text-[#C4D7B6]"
@@ -338,7 +338,7 @@ export function DashboardDirectoryNav({
                   <span
                     className={`text-xs font-bold ${
                       isSelected
-                        ? "text-[#DCEBCA]"
+                        ? "pq-nav-active-accent-text text-white"
                         : "text-[#3F7A2E] dark:text-[#8BD97C]"
                     }`}
                   >
@@ -355,14 +355,14 @@ export function DashboardDirectoryNav({
                 <span
                   className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-medium ${
                     isSelected
-                      ? "text-[#DCEBCA]"
+                      ? "pq-nav-active-accent-text text-white"
                       : "text-[#606F49] dark:text-[#9FB68E]"
                   }`}
                 >
                   <span>{item.meta}</span>
                   {isJumping ? (
                     <Loader2
-                      className="h-3.5 w-3.5 animate-spin text-[#DCEBCA]"
+                      className="pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#DCEBCA]"
                       strokeWidth={2.2}
                       aria-hidden="true"
                     />
@@ -370,7 +370,7 @@ export function DashboardDirectoryNav({
                     <ChevronRight
                       className={`h-3.5 w-3.5 transition-all duration-200 ${
                         isSelected
-                          ? "translate-x-0.5 text-[#DCEBCA] opacity-100"
+                          ? "pq-nav-active-accent-icon translate-x-0.5 text-[#DCEBCA] opacity-100"
                           : isHovered
                             ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
                             : "opacity-0 group-hover:opacity-70"

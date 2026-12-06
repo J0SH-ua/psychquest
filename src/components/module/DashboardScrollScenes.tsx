@@ -373,7 +373,7 @@ export function MasteryScrollytelling({
                     className="pq-stage-el flex items-center justify-between rounded-lg border border-white/10 bg-[#1C4520] px-2.5 py-1.5 text-[11px]"
                   >
                     <span className="inline-flex items-center gap-1.5 font-medium text-[#DCEBCA]">
-                      <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#6E9A47] text-[#0F2E12]">
+                      <span className="pq-contrast-check flex h-4 w-4 items-center justify-center rounded-full bg-[#6E9A47]">
                         <Check className="h-2.5 w-2.5" strokeWidth={2.8} aria-hidden="true" />
                       </span>
                       <span>{q.label}</span>

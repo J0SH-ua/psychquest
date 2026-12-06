@@ -40,7 +40,7 @@ function AdminNavIcon({
   const iconProps = {
     className: `h-4 w-4 shrink-0 transition-transform duration-200 ${
       active
-        ? "pq-nav-active-icon scale-105 text-[#163F18]"
+        ? "pq-nav-active-icon pq-nav-active-accent-icon scale-105 text-[#163F18]"
         : highlighted
           ? "scale-105 text-[#245A1F] dark:text-[#9BE086]"
           : "text-[#3F7A2E] dark:text-[#8BD97C]"
@@ -187,7 +187,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
             >
               {isLoadingItem ? (
                 <Loader2
-                  className="pq-nav-active-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
+                  className="pq-nav-active-icon pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
                   strokeWidth={2.2}
                   aria-hidden="true"
                 />
@@ -268,7 +268,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                       : "translate-y-1.5 opacity-0"
                   } ${
                     active
-                      ? "pq-nav-active-text font-semibold text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text font-semibold text-[#0F2E12]"
                       : isHovered
                         ? "font-medium text-[#0F2E12] dark:text-white"
                         : "text-[#4b6043] dark:text-[#C4D7B6]"
@@ -285,7 +285,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
                   {isLoadingItem ? (
                     <Loader2
-                      className="pq-nav-active-icon h-4 w-4 shrink-0 animate-spin text-[#163F18]"
+                      className="pq-nav-active-icon pq-nav-active-accent-icon h-4 w-4 shrink-0 animate-spin text-[#163F18]"
                       strokeWidth={2.2}
                       aria-hidden="true"
                     />
@@ -293,7 +293,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                     <ChevronRight
                       className={`h-4 w-4 shrink-0 transition-all duration-200 ${
                         active
-                          ? "pq-nav-active-icon translate-x-0.5 text-[#163F18] opacity-100"
+                          ? "pq-nav-active-icon pq-nav-active-accent-icon translate-x-0.5 text-[#163F18] opacity-100"
                           : isHovered
                             ? "translate-x-0.5 text-[#3F7A2E] opacity-100"
                             : "text-[#728359] opacity-0 group-hover:opacity-70"

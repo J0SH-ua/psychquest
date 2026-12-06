@@ -35,7 +35,7 @@ function MobileTabIcon({
     return (
       <Loader2
         className={`h-[18px] w-[18px] animate-spin ${
-          active ? "pq-nav-active-icon text-[#163F18]" : "text-[#9BE086]"
+          active ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]" : "text-[#9BE086]"
         }`}
         strokeWidth={2.1}
         aria-hidden="true"
@@ -44,7 +44,7 @@ function MobileTabIcon({
   }
   const iconProps = {
     className: `h-[18px] w-[18px] shrink-0 ${
-      active ? "pq-nav-active-icon text-[#163F18]" : ""
+      active ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]" : ""
     }`,
     strokeWidth: active ? 2.15 : 1.9,
     "aria-hidden": true as const,
@@ -81,7 +81,7 @@ function MainNavThemeToggle() {
     >
       {dark ? (
         <Sun
-          className="pq-nav-active-icon h-[18px] w-[18px] shrink-0 text-[#163F18]"
+          className="pq-nav-active-icon pq-nav-active-accent-icon h-[18px] w-[18px] shrink-0 text-[#163F18]"
           strokeWidth={2.1}
           aria-hidden="true"
         />
@@ -234,7 +234,7 @@ function AppNavInner({
                   <Loader2
                     className={`h-[18px] w-[18px] animate-spin ${
                       isSearchActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#9BE086]"
                     }`}
                     strokeWidth={2}
@@ -244,7 +244,7 @@ function AppNavInner({
                   <Search
                     className={`h-[18px] w-[18px] ${
                       isSearchActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : ""
                     }`}
                     strokeWidth={isSearchActive ? 2.15 : 1.9}
@@ -273,7 +273,7 @@ function AppNavInner({
                   <Loader2
                     className={`h-[18px] w-[18px] animate-spin ${
                       isFlashcardsActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#9BE086]"
                     }`}
                     strokeWidth={2}
@@ -283,7 +283,7 @@ function AppNavInner({
                   <GalleryVerticalEnd
                     className={`h-[18px] w-[18px] ${
                       isFlashcardsActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : ""
                     }`}
                     strokeWidth={isFlashcardsActive ? 2.15 : 1.9}

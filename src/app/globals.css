@@ -2375,23 +2375,25 @@ html.dark[data-pq-site-theme="active"] [class~="text-[#0F2E12]"] {
 }
 
 html[data-pq-site-theme="active"] [class~="text-[#606F49]"],
-html[data-pq-site-theme="active"] [class~="text-[#4b6043]"] {
+html[data-pq-site-theme="active"] [class~="text-[#4b6043]"],
+html[data-pq-site-theme="active"] [class~="text-[#728359]"] {
   color: var(--pq-site-muted-light, #606f49) !important;
 }
 
 html.dark[data-pq-site-theme="active"] [class~="text-[#606F49]"],
-html.dark[data-pq-site-theme="active"] [class~="text-[#4b6043]"] {
+html.dark[data-pq-site-theme="active"] [class~="text-[#4b6043]"],
+html.dark[data-pq-site-theme="active"] [class~="text-[#728359]"] {
   color: var(--pq-site-muted-dark, #9eb98d) !important;
 }
 
 html[data-pq-site-theme="active"] [class~="text-[#245A1F]"],
 html[data-pq-site-theme="active"] [class~="text-[#3F7A2E]"] {
-  color: var(--pq-site-accent-light, #245a1f) !important;
+  color: var(--pq-site-accent-foreground-light, #245a1f) !important;
 }
 
 html.dark[data-pq-site-theme="active"] [class~="text-[#245A1F]"],
 html.dark[data-pq-site-theme="active"] [class~="text-[#3F7A2E]"] {
-  color: var(--pq-site-accent-dark, #8bd97c) !important;
+  color: var(--pq-site-accent-foreground-dark, #8bd97c) !important;
 }
 
 html[data-pq-site-theme="active"] [class~="border-[#ddead1]"],
@@ -2532,4 +2534,66 @@ html.dark[data-pq-site-theme="active"] [class~="bg-[#0F2E12]/70"] {
 
 html.dark[data-pq-site-theme="active"] [class~="bg-[#0F2E12]/98"] {
   background-color: color-mix(in srgb, var(--pq-site-header-dark, #0d1a0f) 98%, transparent) !important;
+}
+
+/* Active navigation uses the accent fill, so its foreground follows the
+   palette's explicitly validated accent-text color rather than page text. */
+html[data-pq-site-theme="active"] .pq-nav-active-accent-text,
+html[data-pq-site-theme="active"] .pq-nav-active-accent-icon {
+  color: var(--pq-site-accent-text-light, #fff) !important;
+}
+
+html.dark[data-pq-site-theme="active"] .pq-nav-active-accent-text,
+html.dark[data-pq-site-theme="active"] .pq-nav-active-accent-icon {
+  color: var(--pq-site-accent-text-dark, #fff) !important;
+}
+
+/* Small status glyphs keep a foreground tuned for the fixed light/dark green chip. */
+.pq-contrast-check {
+  color: #0b220e !important;
+}
+
+html.dark .pq-contrast-check {
+  color: #ecf6e5 !important;
+}
+
+/* Flatten recurring card and panel framing across the app. Keep content surfaces
+   and spacing, but remove hard outlines and raised shadows; form controls retain borders. */
+[class*="shadow-card"],
+[class*="shadow-news"] {
+  box-shadow: none !important;
+}
+
+[class*="shadow-card"][class*="border"],
+[class*="shadow-news"][class*="border"] {
+  border-width: 0 !important;
+}
+
+:where(div, section, article, aside, header, nav)[class~="border"][class*="rounded-"][class*="bg-"]:not([class*="shadow-card"]):not([class*="shadow-news"]):not(:has(input, select, textarea, button, a[href])) {
+  border-width: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-pq-site-theme="active"] [class~="hover:text-[#245A1F]"]:hover,
+html[data-pq-site-theme="active"] [class~="hover:text-[#3F7A2E]"]:hover,
+html[data-pq-site-theme="active"] .group:hover [class~="group-hover:text-[#245A1F]"] {
+  color: var(--pq-site-accent-foreground-light, #245a1f) !important;
+}
+
+html.dark[data-pq-site-theme="active"] [class~="hover:text-[#245A1F]"]:hover,
+html.dark[data-pq-site-theme="active"] [class~="hover:text-[#3F7A2E]"]:hover,
+html.dark[data-pq-site-theme="active"] .group:hover [class~="group-hover:text-[#245A1F]"] {
+  color: var(--pq-site-accent-foreground-dark, #8bd97c) !important;
+}
+
+html[data-pq-site-theme="active"] input::placeholder,
+html[data-pq-site-theme="active"] textarea::placeholder {
+  color: var(--pq-site-muted-light, #606f49) !important;
+  opacity: 1;
+}
+
+html.dark[data-pq-site-theme="active"] input::placeholder,
+html.dark[data-pq-site-theme="active"] textarea::placeholder {
+  color: var(--pq-site-muted-dark, #9eb98d) !important;
+  opacity: 1;
 }

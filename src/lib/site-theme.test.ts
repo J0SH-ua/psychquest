@@ -4,10 +4,16 @@ import {
   SITE_THEME_PRESETS,
   isSafeThemeImageUrl,
   normalizeThemePalette,
+  siteThemeAccentForeground,
+  siteThemeContrastRatio,
   siteThemeCssVariables,
   siteThemeFromDatabaseRow,
+  siteThemePaletteContrastIssues,
 } from "@/lib/site-theme";
-import { saveSiteThemeSchema } from "@/lib/validation/site-theme";
+import {
+  saveSiteThemeSchema,
+  updateSiteThemeConnectionSchema,
+} from "@/lib/validation/site-theme";
 
 describe("site theme utilities", () => {
   it("ships the immutable default, grayscale, and blue paired presets", () => {
@@ -28,8 +34,29 @@ describe("site theme utilities", () => {
     }) as unknown as Record<string, string>;
     expect(variables["--pq-site-page-light"]).toBe("#F3F6F0");
     expect(variables["--pq-site-soft-surface-dark"]).toBe("#102013");
+    expect(variables["--pq-site-accent-foreground-dark"]).toBe(
+      siteThemeAccentForeground(DEFAULT_SITE_THEME.dark),
+    );
     expect(variables["--pq-site-image-light"]).toContain("https://images.example.test/light.jpg");
     expect(variables["--pq-site-image-dark"]).toBe("none");
+  });
+
+  it("checks WCAG AA contrast across all built-in light and dark palette surfaces", () => {
+    expect(siteThemeContrastRatio("#FFFFFF", "#000000")).toBeCloseTo(21, 5);
+    for (const theme of SITE_THEME_PRESETS) {
+      expect(siteThemePaletteContrastIssues(theme.light)).toEqual([]);
+      expect(siteThemePaletteContrastIssues(theme.dark)).toEqual([]);
+    }
+
+    for (const theme of SITE_THEME_PRESETS) {
+      for (const mode of ["light", "dark"] as const) {
+        const palette = theme[mode];
+        const accentForeground = siteThemeAccentForeground(palette);
+        for (const surface of [palette.page, palette.surface, palette.softSurface]) {
+          expect(siteThemeContrastRatio(accentForeground, surface)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 
   it("normalizes malformed palettes and rejects unsafe image URLs", () => {
@@ -93,6 +120,35 @@ describe("site theme validation", () => {
     expect(saveSiteThemeSchema.safeParse({
       ...baseTheme,
       lightSourceThemeId: "not-a-uuid",
+    }).success).toBe(false);
+  });
+
+  it("rejects a palette foreground that misses the WCAG AA contrast threshold", () => {
+    const result = saveSiteThemeSchema.safeParse({
+      ...baseTheme,
+      light: { ...baseTheme.light, muted: "#9EB98D" },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) =>
+        issue.path[0] === "light" &&
+        issue.path[1] === "muted" &&
+        issue.message.includes("at least 4.5:1"),
+      )).toBe(true);
+    }
+  });
+
+  it("validates independently saved light/dark source connections", () => {
+    expect(updateSiteThemeConnectionSchema.safeParse({
+      themeId: "00000000-0000-4000-8000-000000000010",
+      mode: "light",
+      sourceThemeId: SITE_THEME_PRESETS[1].id,
+    }).success).toBe(true);
+    expect(updateSiteThemeConnectionSchema.safeParse({
+      themeId: "00000000-0000-4000-8000-000000000010",
+      mode: "both",
+      sourceThemeId: null,
     }).success).toBe(false);
   });
 });

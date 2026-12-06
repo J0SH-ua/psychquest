@@ -9,6 +9,7 @@ import {
   deleteSiteThemesSchema,
   saveSiteThemeSchema,
   selectSiteThemeSchema,
+  updateSiteThemeConnectionSchema,
 } from "@/lib/validation/site-theme";
 import { siteThemeFromDatabaseRow, type SiteThemeRecord } from "@/lib/site-theme";
 import type { ActionResult } from "@/lib/result";
@@ -78,6 +79,77 @@ export async function saveSiteTheme(input: unknown): Promise<ActionResult<SiteTh
       action: value.id ? "site_theme_updated" : "site_theme_created",
       target: theme.id,
       details: { name: theme.name },
+    });
+    revalidateSiteThemes();
+    return theme;
+  });
+}
+
+export async function updateSiteThemeConnection(
+  input: unknown,
+): Promise<ActionResult<SiteThemeRecord>> {
+  return runAction("updateSiteThemeConnection", async () => {
+    const ctx = await requireAdmin();
+    const value = updateSiteThemeConnectionSchema.parse(input);
+    const existing = check(
+      await ctx.supabase
+        .from("site_themes")
+        .select("id, is_preset, light_source_theme_id, dark_source_theme_id")
+        .eq("id", value.themeId)
+        .maybeSingle(),
+    ) as {
+      id: string;
+      is_preset: boolean;
+      light_source_theme_id: string | null;
+      dark_source_theme_id: string | null;
+    } | null;
+    if (!existing) throw new ActionError("NOT_FOUND");
+    if (existing.is_preset) {
+      throw new ActionError("FORBIDDEN", "Preset connections are read-only. Copy a preset first.");
+    }
+
+    const source = value.sourceThemeId
+      ? (check(
+          await ctx.supabase
+            .from("site_themes")
+            .select("id, preset_key, source_preset_key")
+            .eq("id", value.sourceThemeId)
+            .maybeSingle(),
+        ) as { id: string; preset_key: string | null; source_preset_key: string | null } | null)
+      : null;
+    if (value.sourceThemeId && !source) throw new ActionError("NOT_FOUND");
+
+    const lightSourceThemeId =
+      value.mode === "light" ? value.sourceThemeId : existing.light_source_theme_id;
+    const darkSourceThemeId =
+      value.mode === "dark" ? value.sourceThemeId : existing.dark_source_theme_id;
+    const sourcePresetKey =
+      lightSourceThemeId && lightSourceThemeId === darkSourceThemeId
+        ? source?.preset_key ?? source?.source_preset_key ?? null
+        : null;
+
+    const row = check(
+      await ctx.supabase
+        .from("site_themes")
+        .update({
+          light_source_theme_id: lightSourceThemeId,
+          dark_source_theme_id: darkSourceThemeId,
+          source_preset_key: sourcePresetKey,
+          updated_by: ctx.user.id,
+        })
+        .eq("id", value.themeId)
+        .eq("is_preset", false)
+        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+        .maybeSingle(),
+    ) as Record<string, unknown> | null;
+    if (!row) throw new ActionError("NOT_FOUND");
+
+    const theme = siteThemeFromDatabaseRow(row);
+    await audit({
+      actorId: ctx.user.id,
+      action: "site_theme_connection_updated",
+      target: theme.id,
+      details: { mode: value.mode, sourceThemeId: value.sourceThemeId },
     });
     revalidateSiteThemes();
     return theme;

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { cleanText } from "./common";
-import { isSafeThemeImageUrl } from "@/lib/site-theme";
+import {
+  isSafeThemeImageUrl,
+  siteThemePaletteContrastIssues,
+} from "@/lib/site-theme";
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a six-digit hex color.");
 
@@ -15,19 +18,29 @@ const imageUrl = z
     message: "Use a secure HTTPS image URL.",
   });
 
-const siteThemePaletteSchema = z.object({
-  page: hexColor,
-  surface: hexColor,
-  softSurface: hexColor,
-  text: hexColor,
-  muted: hexColor,
-  accent: hexColor,
-  accentText: hexColor,
-  border: hexColor,
-  header: hexColor,
-  headerText: hexColor,
-  imageUrl,
-});
+const siteThemePaletteSchema = z
+  .object({
+    page: hexColor,
+    surface: hexColor,
+    softSurface: hexColor,
+    text: hexColor,
+    muted: hexColor,
+    accent: hexColor,
+    accentText: hexColor,
+    border: hexColor,
+    header: hexColor,
+    headerText: hexColor,
+    imageUrl,
+  })
+  .superRefine((palette, context) => {
+    for (const issue of siteThemePaletteContrastIssues(palette)) {
+      context.addIssue({
+        code: "custom",
+        path: [issue.foreground],
+        message: `${issue.foregroundLabel} on ${issue.backgroundLabel} needs at least 4.5:1 contrast (currently ${issue.ratio}:1).`,
+      });
+    }
+  });
 
 export const saveSiteThemeSchema = z.object({
   id: z.uuid().optional(),
@@ -46,6 +59,12 @@ export const copySiteThemeSchema = z.object({
 });
 
 export const selectSiteThemeSchema = z.object({ themeId: z.uuid() });
+
+export const updateSiteThemeConnectionSchema = z.object({
+  themeId: z.uuid(),
+  mode: z.enum(["light", "dark"]),
+  sourceThemeId: z.uuid().nullable(),
+});
 
 export const deleteSiteThemesSchema = z.object({
   themeIds: z.array(z.uuid()).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, {
