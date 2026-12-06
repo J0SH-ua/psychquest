@@ -285,6 +285,11 @@ export const createUserSchema = z.object({
 
 export const setRoleSchema = z.object({ userId: uuid, role: z.enum(["student", "admin"]) });
 export const setActiveSchema = z.object({ userId: uuid, active: z.boolean() });
+export const deleteUsersSchema = z.object({
+  userIds: z.array(uuid).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, {
+    message: "User selections must be unique.",
+  }),
+});
 
 const domain = z
   .string()
