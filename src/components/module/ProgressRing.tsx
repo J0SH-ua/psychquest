@@ -25,12 +25,15 @@ export function ProgressRing({
     >
       <span
         aria-hidden="true"
+        data-pq-theme-progress-ring=""
+        data-pq-theme-progress-ring-tone={tone}
         className="absolute inset-0 rounded-full transition-all duration-500"
         style={{
+          "--pq-progress-angle": `${clamped * 3.6}deg`,
           background: `conic-gradient(${activeColor} ${clamped}%, ${trackColor} ${clamped}% 100%)`,
           WebkitMaskImage: ringMask,
           maskImage: ringMask,
-        }}
+        } as React.CSSProperties}
       />
       <span
         className={`relative text-[10px] font-bold ${

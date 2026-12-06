@@ -486,10 +486,6 @@ export function MasteryScrollytelling({
               <div
                 aria-hidden="true"
                 className="pq-panel-glow pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full"
-                style={{
-                  background:
-                    "radial-gradient(circle, rgba(169, 199, 139, 0.25) 0%, transparent 70%)",
-                }}
               />
 
               <div

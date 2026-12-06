@@ -57,11 +57,8 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
               data-sr-zoom=""
               data-sr-zoom-min="0.96"
               data-sr-zoom-max="1.05"
+              data-pq-theme-gradient="accent"
               className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
-              style={{
-                backgroundImage:
-                  "radial-gradient(circle at 92% 8%, rgba(207, 225, 185, 0.28) 0%, rgba(207, 225, 185, 0.28) 28%, rgba(169, 199, 139, 0.18) 29%, rgba(169, 199, 139, 0.18) 48%, transparent 49%), linear-gradient(135deg, #245A1F 0%, #3F7A2E 58%, #578F42 100%)",
-              }}
             />
           )}
 

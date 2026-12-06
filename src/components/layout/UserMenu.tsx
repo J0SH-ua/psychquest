@@ -414,9 +414,6 @@ export function UserMenu({
               role="menu"
               aria-label="Account menu"
               data-pq-account-theme-scope="true"
-              data-pq-account-theme-image={
-                activeTheme.light.imageUrl || activeTheme.dark.imageUrl ? "true" : "false"
-              }
               style={themeStyle}
               className={`pq-user-menu-surface pq-scroll-y fixed inset-x-0 bottom-0 z-[95] max-h-[85dvh] rounded-t-3xl border-t border-[#ddead1] bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-overlay transition-all duration-260 ease-[var(--pq-ease-out)] ${
                 visible
@@ -695,7 +692,7 @@ export function UserMenu({
               ref={glidePillRef}
               aria-hidden="true"
               style={{ opacity: 0, height: 0 }}
-              className="pointer-events-none absolute inset-x-0 top-0 rounded-xl bg-[#EEF3E9] transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
+              className="pq-user-menu-hover-pill pointer-events-none absolute inset-x-0 top-0 rounded-xl transition-[transform,height,opacity] duration-200 ease-[var(--pq-ease-out)]"
             />
 
             {STUDENT_ACCOUNT_LINKS.map((link, idx) => {

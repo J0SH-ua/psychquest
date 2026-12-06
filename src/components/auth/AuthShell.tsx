@@ -49,7 +49,7 @@ export function AuthShell({
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
       {/* Mobile-First Compact Deep Moss Header with Pattern 6 - Parallax backdrop */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -115,7 +115,7 @@ export function AuthShell({
       <div className="relative z-10 -mt-5 w-full max-w-full sm:mx-auto sm:-mt-10 sm:max-w-lg sm:px-6 lg:max-w-5xl lg:px-8">
         <div className="min-w-0 w-full max-w-full overflow-hidden rounded-t-[26px] border-t border-[#ddead1] bg-white shadow-sheet sm:rounded-3xl sm:border sm:shadow-card lg:grid lg:grid-cols-12">
           {/* Left Institutional Highlights Panel (Desktop lg+) */}
-          <aside className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
+          <aside data-pq-page-header="" className="hidden min-w-0 flex-col justify-between bg-[#0F2E12] p-8 text-white lg:col-span-5 lg:flex">
             <div className="space-y-6">
               <div>
                 <div className="flex items-center gap-3">

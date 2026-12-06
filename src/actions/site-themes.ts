@@ -11,7 +11,11 @@ import {
   selectSiteThemeSchema,
   updateSiteThemeConnectionSchema,
 } from "@/lib/validation/site-theme";
-import { siteThemeFromDatabaseRow, type SiteThemeRecord } from "@/lib/site-theme";
+import {
+  applySiteThemeModeSource,
+  siteThemeFromDatabaseRow,
+  type SiteThemeRecord,
+} from "@/lib/site-theme";
 import type { ActionResult } from "@/lib/result";
 
 function revalidateSiteThemes() {
@@ -91,50 +95,42 @@ export async function updateSiteThemeConnection(
   return runAction("updateSiteThemeConnection", async () => {
     const ctx = await requireAdmin();
     const value = updateSiteThemeConnectionSchema.parse(input);
-    const existing = check(
+    const existingRow = check(
       await ctx.supabase
         .from("site_themes")
-        .select("id, is_preset, light_source_theme_id, dark_source_theme_id")
+        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
         .eq("id", value.themeId)
         .maybeSingle(),
-    ) as {
-      id: string;
-      is_preset: boolean;
-      light_source_theme_id: string | null;
-      dark_source_theme_id: string | null;
-    } | null;
-    if (!existing) throw new ActionError("NOT_FOUND");
-    if (existing.is_preset) {
+    ) as Record<string, unknown> | null;
+    if (!existingRow) throw new ActionError("NOT_FOUND");
+    if (existingRow.is_preset === true) {
       throw new ActionError("FORBIDDEN", "Preset connections are read-only. Copy a preset first.");
     }
 
-    const source = value.sourceThemeId
+    const sourceRow = value.sourceThemeId
       ? (check(
           await ctx.supabase
             .from("site_themes")
-            .select("id, preset_key, source_preset_key")
+            .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
             .eq("id", value.sourceThemeId)
             .maybeSingle(),
-        ) as { id: string; preset_key: string | null; source_preset_key: string | null } | null)
+        ) as Record<string, unknown> | null)
       : null;
-    if (value.sourceThemeId && !source) throw new ActionError("NOT_FOUND");
+    if (value.sourceThemeId && !sourceRow) throw new ActionError("NOT_FOUND");
 
-    const lightSourceThemeId =
-      value.mode === "light" ? value.sourceThemeId : existing.light_source_theme_id;
-    const darkSourceThemeId =
-      value.mode === "dark" ? value.sourceThemeId : existing.dark_source_theme_id;
-    const sourcePresetKey =
-      lightSourceThemeId && lightSourceThemeId === darkSourceThemeId
-        ? source?.preset_key ?? source?.source_preset_key ?? null
-        : null;
+    const existingTheme = siteThemeFromDatabaseRow(existingRow);
+    const sourceTheme = sourceRow ? siteThemeFromDatabaseRow(sourceRow) : null;
+    const updatedTheme = applySiteThemeModeSource(existingTheme, value.mode, sourceTheme);
 
     const row = check(
       await ctx.supabase
         .from("site_themes")
         .update({
-          light_source_theme_id: lightSourceThemeId,
-          dark_source_theme_id: darkSourceThemeId,
-          source_preset_key: sourcePresetKey,
+          light_source_theme_id: updatedTheme.lightSourceThemeId,
+          dark_source_theme_id: updatedTheme.darkSourceThemeId,
+          source_preset_key: updatedTheme.sourcePresetKey,
+          light_palette: updatedTheme.light,
+          dark_palette: updatedTheme.dark,
           updated_by: ctx.user.id,
         })
         .eq("id", value.themeId)

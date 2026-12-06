@@ -149,7 +149,7 @@ export function DashboardPageSkeleton() {
   return (
     <SkeletonRevealScope className="sm:pb-14">
       {/* Pattern 6 Parallax Hero Skeleton */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -260,7 +260,7 @@ export function DashboardPageSkeleton() {
 export function StudyLibraryPageSkeleton() {
   return (
     <SkeletonRevealScope className="sm:pb-14">
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -335,7 +335,7 @@ export function StudyLibraryPageSkeleton() {
 export function SearchPageAnimatedSkeleton() {
   return (
     <SkeletonRevealScope className="sm:pb-14">
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -400,7 +400,7 @@ export function SearchPageAnimatedSkeleton() {
 export function PracticeCenterAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -482,7 +482,7 @@ export function PracticeCenterAnimatedSkeleton() {
 export function WeakSpotsAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -inset-y-8 inset-x-0"
@@ -525,7 +525,7 @@ export function WeakSpotsAnimatedSkeleton() {
 export function ChallengeAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
@@ -582,7 +582,7 @@ export function LeaderboardAnimatedSkeleton() {
         aria-label="Loading leaderboard"
         className="w-full max-w-full overflow-x-clip pb-12"
       >
-      <div className="bg-[#0F2E12] pb-12 pt-6 text-white sm:pb-16 sm:pt-9">
+      <div data-pq-page-header="" className="bg-[#0F2E12] pb-12 pt-6 text-white sm:pb-16 sm:pt-9">
         <div className="mx-auto max-w-6xl space-y-3.5 px-4 sm:px-6 lg:px-8">
           <div className="pq-skeleton-dark h-4 w-36 rounded-full" />
           <div className="pq-skeleton-dark h-7 w-32 rounded-full" />
@@ -649,7 +649,7 @@ export function LeaderboardAnimatedSkeleton() {
 export function AccountAnimatedSkeleton() {
   return (
     <SkeletonRevealScope>
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-12 pt-6 text-white sm:px-6 sm:pb-18 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SITE_THEME,
   SITE_THEME_PRESETS,
-  isSafeThemeImageUrl,
+  applySiteThemeModeSource,
   normalizeThemePalette,
   siteThemeAccentForeground,
   siteThemeContrastRatio,
@@ -27,18 +27,40 @@ describe("site theme utilities", () => {
     expect(SITE_THEME_PRESETS.every((theme) => theme.isPreset)).toBe(true);
   });
 
-  it("creates CSS variables for both modes and sanitizes background images", () => {
-    const variables = siteThemeCssVariables({
-      ...DEFAULT_SITE_THEME,
-      light: { ...DEFAULT_SITE_THEME.light, imageUrl: "https://images.example.test/light.jpg" },
-    }) as unknown as Record<string, string>;
+  it("creates CSS variables for both modes without image customization tokens", () => {
+    const variables = siteThemeCssVariables(DEFAULT_SITE_THEME) as unknown as Record<string, string>;
     expect(variables["--pq-site-page-light"]).toBe("#F3F6F0");
     expect(variables["--pq-site-soft-surface-dark"]).toBe("#102013");
+    expect(variables["--pq-site-header-light"]).toBe(DEFAULT_SITE_THEME.light.header);
     expect(variables["--pq-site-accent-foreground-dark"]).toBe(
       siteThemeAccentForeground(DEFAULT_SITE_THEME.dark),
     );
-    expect(variables["--pq-site-image-light"]).toContain("https://images.example.test/light.jpg");
-    expect(variables["--pq-site-image-dark"]).toBe("none");
+    expect(variables["--pq-site-header-gradient-light"]).toContain(
+      DEFAULT_SITE_THEME.light.header,
+    );
+    expect(variables["--pq-site-accent-gradient-light"]).toContain(
+      DEFAULT_SITE_THEME.light.accent,
+    );
+    expect(variables["--pq-site-accent-soft-light"]).toContain(
+      DEFAULT_SITE_THEME.light.accent,
+    );
+    expect(variables["--pq-site-accent-track-dark"]).toContain(
+      DEFAULT_SITE_THEME.dark.accent,
+    );
+
+    const blue = SITE_THEME_PRESETS.find((theme) => theme.presetKey === "blue");
+    expect(blue).toBeDefined();
+    if (blue) {
+      const blueVariables = siteThemeCssVariables(blue) as unknown as Record<string, string>;
+      expect(blueVariables["--pq-site-header-gradient-light"]).toContain(blue.light.header);
+      expect(blueVariables["--pq-site-header-gradient-light"]).toContain(blue.light.accent);
+      expect(blueVariables["--pq-site-accent-gradient-dark"]).toContain(blue.dark.accent);
+      expect(blueVariables["--pq-site-accent-soft-light"]).toContain(blue.light.accent);
+      expect(blueVariables["--pq-site-accent-track-dark"]).toContain(blue.dark.accent);
+      expect(blueVariables["--pq-site-header-gradient-light"]).not.toContain("#0F2E12");
+    }
+
+    expect(Object.keys(variables).some((key) => key.includes("image"))).toBe(false);
   });
 
   it("checks WCAG AA contrast across all built-in light and dark palette surfaces", () => {
@@ -59,17 +81,14 @@ describe("site theme utilities", () => {
     }
   });
 
-  it("normalizes malformed palettes and rejects unsafe image URLs", () => {
-    expect(isSafeThemeImageUrl("https://images.example.test/study.jpg")).toBe(true);
-    expect(isSafeThemeImageUrl("http://images.example.test/study.jpg")).toBe(false);
-    expect(isSafeThemeImageUrl("https://name:secret@images.example.test/study.jpg")).toBe(false);
+  it("normalizes malformed palettes and ignores legacy image customization fields", () => {
     const normalized = normalizeThemePalette(
-      { page: "red", text: "#000000", imageUrl: "javascript:alert(1)" },
+      { page: "red", text: "#000000", imageUrl: "https://legacy.example.test/background.jpg" },
       DEFAULT_SITE_THEME.light,
     );
     expect(normalized.page).toBe(DEFAULT_SITE_THEME.light.page);
     expect(normalized.text).toBe("#000000");
-    expect(normalized.imageUrl).toBeNull();
+    expect("imageUrl" in normalized).toBe(false);
   });
 
   it("maps paired-mode source IDs from persisted rows", () => {
@@ -87,6 +106,38 @@ describe("site theme utilities", () => {
     expect(theme.darkSourceThemeId).toBe("source-dark");
     expect(theme.isActive).toBe(true);
   });
+
+  it("applies and records light/dark preset pairings, preserving custom colors when unlinked", () => {
+    const customTheme = {
+      ...DEFAULT_SITE_THEME,
+      id: "custom-theme",
+      name: "Custom pair",
+      presetKey: null,
+      sourcePresetKey: null,
+      lightSourceThemeId: null,
+      darkSourceThemeId: null,
+      isPreset: false,
+      isActive: false,
+    };
+    const blue = SITE_THEME_PRESETS.find((theme) => theme.presetKey === "blue");
+    expect(blue).toBeDefined();
+    if (!blue) return;
+
+    const withLight = applySiteThemeModeSource(customTheme, "light", blue);
+    expect(withLight.light).toEqual(blue.light);
+    expect(withLight.lightSourceThemeId).toBe(blue.id);
+    expect(withLight.sourcePresetKey).toBeNull();
+
+    const paired = applySiteThemeModeSource(withLight, "dark", blue);
+    expect(paired.dark).toEqual(blue.dark);
+    expect(paired.darkSourceThemeId).toBe(blue.id);
+    expect(paired.sourcePresetKey).toBe("blue");
+
+    const unlinked = applySiteThemeModeSource(paired, "light", null);
+    expect(unlinked.light).toEqual(blue.light);
+    expect(unlinked.lightSourceThemeId).toBeNull();
+    expect(unlinked.sourcePresetKey).toBeNull();
+  });
 });
 
 describe("site theme validation", () => {
@@ -100,22 +151,21 @@ describe("site theme validation", () => {
     dark: DEFAULT_SITE_THEME.dark,
   };
 
-  it("accepts paired valid palettes and secure image URLs", () => {
+  it("accepts paired valid palettes and strips legacy image customization fields", () => {
     const result = saveSiteThemeSchema.safeParse({
       ...baseTheme,
-      light: { ...baseTheme.light, imageUrl: "https://images.example.test/study.jpg" },
+      light: { ...baseTheme.light, imageUrl: "https://legacy.example.test/background.jpg" },
     });
     expect(result.success).toBe(true);
+    if (result.success) {
+      expect("imageUrl" in result.data.light).toBe(false);
+    }
   });
 
-  it("rejects invalid colors, insecure image URLs, and non-UUID source links", () => {
+  it("rejects invalid colors and non-UUID source links", () => {
     expect(saveSiteThemeSchema.safeParse({
       ...baseTheme,
       light: { ...baseTheme.light, accent: "green" },
-    }).success).toBe(false);
-    expect(saveSiteThemeSchema.safeParse({
-      ...baseTheme,
-      dark: { ...baseTheme.dark, imageUrl: "http://images.example.test/study.jpg" },
     }).success).toBe(false);
     expect(saveSiteThemeSchema.safeParse({
       ...baseTheme,

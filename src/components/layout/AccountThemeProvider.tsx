@@ -228,15 +228,10 @@ export function AccountThemeProvider({
     ],
   );
 
-  const hasThemeImage = Boolean(
-    activeTheme.light.imageUrl || activeTheme.dark.imageUrl,
-  );
-
   return (
     <AccountThemeContext.Provider value={value}>
       <div
         data-pq-account-theme-scope="true"
-        data-pq-account-theme-image={hasThemeImage ? "true" : "false"}
         className="min-h-dvh w-full max-w-full"
         style={themeStyle}
       >
