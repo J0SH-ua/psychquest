@@ -62,7 +62,22 @@ export function FullscreenSectionNavigation({
           {expanded ? (
             <ChevronLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           ) : (
-            <ChevronRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <>
+              <ChevronRight
+                className="pq-reader-toc-expand-desktop h-4 w-4"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="pq-reader-toc-expand-mobile relative inline-flex">
+                <List className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                <span
+                  className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-[#DCEBCA] px-1 text-[9px] font-bold leading-none text-[#245A1F] dark:bg-[#3F7A2E] dark:text-white"
+                  aria-hidden="true"
+                >
+                  {String(activeIndex + 1).padStart(2, "0")}
+                </span>
+              </span>
+            </>
           )}
         </button>
       </div>
