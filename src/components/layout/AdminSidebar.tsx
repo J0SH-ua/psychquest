@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   LayoutDashboard,
@@ -74,6 +75,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
   const { effectivePathname, pendingPath } = useOptimisticPathname(pathname);
   const [entered, setEntered] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [mobileSectionsExpanded, setMobileSectionsExpanded] = useState(false);
 
   const activePillRef = useRef<HTMLSpanElement | null>(null);
   const hoverPillRef = useRef<HTMLSpanElement | null>(null);
@@ -90,6 +92,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
     );
     return found >= 0 ? found : 0;
   }, [effectivePathname]);
+  const activeItem = ADMIN_SIDEBAR_LINKS[activeIdx];
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setEntered(true));
@@ -160,47 +163,82 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   return (
     <>
-      {/* Mobile-first navigation, wrapped into rows so every destination is visible. */}
-      <div className="mb-4 rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news lg:hidden">
-        <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49]">Admin sections</p>
-        <nav
-          aria-label="Admin sections"
-          className="pq-admin-mobile-sections grid grid-cols-2 gap-2 sm:grid-cols-3"
+      {/* Mobile admin navigation stays reachable beneath the app bar and can fold away while scrolling. */}
+      <div className="pq-admin-mobile-sticky mb-4 sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-40 rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news md:top-[calc(4rem+env(safe-area-inset-top))] lg:hidden">
+        <div className="flex items-center justify-between gap-3 px-1 py-0.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#E6F0DF] text-[#245A1F]">
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49]">Admin sections</p>
+              <p className="truncate text-sm font-bold text-[#0F2E12]">{activeItem?.name ?? "Overview"}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-expanded={mobileSectionsExpanded}
+            aria-controls="pq-admin-mobile-section-panel"
+            onClick={() => setMobileSectionsExpanded((expanded) => !expanded)}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#E6F0DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
+          >
+            <span>{mobileSectionsExpanded ? "Collapse" : "Expand"}</span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${mobileSectionsExpanded ? "rotate-180" : "rotate-0"}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div
+          id="pq-admin-mobile-section-panel"
+          className="pq-collapse-grid"
+          data-open={mobileSectionsExpanded ? "true" : "false"}
+          aria-hidden={!mobileSectionsExpanded}
+          inert={!mobileSectionsExpanded}
         >
-          {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
-            const active = idx === activeIdx;
-            const isLoadingItem =
-              pendingPath !== null &&
-              pendingPath !== pathname &&
-              (item.exact
-                ? pendingPath === item.href
-                : pendingPath === item.href ||
-                  pendingPath.startsWith(`${item.href}/`));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`cursor-pointer inline-flex min-h-10 w-full min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,transform,border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
-                  active
-                    ? "pq-nav-active-pill pq-nav-active-text border-transparent bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
-                    : "border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#DCEBCA] hover:text-[#0F2E12] active:bg-[#ddead1]"
-                }`}
-              >
-                {isLoadingItem ? (
-                  <Loader2
-                    className="pq-nav-active-icon pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
-                    strokeWidth={2.2}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <AdminNavIcon href={item.href} active={active} />
-                )}
-                <span>{item.name}</span>
-              </Link>
-            );
-          })}
-        </nav>
+          <div className="pq-collapse-inner">
+            <nav
+              aria-label="Admin sections"
+              className="pq-admin-mobile-sections grid grid-cols-2 gap-2 pt-2.5 sm:grid-cols-3"
+            >
+              {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
+                const active = idx === activeIdx;
+                const isLoadingItem =
+                  pendingPath !== null &&
+                  pendingPath !== pathname &&
+                  (item.exact
+                    ? pendingPath === item.href
+                    : pendingPath === item.href ||
+                      pendingPath.startsWith(`${item.href}/`));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMobileSectionsExpanded(false)}
+                    className={`cursor-pointer inline-flex min-h-10 w-full min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,transform,border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
+                      active
+                        ? "pq-nav-active-pill pq-nav-active-text border-transparent bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
+                        : "border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#DCEBCA] hover:text-[#0F2E12] active:bg-[#ddead1]"
+                    }`}
+                  >
+                    {isLoadingItem ? (
+                      <Loader2
+                        className="pq-nav-active-icon pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <AdminNavIcon href={item.href} active={active} />
+                    )}
+                    <span>{item.name}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
       </div>
 
       {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}

@@ -11,6 +11,7 @@ import {
   Loader2,
   Plus,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Trash2,
   X,
@@ -107,6 +108,15 @@ function renderFillBlankPrompt(prompt: string) {
   );
 }
 
+function shuffleCards<T>(cards: readonly T[]): T[] {
+  const shuffled = [...cards];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
 export function Deck({
   cards,
   deckTitle = "Flashcards",
@@ -163,6 +173,7 @@ export function Deck({
   // localStorage data is merged into the queue after hydration below.
   const [queue, setQueue] = useState<EnrichedDeckCard[]>(cards);
   const [reviewedCount, setReviewedCount] = useState(0);
+  const [knownCount, setKnownCount] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [flipAnimating, setFlipAnimating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -293,6 +304,8 @@ export function Deck({
   ]);
 
   const card = queue[0] ?? null;
+  const sessionTotal = reviewedCount + queue.length;
+  const sessionProgress = sessionTotal > 0 ? Math.round((reviewedCount / sessionTotal) * 100) : 0;
   const currentAnswerState =
     answerState.cardKey === card?.key
       ? answerState
@@ -351,6 +364,7 @@ export function Deck({
           setFlipped(false);
           setAnswerState(EMPTY_CARD_ANSWER_STATE);
           setReviewedCount((n) => n + 1);
+          if (result === "know") setKnownCount((n) => n + 1);
           setQueue((prev) => {
             const [first, ...rest] = prev;
             if (!first) return prev;
@@ -380,6 +394,7 @@ export function Deck({
         setFlipped(false);
         setAnswerState(EMPTY_CARD_ANSWER_STATE);
         setReviewedCount((n) => n + 1);
+        if (result === "know") setKnownCount((n) => n + 1);
         setQueue((prev) => {
           const [first, ...rest] = prev;
           if (!first) return prev;
@@ -525,32 +540,43 @@ export function Deck({
     });
   };
 
-  // Keyboard shortcuts: Space flips physically, 1 = Still learning, 2 = I know this
+  // Keyboard shortcuts: Space flips physically, 1 = Still learning, 2 = I know this.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLSelectElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLButtonElement ||
-        e.target instanceof HTMLAnchorElement ||
-        (e.target instanceof HTMLElement && e.target.isContentEditable)
+        !card ||
+        pending ||
+        makerOpen ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.repeat
       ) {
         return;
       }
-      if (!card) return;
-      if (e.code === "Space") {
-        e.preventDefault();
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (
+        target?.isContentEditable ||
+        target?.closest("input, textarea, select, [contenteditable='true']")
+      ) {
+        return;
+      }
+
+      if (event.code === "Space") {
+        if (target?.closest("button, a")) return;
+        event.preventDefault();
         triggerPhysicalFlip();
-      } else if (e.key === "1") {
+      } else if (event.key === "1") {
+        event.preventDefault();
         handleReview("learning");
-      } else if (e.key === "2") {
+      } else if (event.key === "2") {
+        event.preventDefault();
         handleReview("know");
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [card, handleReview, triggerPhysicalFlip]);
+  }, [card, handleReview, makerOpen, pending, triggerPhysicalFlip]);
 
   const frontImg = card ? moduleImageUrl(card.front_image_path) : null;
   const backImg = card ? moduleImageUrl(card.back_image_path) : null;
@@ -604,37 +630,81 @@ export function Deck({
               )}
             </div>
 
-            <p className="shrink-0 whitespace-nowrap text-xs font-medium text-[#606F49] sm:text-sm">
-              {reviewedCount} reviewed · {queue.length} in queue
-            </p>
+            <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs font-medium text-[#4b6043] sm:text-sm">
+              <span>{reviewedCount} reviewed</span>
+              <span aria-hidden="true" className="text-[#97A97C]">·</span>
+              <span>{knownCount} marked known</span>
+            </div>
           </div>
 
           <div
             className="mt-3.5 border-t border-[#EEF3E9] pt-3.5"
             aria-busy={isSwitchingModule}
           >
-            <AnimatedSelect
-              size="sm"
-              variant="subtle"
-              ariaLabel="Switch flashcard deck"
-              value={selectedModuleSlugOrAll}
-              onChange={(val) => {
-                if (val === selectedModuleSlugOrAll) return;
-                setPendingModuleSlug(val);
-                const sp = new URLSearchParams();
-                sp.set("module", val);
-                if (stillLearningOnly) sp.set("learning", "1");
-                router.push(`/practice/flashcards?${sp.toString()}`);
-              }}
-              options={[
-                { value: "all", label: "All Modules" },
-                { value: "mine", label: "My Flashcards" },
-                ...effectiveModules.map((m) => ({
-                  value: m.slug,
-                  label: m.title,
-                })),
-              ]}
-            />
+            <div className="flex items-center gap-2.5">
+              <div className="min-w-0 flex-1">
+                <AnimatedSelect
+                  size="sm"
+                  variant="subtle"
+                  ariaLabel="Switch flashcard deck"
+                  value={selectedModuleSlugOrAll}
+                  onChange={(val) => {
+                    if (val === selectedModuleSlugOrAll) return;
+                    setPendingModuleSlug(val);
+                    const sp = new URLSearchParams();
+                    sp.set("module", val);
+                    if (stillLearningOnly) sp.set("learning", "1");
+                    router.push(`/practice/flashcards?${sp.toString()}`);
+                  }}
+                  options={[
+                    { value: "all", label: "All Modules" },
+                    { value: "mine", label: "My Flashcards" },
+                    ...effectiveModules.map((m) => ({
+                      value: m.slug,
+                      label: m.title,
+                    })),
+                  ]}
+                />
+              </div>
+              <button
+                type="button"
+                disabled={queue.length < 2 || pending}
+                onClick={() => {
+                  setQueue((current) => shuffleCards(current));
+                  setFlipped(false);
+                  setFlipAnimating(false);
+                  setAnswerState(EMPTY_CARD_ANSWER_STATE);
+                }}
+                aria-label="Shuffle remaining flashcards"
+                title="Shuffle remaining flashcards"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#E6F0DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Shuffle</span>
+              </button>
+            </div>
+
+            <div className="mt-3" aria-label="Flashcard session progress">
+              <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px] font-semibold text-[#4b6043]">
+                <span>{sessionProgress}% complete</span>
+                <span>{queue.length} {queue.length === 1 ? "card" : "cards"} left</span>
+              </div>
+              <div
+                role="progressbar"
+                aria-label="Flashcard session progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={sessionProgress}
+                aria-valuetext={`${sessionProgress}% complete; ${queue.length} cards left`}
+                className="h-2.5 w-full overflow-hidden rounded-full bg-[#E8F1E3]"
+              >
+                <div
+                  className="pq-flashcard-progress h-full rounded-full bg-[#245A1F] transition-[width] duration-500 ease-[var(--pq-ease-out)]"
+                  style={{ width: `${sessionProgress}%` }}
+                />
+              </div>
+            </div>
+
             {isSwitchingModule && (
               <p
                 role="status"
@@ -849,7 +919,7 @@ export function Deck({
             <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-[#606F49] sm:text-sm">
               {cards.length === 0 && previewCustomCards.length === 0
                 ? "Make a basic, multiple-choice, or fill-in-the-blank card to start your own review deck."
-                : `You completed ${reviewedCount} ${reviewedCount === 1 ? "review" : "reviews"} in this session.`}
+                : `You completed ${reviewedCount} ${reviewedCount === 1 ? "review" : "reviews"} and marked ${knownCount} ${knownCount === 1 ? "card" : "cards"} known.`}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {cards.length > 0 || previewCustomCards.length > 0 ? (
@@ -859,6 +929,7 @@ export function Deck({
                     setQueue([...cards, ...previewCustomCards]);
                     setAnswerState(EMPTY_CARD_ANSWER_STATE);
                     setReviewedCount(0);
+                    setKnownCount(0);
                     setFlipped(false);
                   }}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
@@ -954,7 +1025,7 @@ export function Deck({
                                       feedback: isCorrect ? "correct" : "incorrect",
                                     });
                                   }}
-                                  className={`flex min-h-11 w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-75 cursor-pointer ${
+                                  className={`pq-flashcard-choice flex min-h-11 w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-75 cursor-pointer ${
                                     isSelected && isCorrect
                                       ? "border-[#3F7A2E] bg-[#E6F0DF] text-[#0F2E12]"
                                       : isSelected
@@ -1076,7 +1147,7 @@ export function Deck({
                         {card.back || "Review this term in its module context."}
                       </p>
                       {card.explanation && (
-                        <p className="mt-3 rounded-xl bg-white/65 px-3 py-2 text-xs leading-relaxed text-[#4b6043] sm:text-sm">
+                        <p className="pq-flashcard-explanation mt-3 rounded-xl bg-white/65 px-3 py-2 text-xs leading-relaxed text-[#4b6043] sm:text-sm">
                           {card.explanation}
                         </p>
                       )}
@@ -1111,7 +1182,7 @@ export function Deck({
                 type="button"
                 disabled={pending}
                 onClick={() => handleReview("learning")}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#3F7A2E]/75 bg-[#0F2E12] px-4 py-3 text-xs font-semibold text-[#A9C78B] transition-all active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#163B19] hover:text-white disabled:opacity-50 sm:text-sm cursor-pointer"
+                className="pq-flashcard-action pq-flashcard-action-learning inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#3F7A2E]/75 bg-[#0F2E12] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#163B19] hover:text-white disabled:opacity-50 sm:text-sm cursor-pointer"
               >
                 {pending ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
@@ -1125,7 +1196,7 @@ export function Deck({
                 type="button"
                 disabled={pending}
                 onClick={() => handleReview("know")}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E4D1B] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:opacity-50 sm:text-sm cursor-pointer"
+                className="pq-flashcard-action pq-flashcard-action-known inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E4D1B] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:opacity-50 sm:text-sm cursor-pointer"
               >
                 {pending ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
@@ -1135,6 +1206,9 @@ export function Deck({
                 <span>I Know This</span>
               </button>
             </div>
+            <p className="px-1 pt-1 text-center text-[11px] font-medium text-[#DCEBCA]">
+              Shortcuts: <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">Space</kbd> flip · <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">1</kbd> still learning · <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">2</kbd> know
+            </p>
           </div>
         )}
       </div>

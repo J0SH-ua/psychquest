@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   useTransition,
@@ -21,6 +22,8 @@ import {
   Loader2,
   Target,
   Trophy,
+  Volume2,
+  VolumeX,
   XCircle,
 } from "lucide-react";
 import { finishAttempt, submitAnswer } from "@/actions/quiz";
@@ -34,6 +37,8 @@ import {
   submitPreviewAnswer,
 } from "@/lib/preview-store";
 import type { PublicAttemptItem, QuestionType } from "@/types/db";
+
+type ChallengeSound = "quiz-start" | "question-turn" | "challenge-complete";
 
 type Feedback = {
   isCorrect: boolean;
@@ -62,6 +67,46 @@ function formatClock(seconds: number | null) {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+const challengeAudioPlayers = new Map<ChallengeSound, HTMLAudioElement>();
+const completedChallengeSoundAttempts = new Set<string>();
+
+function playChallengeAudio(sound: ChallengeSound, enabled: boolean) {
+  if (!enabled || typeof window === "undefined") return;
+  let player = challengeAudioPlayers.get(sound);
+  if (!player) {
+    player = new Audio(`/sounds/challenge/${sound}.ogg`);
+    player.preload = "auto";
+    player.volume = sound === "question-turn" ? 0.28 : sound === "challenge-complete" ? 0.42 : 0.34;
+    challengeAudioPlayers.set(sound, player);
+  }
+  try {
+    player.currentTime = 0;
+  } catch {
+    // Some browsers wait for metadata before seeking; play() will load the clip.
+  }
+  void player.play().catch(() => {
+    // Autoplay policies may reject the initial cue. The sound toggle can retry
+    // playback from a user gesture without interrupting the quiz.
+  });
+}
+
+function stopChallengeAudio() {
+  challengeAudioPlayers.forEach((player) => {
+    player.pause();
+    try {
+      player.currentTime = 0;
+    } catch {
+      // Ignore clips whose media metadata has not loaded yet.
+    }
+  });
+}
+
+function playChallengeCompletion(attemptId: string, enabled: boolean) {
+  if (!enabled || completedChallengeSoundAttempts.has(attemptId)) return;
+  completedChallengeSoundAttempts.add(attemptId);
+  playChallengeAudio("challenge-complete", enabled);
 }
 
 function useCountdown(deadline: string | null): number | null {
@@ -122,11 +167,43 @@ export function QuizPlayer({
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [challengeSoundsEnabled, setChallengeSoundsEnabled] = useState(true);
+  const challengeStartSoundPlayedRef = useRef(false);
+  const previousQuestionIndexRef = useRef(index);
 
   const item = items[index];
   const remaining = useCountdown(deadline);
 
+  const playChallengeComplete = useCallback(() => {
+    playChallengeCompletion(attemptId, isChallenge && challengeSoundsEnabled);
+  }, [attemptId, challengeSoundsEnabled, isChallenge]);
+
+  const toggleChallengeSounds = () => {
+    const enabled = !challengeSoundsEnabled;
+    setChallengeSoundsEnabled(enabled);
+    if (enabled) {
+      // The toggle click is a user gesture, so it also gives browsers a chance
+      // to unlock audio after an autoplay-rejected start cue.
+      playChallengeAudio("quiz-start", true);
+    } else {
+      stopChallengeAudio();
+    }
+  };
+
+  useEffect(() => {
+    if (!isChallenge || challengeStartSoundPlayedRef.current) return;
+    challengeStartSoundPlayedRef.current = true;
+    playChallengeAudio("quiz-start", challengeSoundsEnabled);
+  }, [challengeSoundsEnabled, isChallenge]);
+
+  useEffect(() => {
+    if (!isChallenge || previousQuestionIndexRef.current === index) return;
+    previousQuestionIndexRef.current = index;
+    playChallengeAudio("question-turn", challengeSoundsEnabled);
+  }, [challengeSoundsEnabled, index, isChallenge]);
+
   const finalizeAndRedirect = useCallback(() => {
+    playChallengeComplete();
     startTransition(async () => {
       if (isPreviewMode) {
         finishPreviewAttempt(attemptId);
@@ -139,7 +216,7 @@ export function QuizPlayer({
       }
       await finishAttempt(attemptId);
     });
-  }, [attemptId, isChallenge, isPreviewMode, router]);
+  }, [attemptId, isChallenge, isPreviewMode, playChallengeComplete, router]);
 
   // Auto-finalize timed challenge when countdown hits 0
   useEffect(() => {
@@ -183,6 +260,7 @@ export function QuizPlayer({
             }));
           } else if (isChallenge) {
             if (index >= items.length - 1) {
+              playChallengeComplete();
               finishPreviewAttempt(attemptId);
               router.push(`/challenge/${attemptId}/results`);
             } else {
@@ -201,6 +279,7 @@ export function QuizPlayer({
         if (!res.ok) {
           setError(res.message);
           if (res.code === "TIME_UP" || res.code === "NOT_IN_PROGRESS") {
+            playChallengeComplete();
             await finishAttempt(attemptId);
           }
           return;
@@ -214,6 +293,7 @@ export function QuizPlayer({
           }));
         } else {
           if (index >= items.length - 1) {
+            playChallengeComplete();
             await finishAttempt(attemptId);
           } else {
             setTypedAnswer("");
@@ -230,6 +310,7 @@ export function QuizPlayer({
       isPreviewMode,
       item,
       items.length,
+      playChallengeComplete,
       router,
     ],
   );
@@ -322,6 +403,24 @@ export function QuizPlayer({
               <span className="text-xs font-medium text-[#97A97C] sm:text-sm">
                 Take your time
               </span>
+            )}
+
+            {isChallenge && (
+              <button
+                type="button"
+                onClick={toggleChallengeSounds}
+                aria-label={`${challengeSoundsEnabled ? "Mute" : "Enable"} challenge sounds`}
+                aria-pressed={challengeSoundsEnabled}
+                title={`${challengeSoundsEnabled ? "Mute" : "Enable"} challenge sounds`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-[#163B19] px-2.5 text-xs font-semibold text-[#DCEBCA] transition-colors hover:border-[#A9C78B]/50 hover:bg-[#1C4720] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A9C78B]"
+              >
+                {challengeSoundsEnabled ? (
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">Sound {challengeSoundsEnabled ? "on" : "off"}</span>
+              </button>
             )}
 
             {answeredIds.size > 0 && !isLastQuestion && (
