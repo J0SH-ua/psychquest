@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -14,15 +15,19 @@ import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  Check,
   ChevronDown,
   ChevronRight,
   CircleUser,
   KeyRound,
+  Loader2,
+  Palette,
   ShieldCheck,
   User,
   X,
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
+import { useAccountTheme } from "@/components/layout/AccountThemeProvider";
 import { avatarUrl } from "@/lib/images/url";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
 import {
@@ -70,6 +75,15 @@ export function UserMenu({
 }) {
   const pathname = usePathname() || "/";
   const { effectivePathname } = useOptimisticPathname(pathname);
+  const {
+    themes: selectableThemes,
+    siteDefaultTheme,
+    activeTheme,
+    themeStyle,
+    selectedThemeId,
+    isSaving: isSavingTheme,
+    selectTheme,
+  } = useAccountTheme();
   const isInsideAccountOrAdmin =
     effectivePathname.startsWith("/account") ||
     effectivePathname.startsWith("/admin");
@@ -79,6 +93,12 @@ export function UserMenu({
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [themeNotice, setThemeNotice] = useState<{
+    message: string;
+    isError: boolean;
+  } | null>(null);
+  const themeMenuId = useId();
 
   // Sync live avatar_url / display_name / username changes onto the Profile button immediately
   useEffect(() => {
@@ -141,6 +161,8 @@ export function UserMenu({
       closeTimerRef.current = null;
     }
     setHoverIdx(null);
+    setThemeMenuOpen(false);
+    setThemeNotice(null);
     setMounted(true);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setVisible(true));
@@ -149,6 +171,8 @@ export function UserMenu({
 
   const closeMenu = useCallback(() => {
     setVisible(false);
+    setThemeMenuOpen(false);
+    setThemeNotice(null);
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
       setMounted(false);
@@ -214,6 +238,159 @@ export function UserMenu({
     pill.style.height = `${el.offsetHeight}px`;
   }, [hoverIdx, mounted]);
 
+  const handleThemeSelect = useCallback(
+    async (themeId: string | null) => {
+      setThemeNotice(null);
+      const result = await selectTheme(themeId);
+      setThemeNotice({
+        message: result.ok
+          ? isPreviewMode
+            ? "Theme preference saved for this preview."
+            : "Theme saved to your account."
+          : result.message ?? "We couldn't save your theme. Please try again.",
+        isError: !result.ok,
+      });
+    },
+    [isPreviewMode, selectTheme],
+  );
+
+  const renderThemePicker = (surface: "mobile" | "desktop") => {
+    const optionsId = `${themeMenuId}-${surface}`;
+    const currentThemeLabel =
+      selectedThemeId === null
+        ? `Site default · ${siteDefaultTheme.name}`
+        : activeTheme.name;
+
+    return (
+      <div className="space-y-1">
+        <button
+          type="button"
+          role="menuitem"
+          aria-expanded={themeMenuOpen}
+          aria-controls={optionsId}
+          onClick={() => {
+            setThemeMenuOpen((open) => !open);
+            setThemeNotice(null);
+          }}
+          className={`pq-user-menu-option flex w-full items-center justify-between gap-2 rounded-xl text-left transition-colors hover:bg-[#F4F7F1] ${
+            surface === "mobile" ? "min-h-11 px-3.5 py-2.5 text-sm" : "min-h-10 px-3 py-2 text-sm"
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-2.5">
+            <Palette className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block font-semibold text-[#0F2E12]">Theme</span>
+              <span className="block truncate text-[10.5px] font-medium text-[#606F49]">
+                {currentThemeLabel}
+              </span>
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-[#728359] transition-transform duration-200 ${
+              themeMenuOpen ? "rotate-180" : ""
+            }`}
+            strokeWidth={1.9}
+            aria-hidden="true"
+          />
+        </button>
+
+        {themeMenuOpen && (
+          <div id={optionsId} className="space-y-1">
+            <div
+              role="radiogroup"
+              aria-label="Choose a theme"
+              className="pq-scroll-y max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-1.5"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedThemeId === null}
+                disabled={isSavingTheme}
+                onClick={() => void handleThemeSelect(null)}
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                  selectedThemeId === null
+                    ? "bg-[#DCEBCA] text-[#0F2E12]"
+                    : "text-[#0F2E12] hover:bg-white"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-[#c7ddb5]"
+                >
+                  <span className="h-full w-1/2" style={{ backgroundColor: siteDefaultTheme.light.page }} />
+                  <span className="h-full w-1/2" style={{ backgroundColor: siteDefaultTheme.light.accent }} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold">Use site default</span>
+                  <span className="block truncate text-[10px] text-[#606F49]">
+                    {siteDefaultTheme.name}
+                  </span>
+                </span>
+                {selectedThemeId === null && (
+                  <Check className="h-4 w-4 shrink-0 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+                )}
+              </button>
+
+              {selectableThemes.map((theme) => {
+                const isSelected = selectedThemeId === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={isSavingTheme}
+                    onClick={() => void handleThemeSelect(theme.id)}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                      isSelected
+                        ? "bg-[#DCEBCA] text-[#0F2E12]"
+                        : "text-[#0F2E12] hover:bg-white"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-[#c7ddb5]"
+                    >
+                      <span className="h-full w-1/2" style={{ backgroundColor: theme.light.page }} />
+                      <span className="h-full w-1/2" style={{ backgroundColor: theme.light.accent }} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold">{theme.name}</span>
+                      <span className="block text-[10px] text-[#606F49]">
+                        {theme.isPreset ? "Built-in preset" : "Saved by an admin"}
+                      </span>
+                    </span>
+                    {isSelected && (
+                      <Check className="h-4 w-4 shrink-0 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isSavingTheme && (
+              <p className="flex items-center gap-2 px-2.5 py-1.5 text-[10px] font-medium text-[#606F49]" role="status">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Saving your preference…
+              </p>
+            )}
+            {themeNotice && (
+              <p
+                className={`px-2.5 py-1.5 text-[10px] font-medium ${
+                  themeNotice.isError ? "text-red-700" : "text-[#245A1F]"
+                }`}
+                role="status"
+                aria-live="polite"
+              >
+                {themeNotice.message}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const isAdmin = profile.role === "admin";
   const roleLabel = isAdmin ? "Admin" : "Student";
 
@@ -236,6 +413,11 @@ export function UserMenu({
               ref={sheetRef}
               role="menu"
               aria-label="Account menu"
+              data-pq-account-theme-scope="true"
+              data-pq-account-theme-image={
+                activeTheme.light.imageUrl || activeTheme.dark.imageUrl ? "true" : "false"
+              }
+              style={themeStyle}
               className={`pq-user-menu-surface pq-scroll-y fixed inset-x-0 bottom-0 z-[95] max-h-[85dvh] rounded-t-3xl border-t border-[#ddead1] bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-3 text-[#0F2E12] shadow-overlay transition-all duration-260 ease-[var(--pq-ease-out)] ${
                 visible
                   ? "translate-y-0 opacity-100"
@@ -363,6 +545,7 @@ export function UserMenu({
               </div>
 
               <div className="mt-3 space-y-2 border-t border-[#EEF3E9] pt-3">
+                {renderThemePicker("mobile")}
                 {isPreviewMode && (
                   <div className="grid grid-cols-2 gap-2">
                     <Link
@@ -601,6 +784,7 @@ export function UserMenu({
           </div>
 
           <div className="mt-1 space-y-1 border-t border-[#EEF3E9] pt-1.5">
+            {renderThemePicker("desktop")}
             {isPreviewMode && (
               <>
                 <Link

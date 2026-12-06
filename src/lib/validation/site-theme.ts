@@ -60,6 +60,10 @@ export const copySiteThemeSchema = z.object({
 
 export const selectSiteThemeSchema = z.object({ themeId: z.uuid() });
 
+export const setUserSiteThemeSchema = z.object({
+  themeId: z.uuid().nullable(),
+});
+
 export const updateSiteThemeConnectionSchema = z.object({
   themeId: z.uuid(),
   mode: z.enum(["light", "dark"]),
