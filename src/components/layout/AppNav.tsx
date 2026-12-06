@@ -4,8 +4,8 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   BookOpen,
+  GalleryVerticalEnd,
   Layers,
   LayoutGrid,
   Loader2,
@@ -279,7 +279,7 @@ function AppNavInner({
                     aria-hidden="true"
                   />
                 ) : (
-                  <Bell
+                  <GalleryVerticalEnd
                     className={`h-[18px] w-[18px] ${
                       isFlashcardsActive
                         ? "pq-nav-active-icon text-[#163F18]"
