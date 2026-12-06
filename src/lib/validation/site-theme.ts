@@ -1,22 +1,8 @@
 import { z } from "zod";
 import { cleanText } from "./common";
-import {
-  isSafeThemeImageUrl,
-  siteThemePaletteContrastIssues,
-} from "@/lib/site-theme";
+import { siteThemePaletteContrastIssues } from "@/lib/site-theme";
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a six-digit hex color.");
-
-const imageUrl = z
-  .string()
-  .trim()
-  .max(1200, "Image URL is too long.")
-  .nullable()
-  .optional()
-  .transform((value) => value?.trim() || null)
-  .refine((value) => !value || isSafeThemeImageUrl(value), {
-    message: "Use a secure HTTPS image URL.",
-  });
 
 const siteThemePaletteSchema = z
   .object({
@@ -30,7 +16,6 @@ const siteThemePaletteSchema = z
     border: hexColor,
     header: hexColor,
     headerText: hexColor,
-    imageUrl,
   })
   .superRefine((palette, context) => {
     for (const issue of siteThemePaletteContrastIssues(palette)) {

@@ -64,16 +64,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const activeSiteTheme = await getActiveSiteTheme();
-  const siteThemeHasImage = Boolean(
-    activeSiteTheme.light.imageUrl || activeSiteTheme.dark.imageUrl,
-  );
 
   return (
     <html
       lang="en"
       suppressHydrationWarning
       data-pq-site-theme="active"
-      data-pq-site-theme-image={siteThemeHasImage ? "true" : "false"}
       style={siteThemeCssVariables(activeSiteTheme)}
       className="w-full max-w-full overflow-x-clip"
     >

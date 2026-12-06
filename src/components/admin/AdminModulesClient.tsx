@@ -13,6 +13,7 @@ import {
   AlertCircle,
   BarChart3,
   BookOpen,
+  ChevronDown,
   Copy,
   Eye,
   Info,
@@ -68,6 +69,7 @@ export function AdminModulesClient({
   const [modules, setModules] = useState<AdminModuleCardItem[]>(data.modules);
   const [mutationTick, setMutationTick] = useState(0);
   const [search, setSearch] = useState("");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">(
     "all",
   );
@@ -325,12 +327,12 @@ export function AdminModulesClient({
   const draftCount = allModules.filter((m) => m.status === "draft").length;
 
   return (
-    <div className="space-y-4">
+    <div data-pq-content-management="" className="space-y-4">
       <AdminWorkspaceTabs />
 
       {/* OVERVIEW METRICS BAR (when on /admin) */}
       {showOverviewStats && (
-        <div data-sr="up" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div data-sr="up" className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4">
           {[
             { label: "Published", value: publishedCount },
             { label: "Drafts", value: draftCount },
@@ -359,7 +361,7 @@ export function AdminModulesClient({
       {/* PUBLISHING NOTICE CALLOUT */}
       <div
         data-sr="up"
-        className="flex items-start gap-2.5 px-2 py-2 text-xs leading-relaxed text-[#0F2E12] sm:text-sm"
+        className="flex items-start gap-2.5 rounded-2xl border border-[#c7ddb5] bg-[#EFF6E8] px-3 py-3 text-xs leading-relaxed text-[#0F2E12] shadow-news sm:rounded-none sm:border-0 sm:bg-transparent sm:px-2 sm:py-2 sm:shadow-none sm:text-sm"
       >
         <Info
           className="mt-0.5 h-4 w-4 shrink-0 text-[#245A1F]"
@@ -373,45 +375,70 @@ export function AdminModulesClient({
         </span>
       </div>
 
-      {/* STICKY SEARCH & GLIDING STATUS FILTER BAR */}
+      {/* Compact collapsed filters on mobile; full search and status tabs stay visible above sm. */}
       <div
         data-sr="up"
-        className="pq-sticky-search flex flex-col gap-2.5 rounded-2xl border border-[#ddead1] bg-white/95 p-3 shadow-news backdrop-blur-md sm:flex-row sm:items-center sm:justify-between"
+        className="pq-sticky-search rounded-2xl border border-[#ddead1] bg-white/95 p-2.5 shadow-news backdrop-blur-md sm:flex sm:items-center sm:justify-between sm:gap-2.5 sm:p-3"
       >
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#245A1F]"
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search modules by title or subject..."
-            className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] py-2 pl-10 pr-3.5 text-xs text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:bg-white focus:outline-none sm:text-sm"
+        <button
+          type="button"
+          aria-expanded={showMobileFilters}
+          aria-controls="pq-admin-module-filters"
+          onClick={() => setShowMobileFilters((open) => !open)}
+          className="flex min-h-9 w-full items-center justify-between gap-2 rounded-xl px-1 text-left text-xs font-semibold text-[#0F2E12] sm:hidden"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Search className="h-4 w-4 text-[#245A1F]" aria-hidden="true" />
+            Search and filter modules
+          </span>
+          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#606F49]">
+            {filteredModules.length} shown
+            <ChevronDown
+              className={`h-4 w-4 transition-transform ${showMobileFilters ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </span>
+        </button>
+
+        <div
+          id="pq-admin-module-filters"
+          className={`${showMobileFilters ? "flex" : "hidden"} flex-col gap-2.5 pt-2 sm:flex sm:flex-row sm:items-center sm:pt-0`}
+        >
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#245A1F]"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search modules by title or subject..."
+              className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] py-2 pl-10 pr-3.5 text-xs text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#245A1F] focus:bg-white focus:outline-none sm:text-sm"
+            />
+          </div>
+
+          <GlidingTabs
+            ariaLabel="Filter modules by status"
+            size="sm"
+            variant="light"
+            items={[
+              { id: "all" as const, label: "All", badge: allModules.length },
+              {
+                id: "published" as const,
+                label: "Published",
+                badge: publishedCount,
+              },
+              { id: "draft" as const, label: "Drafts", badge: draftCount },
+            ]}
+            value={statusFilter}
+            onChange={setStatusFilter}
           />
         </div>
-
-        <GlidingTabs
-          ariaLabel="Filter modules by status"
-          size="sm"
-          variant="light"
-          items={[
-            { id: "all" as const, label: "All", badge: allModules.length },
-            {
-              id: "published" as const,
-              label: "Published",
-              badge: publishedCount,
-            },
-            { id: "draft" as const, label: "Drafts", badge: draftCount },
-          ]}
-          value={statusFilter}
-          onChange={setStatusFilter}
-        />
       </div>
 
-      <div data-sr="up" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white px-4 py-3 shadow-news">
+      <div data-sr="up" className="hidden flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ddead1] bg-white px-4 py-3 shadow-news sm:flex">
         <label className="inline-flex min-h-8 items-center gap-2 text-xs font-semibold text-[#0F2E12]">
           <input
             type="checkbox"
@@ -492,10 +519,10 @@ export function AdminModulesClient({
                   key={mod.id}
                   data-sr-item
                   aria-busy={isDeleting}
-                  className={`${idx > 0 ? "pq-search-anchor " : ""}rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-shadow hover:shadow-lg sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
+                  className={`${idx > 0 ? "pq-search-anchor " : ""}rounded-2xl border border-[#ddead1] bg-white p-3 shadow-card transition-shadow hover:shadow-lg sm:rounded-3xl sm:p-6 ${isDeleting ? "pq-module-delete-pending" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3.5">
                       <input
                         type="checkbox"
                         checked={selectedModuleIds.includes(mod.id)}
@@ -504,21 +531,21 @@ export function AdminModulesClient({
                           ? current.filter((id) => id !== mod.id)
                           : [...current, mod.id])}
                         aria-label={`Select ${mod.title}`}
-                        className="mt-3 h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                        className="hidden h-4 w-4 shrink-0 rounded accent-[#245A1F] sm:mt-3 sm:block"
                       />
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] sm:h-10 sm:w-10 sm:rounded-xl">
                         <BookOpen
-                          className="h-5 w-5"
+                          className="h-4 w-4 sm:h-5 sm:w-5"
                           strokeWidth={1.9}
                           aria-hidden="true"
                         />
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <h2 className="break-words text-base font-bold leading-snug text-[#0F2E12] sm:text-lg">
+                        <h2 className="break-words text-xs font-bold leading-snug text-[#0F2E12] sm:text-lg">
                           {mod.title}
                         </h2>
-                        <p className="mt-1 text-xs leading-relaxed text-[#606F49] sm:text-sm">
+                        <p className="mt-1 text-[10px] leading-relaxed text-[#606F49] sm:text-sm">
                           {mod.subject ?? "General Psychology"} ·{" "}
                           {mod.sectionCount}{" "}
                           {mod.sectionCount === 1 ? "section" : "sections"} ·{" "}
@@ -529,7 +556,7 @@ export function AdminModulesClient({
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold sm:px-3 sm:py-1 sm:text-xs ${
                         isPublished
                           ? "bg-[#E6F0DF] text-[#245A1F]"
                           : "bg-amber-50 text-amber-800"
@@ -540,10 +567,10 @@ export function AdminModulesClient({
                   </div>
 
                   {/* Action Row */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
                     <Link
                       href={`/admin/modules/${mod.id}/edit`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-2 py-1 text-[10px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#DCEBCA] sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs cursor-pointer"
                     >
                       <Pencil
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -555,7 +582,7 @@ export function AdminModulesClient({
 
                     <Link
                       href={`/admin/modules/${mod.id}/preview`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-2 py-1 text-[10px] font-semibold text-[#0F2E12] transition-colors hover:bg-[#DCEBCA] sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs cursor-pointer"
                     >
                       <Eye
                         className="h-3.5 w-3.5 text-[#245A1F]"
@@ -569,7 +596,7 @@ export function AdminModulesClient({
                       type="button"
                       disabled={pending || isBusy || isDeleting}
                       onClick={() => handleToggleStatus(mod)}
-                      className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex min-h-8 items-center justify-center gap-1 rounded-xl border px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer sm:min-h-9 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs ${
                         isPublished
                           ? "border-[#e2e8dd] bg-[#F8FAF6] text-[#0F2E12] hover:bg-[#EEF3E9]"
                           : "border-[#245A1F] bg-[#245A1F] text-white hover:bg-[#3F7A2E]"
@@ -588,7 +615,7 @@ export function AdminModulesClient({
                     <Link
                       href={`/admin/modules/${mod.id}/report`}
                       aria-label={`Analytics report for ${mod.title}`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                      className="hidden min-h-8 items-center justify-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-2 py-1 text-[10px] font-semibold text-[#4b6043] transition-colors hover:bg-[#DCEBCA] sm:inline-flex sm:min-h-9 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs cursor-pointer"
                     >
                       <BarChart3
                         className="h-3.5 w-3.5"
@@ -603,7 +630,7 @@ export function AdminModulesClient({
                       disabled={pending || isBusy || isDeleting}
                       aria-label={`Duplicate ${mod.title}`}
                       onClick={() => handleDuplicate(mod)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#4b6043] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
+                      className="hidden min-h-8 items-center justify-center gap-1 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-2 py-1 text-[10px] font-semibold text-[#4b6043] transition-colors hover:bg-[#DCEBCA] sm:inline-flex sm:min-h-9 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs cursor-pointer"
                     >
                       <Copy
                         className="h-3.5 w-3.5"
@@ -618,7 +645,7 @@ export function AdminModulesClient({
                       disabled={pending || isBusy || isDeleting}
                       aria-label={`Move ${mod.title} to trash`}
                       onClick={() => void handleTrash(mod)}
-                      className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                      className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-red-200/80 bg-red-50/75 text-red-700 transition-all active:scale-[0.96] hover:border-red-300 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer sm:h-9 sm:w-9"
                     >
                       <Trash2
                         className="h-4 w-4"

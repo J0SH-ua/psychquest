@@ -163,7 +163,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
       {/* Mobile-first scrollable pill bar (< lg) */}
       <nav
         aria-label="Admin sections"
-        className="pq-scroll-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
+        className="pq-admin-mobile-sections pq-scroll-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
       >
         {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
           const active = idx === activeIdx;
@@ -182,7 +182,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
               className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
                 active
                   ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
-                  : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
+                  : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] transition-colors hover:bg-[#DCEBCA] hover:text-[#0F2E12] focus-visible:ring-2 focus-visible:ring-[#3F7A2E] active:bg-[#ddead1]"
               }`}
             >
               {isLoadingItem ? (
@@ -223,7 +223,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
             ref={hoverPillRef}
             aria-hidden="true"
             style={{ opacity: 0, height: 0 }}
-            className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#b3cf99]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
+            className="pq-admin-hover-pill pointer-events-none absolute inset-x-2 top-0 rounded-xl transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
           />
 
           {/* Light-green gliding active page highlight pill */}

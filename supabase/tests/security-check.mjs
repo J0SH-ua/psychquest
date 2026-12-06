@@ -319,6 +319,11 @@ await db.query(
    from public.site_themes where preset_key='default'`,
   [copiedSiteThemeId, admin],
 );
+const noImagePalette = await one(
+  `select public.is_site_theme_palette(light_palette - 'imageUrl') as valid
+   from public.site_themes where preset_key='default'`,
+);
+ok(noImagePalette.valid === true, "site theme palette validation accepts color-only palettes");
 await db.query(`select public.activate_site_theme($1)`, [copiedSiteThemeId]);
 ok((await one(`select count(*)::int as n from public.site_themes where is_active`)).n === 1, "theme activation keeps exactly one active palette pair");
 ok((await one(`select is_active from public.site_themes where id=$1`, [copiedSiteThemeId])).is_active === true, "admin can activate a saved theme copy");

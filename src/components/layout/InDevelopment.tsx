@@ -96,7 +96,7 @@ export function InDevelopment({
   return (
     <div className="w-full max-w-full overflow-x-clip sm:pb-12">
       {/* Mobile-first compact Dark Moss header with Pattern 6 - Parallax backdrop */}
-      <section className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
+      <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-10 pt-5 text-white sm:px-6 sm:pb-20 sm:pt-9 lg:px-8">
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"

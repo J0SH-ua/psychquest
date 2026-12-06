@@ -246,11 +246,8 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 data-sr-zoom=""
                 data-sr-zoom-min="0.96"
                 data-sr-zoom-max="1.02"
+                data-pq-theme-gradient="surface"
                 className="pq-search-spotlight px-5 py-10 text-center sm:px-8 sm:py-12"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle at 85% 18%, rgba(169,199,139,0.22) 0%, transparent 45%), linear-gradient(180deg, #FAFDF8 0%, #EFF5EA 100%)",
-                }}
               >
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#c7ddb5] bg-white text-[#245A1F] shadow-2xs">
                   <Search

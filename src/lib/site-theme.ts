@@ -13,7 +13,6 @@ export type SiteThemePalette = {
   border: string;
   header: string;
   headerText: string;
-  imageUrl: string | null;
 };
 
 export type SiteThemeRecord = {
@@ -53,7 +52,6 @@ export const DEFAULT_LIGHT_PALETTE: SiteThemePalette = {
   border: "#DDEAD1",
   header: "#0F2E12",
   headerText: "#FFFFFF",
-  imageUrl: null,
 };
 
 export const DEFAULT_DARK_PALETTE: SiteThemePalette = {
@@ -67,7 +65,6 @@ export const DEFAULT_DARK_PALETTE: SiteThemePalette = {
   border: "#28462D",
   header: "#0D1A0F",
   headerText: "#ECF6E5",
-  imageUrl: null,
 };
 
 export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
@@ -106,7 +103,6 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
       border: "#D8DCE2",
       header: "#272B33",
       headerText: "#FFFFFF",
-      imageUrl: null,
     },
     dark: {
       page: "#111318",
@@ -119,7 +115,6 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
       border: "#373C47",
       header: "#191C23",
       headerText: "#F1F3F6",
-      imageUrl: null,
     },
     createdAt: null,
   },
@@ -144,7 +139,6 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
       border: "#C6D8EF",
       header: "#163B67",
       headerText: "#FFFFFF",
-      imageUrl: null,
     },
     dark: {
       page: "#0D1726",
@@ -157,7 +151,6 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
       border: "#2A4260",
       header: "#10233D",
       headerText: "#EAF2FF",
-      imageUrl: null,
     },
     createdAt: null,
   },
@@ -276,7 +269,6 @@ export function normalizeThemePalette(
 ): SiteThemePalette {
   if (!value || typeof value !== "object") return fallback;
   const raw = value as Partial<Record<keyof SiteThemePalette, unknown>>;
-  const imageUrl = typeof raw.imageUrl === "string" ? raw.imageUrl.trim() : "";
   return {
     page: isThemeHexColor(raw.page) ? raw.page : fallback.page,
     surface: isThemeHexColor(raw.surface) ? raw.surface : fallback.surface,
@@ -288,23 +280,7 @@ export function normalizeThemePalette(
     border: isThemeHexColor(raw.border) ? raw.border : fallback.border,
     header: isThemeHexColor(raw.header) ? raw.header : fallback.header,
     headerText: isThemeHexColor(raw.headerText) ? raw.headerText : fallback.headerText,
-    imageUrl: isSafeThemeImageUrl(imageUrl) ? imageUrl : null,
   };
-}
-
-export function isSafeThemeImageUrl(value: string): boolean {
-  if (!value) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
-
-export function themeImageCssValue(value: string | null): string {
-  if (!value || !isSafeThemeImageUrl(value)) return "none";
-  return `url(${JSON.stringify(new URL(value).href)})`;
 }
 
 export function siteThemeCssVariables(theme: SiteThemeRecord): CSSProperties {
@@ -327,7 +303,22 @@ export function siteThemeCssVariables(theme: SiteThemeRecord): CSSProperties {
       variables[`--pq-site-${cssKey}-${mode}`] = palette[key];
     }
     variables[`--pq-site-accent-foreground-${mode}`] = siteThemeAccentForeground(palette);
-    variables[`--pq-site-image-${mode}`] = themeImageCssValue(palette.imageUrl);
+    variables[`--pq-site-accent-track-${mode}`] =
+      `color-mix(in srgb, ${palette.accent} 16%, ${palette.surface})`;
+    variables[`--pq-site-accent-soft-${mode}`] =
+      `color-mix(in srgb, ${palette.accent} 54%, ${palette.surface})`;
+    variables[`--pq-site-header-gradient-${mode}`] = [
+      `radial-gradient(circle at 82% 28%, color-mix(in srgb, ${palette.headerText} 16%, transparent) 0%, transparent 45%)`,
+      `linear-gradient(135deg, ${palette.header} 0%, ${mixHexColors(palette.header, palette.accent, 0.45)} 58%, ${palette.accent} 100%)`,
+    ].join(", ");
+    variables[`--pq-site-accent-gradient-${mode}`] = [
+      `radial-gradient(circle at 92% 8%, color-mix(in srgb, ${palette.surface} 24%, transparent) 0%, transparent 48%)`,
+      `linear-gradient(135deg, ${palette.accent} 0%, ${mixHexColors(palette.accent, palette.surface, 0.24)} 58%, ${mixHexColors(palette.accent, palette.surface, 0.42)} 100%)`,
+    ].join(", ");
+    variables[`--pq-site-surface-gradient-${mode}`] = [
+      `radial-gradient(circle at 85% 18%, color-mix(in srgb, ${palette.accent} 12%, transparent) 0%, transparent 45%)`,
+      `linear-gradient(180deg, ${palette.softSurface} 0%, ${palette.page} 100%)`,
+    ].join(", ");
   }
   return variables as CSSProperties;
 }
@@ -364,5 +355,27 @@ export function siteThemeDraftFromRecord(theme: SiteThemeRecord): SiteThemeDraft
     darkSourceThemeId: theme.darkSourceThemeId,
     light: { ...theme.light },
     dark: { ...theme.dark },
+  };
+}
+
+/** Apply a selected source palette to one mode and persist its connection metadata. */
+export function applySiteThemeModeSource(
+  theme: SiteThemeRecord,
+  mode: ThemeModeKey,
+  source: SiteThemeRecord | null,
+): SiteThemeRecord {
+  const lightSourceThemeId = mode === "light" ? source?.id ?? null : theme.lightSourceThemeId;
+  const darkSourceThemeId = mode === "dark" ? source?.id ?? null : theme.darkSourceThemeId;
+  const sharedSource =
+    source && lightSourceThemeId && lightSourceThemeId === darkSourceThemeId
+      ? source
+      : null;
+
+  return {
+    ...theme,
+    lightSourceThemeId,
+    darkSourceThemeId,
+    sourcePresetKey: sharedSource?.presetKey ?? sharedSource?.sourcePresetKey ?? null,
+    [mode]: source ? { ...source[mode] } : { ...theme[mode] },
   };
 }

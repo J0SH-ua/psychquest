@@ -30,7 +30,7 @@ import {
   normalizeThemePalette,
   siteThemeDraftFromRecord,
   siteThemePaletteContrastIssues,
-  themeImageCssValue,
+  applySiteThemeModeSource,
   type SiteThemeDraft,
   type SiteThemePalette,
   type SiteThemeRecord,
@@ -44,7 +44,7 @@ import {
 } from "@/lib/site-theme-storage";
 import { saveSiteThemeSchema } from "@/lib/validation/site-theme";
 
-type PaletteKey = Exclude<keyof SiteThemePalette, "imageUrl">;
+type PaletteKey = keyof SiteThemePalette;
 type Mode = "light" | "dark";
 
 type ThemeModeDragState = {
@@ -66,8 +66,8 @@ const PALETTE_FIELDS: { key: PaletteKey; label: string }[] = [
   { key: "accent", label: "Accent / buttons" },
   { key: "accentText", label: "Accent text" },
   { key: "border", label: "Borders" },
-  { key: "header", label: "Header background" },
-  { key: "headerText", label: "Header text" },
+  { key: "header", label: "Header / hero background" },
+  { key: "headerText", label: "Header / hero text" },
 ];
 
 function blankDraft(): SiteThemeDraft {
@@ -147,11 +147,6 @@ function ThemePreview({ theme, mode }: { theme: SiteThemeRecord; mode: Mode }) {
         style={{
           backgroundColor: palette.header,
           color: palette.headerText,
-          backgroundImage: palette.imageUrl
-            ? `linear-gradient(#0005,#0005), ${themeImageCssValue(palette.imageUrl)}`
-            : undefined,
-          backgroundPosition: "center",
-          backgroundSize: "cover",
         }}
       >
         <div>
@@ -313,68 +308,82 @@ export function AdminSiteThemesClient({
     if (theme.isPreset) return;
 
     const field = mode === "light" ? "lightSourceThemeId" : "darkSourceThemeId";
+    const source = sources.find((item) => item.id === sourceThemeId) ?? null;
+    const draftBeforeChange = editingId === theme.id ? draft : null;
+    const optimisticTheme = applySiteThemeModeSource(theme, mode, source);
+
     if (editingId === theme.id) {
-      setDraft((current) => ({ ...current, [field]: sourceThemeId }));
+      setDraft((current) => ({
+        ...current,
+        [field]: optimisticTheme[field],
+        sourcePresetKey: optimisticTheme.sourcePresetKey,
+        [mode]: { ...optimisticTheme[mode] },
+      }));
     }
     setStatus(null);
 
     if (isPreviewMode) {
-      const nextLightSourceId = mode === "light" ? sourceThemeId : theme.lightSourceThemeId;
-      const nextDarkSourceId = mode === "dark" ? sourceThemeId : theme.darkSourceThemeId;
-      const sharedSource =
-        nextLightSourceId && nextLightSourceId === nextDarkSourceId
-          ? sources.find((source) => source.id === nextLightSourceId)
-          : null;
-      const updated = {
-        ...theme,
-        [field]: sourceThemeId,
-        sourcePresetKey: sharedSource?.presetKey ?? sharedSource?.sourcePresetKey ?? null,
-      };
-      const nextThemes = savedThemes.map((item) => item.id === updated.id ? updated : item);
+      const nextThemes = savedThemes.map((item) =>
+        item.id === optimisticTheme.id ? optimisticTheme : item,
+      );
       setPreviewSiteThemes(nextThemes);
-      if (activeTheme.id === updated.id) setPreviewActiveSiteTheme(updated);
-      setPreviewTheme((current) => current.id === updated.id ? updated : current);
-      setStatus({ kind: "success", message: `${mode === "light" ? "Light" : "Dark"} mode connection saved in this preview.` });
+      if (activeTheme.id === optimisticTheme.id) {
+        setPreviewActiveSiteTheme(optimisticTheme);
+      }
+      setPreviewTheme((current) => current.id === optimisticTheme.id ? optimisticTheme : current);
+      setStatus({
+        kind: "success",
+        message: `${mode === "light" ? "Light" : "Dark"} palette and connection saved in this preview.`,
+      });
       return;
     }
 
     startTransition(async () => {
-      const result = await updateSiteThemeConnection({ themeId: theme.id, mode, sourceThemeId });
+      const result = await updateSiteThemeConnection({
+        themeId: theme.id,
+        mode,
+        sourceThemeId,
+      });
       if (!result.ok) {
+        if (draftBeforeChange) {
+          setDraft((current) => ({
+            ...current,
+            [field]: draftBeforeChange[field],
+            sourcePresetKey: draftBeforeChange.sourcePresetKey,
+            [mode]: { ...draftBeforeChange[mode] },
+          }));
+        }
         setStatus({ kind: "error", message: result.message });
         return;
       }
-      setDatabaseSavedThemes((current) => current.map((item) => item.id === result.data.id ? result.data : item));
-      setDatabaseActiveTheme((current) => current.id === result.data.id ? result.data : current);
+      setDatabaseSavedThemes((current) =>
+        current.map((item) => item.id === result.data.id ? result.data : item),
+      );
+      setDatabaseActiveTheme((current) =>
+        current.id === result.data.id ? result.data : current,
+      );
       setPreviewTheme((current) => current.id === result.data.id ? result.data : current);
-      setStatus({ kind: "success", message: `${mode === "light" ? "Light" : "Dark"} mode connection saved for “${theme.name}”.` });
+      setStatus({
+        kind: "success",
+        message: `${mode === "light" ? "Light" : "Dark"} palette and connection saved for “${theme.name}”.`,
+      });
       invalidateRenderedRoutes();
     });
   }
 
   function selectModeSource(mode: Mode, sourceId: string) {
-    const source = sources.find((theme) => theme.id === sourceId);
-    const sourceThemeId = source?.id ?? null;
-    if (editingTheme) updateThemeConnection(editingTheme, mode, sourceThemeId);
-
-    if (!source) {
-      setDraft((current) => ({
-        ...current,
-        [mode === "light" ? "lightSourceThemeId" : "darkSourceThemeId"]: null,
-      }));
+    const source = sources.find((theme) => theme.id === sourceId) ?? null;
+    if (editingTheme) {
+      updateThemeConnection(editingTheme, mode, source?.id ?? null);
       return;
     }
-    setDraft((current) => ({
-      ...current,
-      [mode === "light" ? "lightSourceThemeId" : "darkSourceThemeId"]: source.id,
-      [mode]: { ...source[mode] },
-      sourcePresetKey:
-        current.lightSourceThemeId === current.darkSourceThemeId ||
-        (mode === "light" && current.darkSourceThemeId === source.id) ||
-        (mode === "dark" && current.lightSourceThemeId === source.id)
-          ? source.presetKey ?? source.sourcePresetKey
-          : null,
-    }));
+
+    setDraft((current) => {
+      const draftTheme = recordFromDraft("draft-palette-pair", current, false);
+      return siteThemeDraftFromRecord(
+        applySiteThemeModeSource(draftTheme, mode, source),
+      );
+    });
   }
 
   function startThemeModeDrag(
@@ -454,10 +463,11 @@ export function AdminSiteThemesClient({
 
   async function handleSave() {
     setStatus(null);
-    const sourcePresetKey =
+    const pairedSource =
       draft.lightSourceThemeId && draft.lightSourceThemeId === draft.darkSourceThemeId
-        ? sources.find((theme) => theme.id === draft.lightSourceThemeId)?.presetKey ?? null
+        ? sources.find((theme) => theme.id === draft.lightSourceThemeId)
         : null;
+    const sourcePresetKey = pairedSource?.presetKey ?? pairedSource?.sourcePresetKey ?? null;
     const input = saveSiteThemeSchema.safeParse({
       ...(editingId ? { id: editingId } : {}),
       ...draft,
@@ -679,17 +689,6 @@ export function AdminSiteThemesClient({
           )}
         </div>
 
-        <label className="mt-3 block text-xs font-semibold text-[#4b6043]">
-          {mode === "light" ? "Light" : "Dark"} background image (secure HTTPS URL)
-          <input
-            type="url"
-            value={palette.imageUrl ?? ""}
-            onChange={(event) => setPaletteField(mode, "imageUrl", event.target.value.trim() || null)}
-            placeholder="https://example.com/study-background.jpg"
-            className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs text-[#0F2E12] placeholder:text-[#606F49]"
-          />
-          <span className="mt-1 block text-[10px] font-normal text-[#606F49]">Used as a cover image behind the site page and header; choose a subtle, high-contrast image.</span>
-        </label>
       </section>
     );
   }
@@ -734,13 +733,13 @@ export function AdminSiteThemesClient({
         </svg>
       )}
       <header data-sr="up" className="overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card">
-        <div className="relative overflow-hidden bg-[#0F2E12] px-5 py-6 text-white sm:px-7">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70" style={{ backgroundImage: "radial-gradient(circle at 85% 10%, rgba(169,199,139,.34), transparent 38%), linear-gradient(120deg, transparent, rgba(36,90,31,.75))" }} />
+        <div data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-5 py-6 text-white sm:px-7">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70" style={{ backgroundImage: "radial-gradient(circle at 85% 10%, rgba(255,255,255,.16), transparent 38%)" }} />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#CFE1B9]">Appearance studio</p>
-              <h2 className="mt-1 flex items-center gap-2 text-xl font-bold sm:text-2xl"><Palette className="h-5 w-5 text-[#A9C78B]" aria-hidden="true" /> Site themes</h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#E7F0DD]/90 sm:text-sm">Build paired light and dark palettes, preview the result, then activate a saved theme for the whole site.</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white opacity-80">Appearance studio</p>
+              <h2 className="mt-1 flex items-center gap-2 text-xl font-bold sm:text-2xl"><Palette className="h-5 w-5 text-white opacity-80" aria-hidden="true" /> Site themes</h2>
+              <p className="mt-2 text-xs leading-relaxed text-white opacity-90 sm:text-sm">Build paired light and dark palettes, preview the result, then activate a saved theme for the whole site.</p>
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold backdrop-blur-sm">
               <span className="h-2.5 w-2.5 rounded-full bg-[#A9C78B] shadow-[0_0_0_4px_rgba(169,199,139,.16)]" />
@@ -908,6 +907,9 @@ export function AdminSiteThemesClient({
           {sources.map((theme) => {
             const lightSource = sources.find((source) => source.id === theme.lightSourceThemeId) ?? theme;
             const darkSource = sources.find((source) => source.id === theme.darkSourceThemeId) ?? theme;
+            const lightConnectionColor = lightSource.light.accent;
+            const darkConnectionColor = darkSource.dark.accent;
+            const connectionGradient = `linear-gradient(90deg, ${lightConnectionColor}, ${darkConnectionColor})`;
             const sourceOptions = (mode: Mode) => sources.map((source) => (
               <option key={source.id} value={source.id}>
                 {source.name} · {source.isPreset ? "preset" : "saved"} · {mode}
@@ -974,14 +976,42 @@ export function AdminSiteThemesClient({
                     </label>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center gap-1 py-1 text-[#3F7A2E] md:flex-row md:gap-0" aria-hidden="true">
-                    <span className="h-3 w-px bg-[#95bb72] md:hidden" />
-                    <span className="hidden h-px flex-1 bg-[#95bb72] md:block" />
-                    <span className="mx-1 flex h-7 w-7 items-center justify-center rounded-full border border-[#95bb72] bg-white">
+                  <div
+                    role="img"
+                    aria-label={`${lightSource.name} light palette connected to ${darkSource.name} dark palette`}
+                    className="flex flex-col items-center justify-center gap-1 py-1 md:flex-row md:gap-0"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-3 w-[3px] rounded-full md:hidden"
+                      style={{ backgroundColor: lightConnectionColor }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-[3px] flex-1 rounded-full md:block"
+                      style={{ backgroundImage: connectionGradient }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="mx-1 flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white shadow-sm"
+                      style={{
+                        borderColor: lightConnectionColor,
+                        color: darkConnectionColor,
+                        boxShadow: `0 0 0 3px color-mix(in srgb, ${lightConnectionColor} 16%, transparent)`,
+                      }}
+                    >
                       <Link2 className="h-3.5 w-3.5 rotate-90 md:rotate-0" />
                     </span>
-                    <span className="h-3 w-px bg-[#95bb72] md:hidden" />
-                    <span className="hidden h-px flex-1 bg-[#95bb72] md:block" />
+                    <span
+                      aria-hidden="true"
+                      className="h-3 w-[3px] rounded-full md:hidden"
+                      style={{ backgroundColor: darkConnectionColor }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-[3px] flex-1 rounded-full md:block"
+                      style={{ backgroundImage: connectionGradient }}
+                    />
                   </div>
 
                   <div className="space-y-2">

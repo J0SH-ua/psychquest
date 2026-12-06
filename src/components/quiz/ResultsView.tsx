@@ -185,10 +185,9 @@ export function ResultsView({
         >
           {/* SVG-free Conic Gradient Percentage Ring */}
           <div
+            data-pq-theme-progress-ring=""
             className="mx-auto flex h-28 w-28 items-center justify-center rounded-full p-2.5 sm:h-32 sm:w-32"
-            style={{
-              background: `conic-gradient(#245A1F ${pct * 3.6}deg, #E6F0DF 0deg)`,
-            }}
+            style={{ "--pq-progress-angle": `${pct * 3.6}deg` } as React.CSSProperties}
           >
             <div className="flex h-full w-full items-center justify-center rounded-full bg-white">
               <CountUp

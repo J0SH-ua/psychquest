@@ -133,8 +133,6 @@ export function ThemeProvider({
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.pqSiteTheme = "active";
-    root.dataset.pqSiteThemeImage =
-      activeSiteTheme.light.imageUrl || activeSiteTheme.dark.imageUrl ? "true" : "false";
     for (const [property, value] of Object.entries(siteThemeCssVariables(activeSiteTheme))) {
       root.style.setProperty(property, value as string);
     }
