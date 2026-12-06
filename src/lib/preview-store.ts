@@ -630,7 +630,6 @@ export function trashPreviewCatalogModule(id: string) {
     trashedIds: Array.from(new Set([...cur.trashedIds, id])),
   };
   safeWriteJson(MODULE_MUTATIONS_KEY, next);
-  deletePreviewUploadedModule(id);
   emitModulesMutated();
 }
 

@@ -24,6 +24,7 @@ import {
   type ReaderKeyTerm,
 } from "@/lib/data/study";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import { DEFAULT_SITE_THEME, SITE_THEME_PRESETS, siteThemeFromDatabaseRow } from "@/lib/site-theme";
 import type { Choice, DifficultyLevel, ExamPeriod, QuestionType } from "@/types/db";
 
 export type AdminModuleCardItem = {
@@ -610,6 +611,7 @@ export async function loadAdminTrashData() {
     return {
       isPreviewMode: true,
       modules: [] as { id: string; title: string; deleted_at: string }[],
+      previewModuleCatalog: getPreviewCatalogSnapshot().modules.map(({ id, title }) => ({ id, title })),
       sections: [] as {
         id: string;
         title: string | null;
@@ -624,6 +626,7 @@ export async function loadAdminTrashData() {
   return {
     isPreviewMode: false,
     modules: trash.modules as { id: string; title: string; deleted_at: string }[],
+    previewModuleCatalog: [] as { id: string; title: string }[],
     sections: trash.sections.map((s) => {
       const mod = Array.isArray(s.module) ? s.module[0] : s.module;
       return {
@@ -679,5 +682,34 @@ export async function loadAdminSettingsAndAuditData() {
       target: string | null;
       created_at: string;
     }[],
+  };
+}
+
+
+export async function loadAdminSiteThemesData() {
+  const viewer = await requireAdminViewer();
+  if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
+    return {
+      isPreviewMode: true,
+      activeTheme: DEFAULT_SITE_THEME,
+      savedThemes: [],
+      presets: SITE_THEME_PRESETS,
+    };
+  }
+
+  const ctx = await requireAdminPage();
+  const { data, error } = await ctx.supabase
+    .from("site_themes")
+    .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+    .order("is_preset", { ascending: false })
+    .order("name", { ascending: true });
+  if (error) throw error;
+
+  const themes = (data ?? []).map((row) => siteThemeFromDatabaseRow(row as Record<string, unknown>));
+  return {
+    isPreviewMode: false,
+    activeTheme: themes.find((theme) => theme.isActive) ?? DEFAULT_SITE_THEME,
+    savedThemes: themes.filter((theme) => !theme.isPreset),
+    presets: themes.filter((theme) => theme.isPreset),
   };
 }

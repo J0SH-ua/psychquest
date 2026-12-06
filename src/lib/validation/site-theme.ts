@@ -1,0 +1,56 @@
+import { z } from "zod";
+import { cleanText } from "./common";
+import { isSafeThemeImageUrl } from "@/lib/site-theme";
+
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a six-digit hex color.");
+
+const imageUrl = z
+  .string()
+  .trim()
+  .max(1200, "Image URL is too long.")
+  .nullable()
+  .optional()
+  .transform((value) => value?.trim() || null)
+  .refine((value) => !value || isSafeThemeImageUrl(value), {
+    message: "Use a secure HTTPS image URL.",
+  });
+
+const siteThemePaletteSchema = z.object({
+  page: hexColor,
+  surface: hexColor,
+  softSurface: hexColor,
+  text: hexColor,
+  muted: hexColor,
+  accent: hexColor,
+  accentText: hexColor,
+  border: hexColor,
+  header: hexColor,
+  headerText: hexColor,
+  imageUrl,
+});
+
+export const saveSiteThemeSchema = z.object({
+  id: z.uuid().optional(),
+  name: cleanText(60, 1),
+  description: cleanText(180).nullable().optional().transform((value) => value ?? ""),
+  sourcePresetKey: z.enum(["default", "grayscale", "blue"]).nullable().default(null),
+  lightSourceThemeId: z.uuid().nullable().default(null),
+  darkSourceThemeId: z.uuid().nullable().default(null),
+  light: siteThemePaletteSchema,
+  dark: siteThemePaletteSchema,
+});
+
+export const copySiteThemeSchema = z.object({
+  presetId: z.uuid(),
+  name: cleanText(60, 1).optional(),
+});
+
+export const selectSiteThemeSchema = z.object({ themeId: z.uuid() });
+
+export const deleteSiteThemesSchema = z.object({
+  themeIds: z.array(z.uuid()).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, {
+    message: "Theme selections must be unique.",
+  }),
+});
+
+export type SaveSiteThemeInput = z.infer<typeof saveSiteThemeSchema>;
