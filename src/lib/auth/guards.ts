@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ActionError } from "@/lib/server/action";
+import { isMissingTutorialPromptColumn } from "@/lib/auth/profile-db-error";
 import type { Profile } from "@/types/db";
 
 /** The signed-in user, taken from the verified JWT (only what the app reads). */
@@ -16,8 +17,9 @@ export type AuthContext = {
   profile: Profile;
 };
 
-const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, tutorial_prompt_completed, username_changed_at, created_at";
+const PROFILE_COLUMNS_BASE =
+  "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, username_changed_at, created_at";
+const PROFILE_COLUMNS = `${PROFILE_COLUMNS_BASE}, tutorial_prompt_completed`;
 
 /**
  * Loads the verified user and their profile. Memoized per request.
@@ -41,12 +43,27 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub) return null;
-  const { data: profile } = await supabase
+  let { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select(PROFILE_COLUMNS)
     .eq("id", claims.sub)
     .maybeSingle<Profile>();
-  if (!profile) return null;
+
+  // Keep the app usable while a deployment's Supabase migrations are catching up.
+  // Migration 0024 adds this field; without it, the failed profile query would
+  // look like a stale session and bounce the user through /auth/signout forever.
+  if (isMissingTutorialPromptColumn(profileError)) {
+    const legacy = await supabase
+      .from("profiles")
+      .select(PROFILE_COLUMNS_BASE)
+      .eq("id", claims.sub)
+      .maybeSingle();
+    profileError = legacy.error;
+    profile = legacy.data
+      ? ({ ...legacy.data, tutorial_prompt_completed: true } as Profile)
+      : null;
+  }
+  if (profileError || !profile) return null;
   const email = typeof claims.email === "string" && claims.email ? claims.email : null;
   return { supabase, user: { id: claims.sub, email }, profile };
 });

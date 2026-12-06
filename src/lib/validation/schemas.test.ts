@@ -2,9 +2,34 @@ import { describe, expect, it } from "vitest";
 import {
   createUserFlashcardSchema,
   reviewFlashcardSchema,
+  startAttemptSchema,
 } from "./schemas";
 
 const cardId = "e4000000-0000-4000-8000-000000000001";
+const challengeId = "e4000000-0000-4000-8000-000000000002";
+
+describe("challenge timer selection", () => {
+  it("accepts valid per-attempt timer overrides while leaving the default optional", () => {
+    expect(startAttemptSchema.parse({ mode: "challenge", challengeId })).toMatchObject({
+      mode: "challenge",
+      challengeId,
+    });
+    expect(
+      startAttemptSchema.safeParse({ mode: "challenge", challengeId, timeLimitSeconds: 60 }).success,
+    ).toBe(true);
+    expect(
+      startAttemptSchema.safeParse({ mode: "challenge", challengeId, timeLimitSeconds: 3600 }).success,
+    ).toBe(true);
+  });
+
+  it("rejects timers outside 60–3600 whole seconds", () => {
+    for (const timeLimitSeconds of [59, 3601, 120.5]) {
+      expect(
+        startAttemptSchema.safeParse({ mode: "challenge", challengeId, timeLimitSeconds }).success,
+      ).toBe(false);
+    }
+  });
+});
 
 describe("private flashcard validation", () => {
   it("accepts basic cards and normalizes their optional deck fields", () => {

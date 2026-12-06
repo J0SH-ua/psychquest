@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -21,6 +22,7 @@ import {
   createChallenge,
   deleteChallenge,
   setChallengeActive,
+  updateChallengeTimer,
 } from "@/actions/challenges";
 import {
   deleteLabel,
@@ -47,6 +49,8 @@ import {
   setRole,
 } from "@/actions/users";
 import { AdminWorkspaceTabs } from "@/components/admin/AdminWorkspaceTabs";
+import { ProgressRing } from "@/components/module/ProgressRing";
+import type { AdminUserLearningProgress } from "@/types/admin-progress";
 import {
   ModuleDeleteProgress,
   waitForModuleDeleteCompletion,
@@ -442,6 +446,25 @@ export function AdminChallengesClient({
   );
   const [qCount, setQCount] = useState(10);
   const [timeSec, setTimeSec] = useState(120);
+  const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
+
+  const saveChallengeTimer = (challengeId: string, rawValue: string) => {
+    const timeLimitSeconds = Number(rawValue);
+    if (!Number.isInteger(timeLimitSeconds) || timeLimitSeconds < 60 || timeLimitSeconds > 3600) {
+      setStatusMsg({ kind: "error", text: "Challenge timers must be between 60 and 3600 seconds." });
+      return;
+    }
+    startTransition(async () => {
+      const result = await updateChallengeTimer({ id: challengeId, timeLimitSeconds });
+      if (!result.ok) {
+        setStatusMsg({ kind: "error", text: result.message });
+      } else {
+        setStatusMsg({ kind: "ok", text: "Challenge default timer updated for new attempts." });
+        setTimerDrafts((current) => ({ ...current, [challengeId]: String(timeLimitSeconds) }));
+        router.refresh();
+      }
+    });
+  };
 
   return (
     <div className="space-y-5">
@@ -627,6 +650,31 @@ export function AdminChallengesClient({
               </span>
             </div>
 
+            <div className="mt-4 flex flex-wrap items-end gap-2 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3">
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-[#4b6043]">Default time limit (seconds)</span>
+                <input
+                  type="number"
+                  min={60}
+                  max={3600}
+                  step={1}
+                  value={timerDrafts[c.id] ?? String(c.time_limit_seconds)}
+                  disabled={pending || isPreviewMode}
+                  onChange={(event) => setTimerDrafts((current) => ({ ...current, [c.id]: event.target.value }))}
+                  className="mt-1 min-h-9 w-36 rounded-lg border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12]"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={pending || isPreviewMode}
+                onClick={() => saveChallengeTimer(c.id, timerDrafts[c.id] ?? String(c.time_limit_seconds))}
+                className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50"
+              >
+                Save default
+              </button>
+              <p className="text-[11px] text-[#728359]">Default for new runs; students can choose 60–3600 seconds per attempt. Active runs keep their original limit.</p>
+            </div>
+
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -680,10 +728,12 @@ export function AdminChallengesClient({
 export function AdminUsersClient({
   isPreviewMode,
   currentUserId,
+  passPercent,
   users,
 }: {
   isPreviewMode: boolean;
   currentUserId: string;
+  passPercent: number;
   users: {
     id: string;
     username: string;
@@ -694,6 +744,7 @@ export function AdminUsersClient({
     course: string | null;
     year_level: number | null;
     section: string | null;
+    progress: AdminUserLearningProgress;
   }[];
 }) {
   const router = useRouter();
@@ -708,6 +759,16 @@ export function AdminUsersClient({
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRoleVal] = useState<"student" | "admin">("student");
+  const [userSearch, setUserSearch] = useState("");
+  const filteredUsers = useMemo(() => {
+    const query = userSearch.trim().toLowerCase();
+    if (!query) return users;
+    return users.filter((user) =>
+      [user.username, user.display_name, user.email ?? ""].some((value) =>
+        value.toLowerCase().includes(query),
+      ),
+    );
+  }, [userSearch, users]);
 
   return (
     <div className="space-y-5">
@@ -806,11 +867,28 @@ export function AdminUsersClient({
 
       {/* USERS DIRECTORY */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-bold text-[#0F2E12]">
-          Registered accounts ({users.length})
-        </h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-[#0F2E12]">
+              Registered accounts ({filteredUsers.length}{userSearch.trim() ? ` of ${users.length}` : ""})
+            </h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#606F49]">
+              Completion counts a module only after all reading is complete and the user gets at least {passPercent}% of that module’s questions correct in a finished challenge.
+            </p>
+          </div>
+          <label className="block w-full sm:max-w-xs">
+            <span className="sr-only">Search users</span>
+            <input
+              type="search"
+              value={userSearch}
+              onChange={(event) => setUserSearch(event.target.value)}
+              placeholder="Search name, username, or email"
+              className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3.5 text-sm text-[#0F2E12] placeholder:text-[#728359] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+            />
+          </label>
+        </div>
         <ul className="mt-4 divide-y divide-[#EEF3E9]">
-          {users.map((u) => (
+          {filteredUsers.map((u) => (
             <li
               key={u.id}
               className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
@@ -840,6 +918,29 @@ export function AdminUsersClient({
                   {u.email ?? "No email"}
                   {u.course ? ` · ${u.course}` : ""}
                 </p>
+                <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3">
+                  <ProgressRing
+                    percent={u.progress.summary.progressPercent}
+                    size={50}
+                    strokeWidth={5}
+                    ariaLabel={`Average reading progress: ${u.progress.summary.progressPercent}%`}
+                  />
+                  <div className="min-w-[150px] flex-1">
+                    <p className="text-xs font-bold text-[#0F2E12]">Average reading progress</p>
+                    <p className="mt-0.5 text-[11px] text-[#606F49]">
+                      {u.progress.summary.startedModules}/{u.progress.summary.totalModules} started · {u.progress.summary.completedModules} completed
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-[#245A1F]">
+                      {u.progress.summary.challengePoints.toLocaleString()} active challenge points · {u.progress.summary.completedChallengeAttempts} finished runs
+                    </p>
+                  </div>
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
+                  >
+                    View details
+                  </Link>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">

@@ -107,6 +107,7 @@ export function ResultsView({
         const res = await startAttempt({
           mode: "challenge",
           challengeId: attempt.challenge_id,
+          timeLimitSeconds: attempt.time_limit_seconds ?? undefined,
         });
         if (!res.ok) {
           setErrorMsg(res.message);

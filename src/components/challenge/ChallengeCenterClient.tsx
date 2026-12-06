@@ -97,6 +97,7 @@ export function ChallengeCenterClient({
     "overall",
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
 
   const selectedChallenge = useMemo(
     () =>
@@ -105,6 +106,14 @@ export function ChallengeCenterClient({
       null,
     [data.challenges, selectedId],
   );
+  const selectedTimerText = selectedChallenge
+    ? timerDrafts[selectedChallenge.id] ?? String(selectedChallenge.time_limit_seconds)
+    : "";
+  const selectedTimeLimitSeconds = Number(selectedTimerText);
+  const isSelectedTimerValid =
+    Number.isInteger(selectedTimeLimitSeconds) &&
+    selectedTimeLimitSeconds >= 60 &&
+    selectedTimeLimitSeconds <= 3600;
 
   // Modules this challenge can be scoped to, in course order.
   const poolModules = useMemo(() => {
@@ -152,7 +161,10 @@ export function ChallengeCenterClient({
         : `All ${poolModules.length} modules`;
 
   const canStart =
-    Boolean(selectedChallenge) && scopeModuleIds.length > 0 && !pending;
+    Boolean(selectedChallenge) &&
+    scopeModuleIds.length > 0 &&
+    isSelectedTimerValid &&
+    !pending;
 
   // Merge local preview challenge scores into leaderboard standings when in preview mode
   const activeBoardRows: LeaderboardRow[] = useMemo(() => {
@@ -217,7 +229,12 @@ export function ChallengeCenterClient({
 
   function handleStartChallenge() {
     if (!selectedChallenge || scopeModuleIds.length === 0) return;
+    if (!isSelectedTimerValid) {
+      setErrorMsg("Choose a time limit from 60 to 3600 seconds (1–60 minutes).");
+      return;
+    }
     setErrorMsg(null);
+    const timeLimitSeconds = selectedTimeLimitSeconds;
     // "All modules" lets the server use the challenge's full pool.
     const chosenIds = scope === "all" ? undefined : scopeModuleIds;
 
@@ -233,7 +250,7 @@ export function ChallengeCenterClient({
           types: selectedChallenge.question_types as QuestionType[],
           count: selectedChallenge.question_count,
           terms: data.previewTerms,
-          timeLimitSeconds: selectedChallenge.time_limit_seconds,
+          timeLimitSeconds,
           challengeId: selectedChallenge.id,
           challengeTitle: selectedChallenge.title,
         });
@@ -249,6 +266,7 @@ export function ChallengeCenterClient({
         mode: "challenge",
         challengeId: selectedChallenge.id,
         ...(chosenIds ? { moduleIds: chosenIds } : {}),
+        timeLimitSeconds,
       });
       if (!res.ok) {
         setErrorMsg(res.message);
@@ -471,10 +489,12 @@ export function ChallengeCenterClient({
                           <span>
                             <strong className="font-bold">
                               {formatTimerLabel(
-                                selectedChallenge.time_limit_seconds,
+                                isSelectedTimerValid
+                                  ? selectedTimeLimitSeconds
+                                  : selectedChallenge.time_limit_seconds,
                               )}
                             </strong>{" "}
-                            timer
+                            timer for this run
                           </span>
                         </span>
                         <span className="inline-flex items-center gap-1.5">
@@ -490,6 +510,36 @@ export function ChallengeCenterClient({
                             questions
                           </span>
                         </span>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-[#b3cf99]/70 pt-3">
+                        <label className="block">
+                          <span className="block text-xs font-semibold text-[#245A1F]">Your timer (seconds)</span>
+                          <input
+                            type="number"
+                            min={60}
+                            max={3600}
+                            step={1}
+                            value={selectedTimerText}
+                            aria-describedby="challenge-timer-help"
+                            aria-invalid={!isSelectedTimerValid}
+                            onChange={(event) => {
+                              setTimerDrafts((current) => ({
+                                ...current,
+                                [selectedChallenge.id]: event.target.value,
+                              }));
+                            }}
+                            className="mt-1 min-h-10 w-40 rounded-xl border border-[#b3cf99] bg-white px-3 text-sm font-semibold text-[#0F2E12] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                          />
+                        </label>
+                        <p
+                          id="challenge-timer-help"
+                          className={`max-w-sm text-[11px] leading-relaxed ${isSelectedTimerValid ? "text-[#4b6043]" : "font-semibold text-red-700"}`}
+                        >
+                          {isSelectedTimerValid
+                            ? `Default: ${formatTimerLabel(selectedChallenge.time_limit_seconds)}. Choose 60–3600 seconds (1–60 minutes); your choice applies only to this attempt.`
+                            : "Enter a whole number from 60 to 3600 seconds."}
+                        </p>
                       </div>
 
                       <p className="mt-2.5 text-xs leading-relaxed text-[#4b6043]">
