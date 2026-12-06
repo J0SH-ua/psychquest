@@ -1209,7 +1209,7 @@ export function ModuleReaderClient({
                             : "translate-y-1.5 opacity-0"
                         } ${
                           isActive
-                            ? "pq-nav-active-text pq-nav-active-accent-text font-semibold text-[#0F2E12]"
+                            ? "pq-nav-active-text pq-nav-active-accent-text font-semibold"
                             : isHovered
                               ? darkReader
                                 ? "font-medium text-white"
@@ -1222,7 +1222,7 @@ export function ModuleReaderClient({
                         <span
                           className={`shrink-0 text-xs font-bold ${
                             isActive
-                              ? "pq-nav-active-accent-text text-[#163F18]"
+                              ? "pq-nav-active-accent-text"
                               : darkReader
                                 ? "text-[#8BD97C]"
                                 : "text-[#3F7A2E]"
@@ -1237,7 +1237,7 @@ export function ModuleReaderClient({
                           <Loader2
                             className={`h-3.5 w-3.5 shrink-0 animate-spin ${
                               isActive
-                                ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
+                                ? "pq-nav-active-icon pq-nav-active-accent-icon"
                                 : "text-[#245A1F]"
                             }`}
                             strokeWidth={2.2}
@@ -1247,7 +1247,7 @@ export function ModuleReaderClient({
                           <ChevronRight
                             className={`h-3.5 w-3.5 shrink-0 transition-all duration-200 ${
                               isActive
-                                ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18] opacity-100"
+                                ? "pq-nav-active-icon pq-nav-active-accent-icon opacity-100"
                                 : isHovered
                                   ? "translate-x-0.5 text-[#6E9A47] opacity-100"
                                   : "text-[#728359] opacity-0 group-hover:opacity-70"

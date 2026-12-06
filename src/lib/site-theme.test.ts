@@ -5,6 +5,7 @@ import {
   applySiteThemeModeSource,
   normalizeThemePalette,
   siteThemeAccentForeground,
+  siteThemeAccentText,
   siteThemeContrastRatio,
   siteThemeCssVariables,
   siteThemeFromDatabaseRow,
@@ -61,6 +62,27 @@ describe("site theme utilities", () => {
     }
 
     expect(Object.keys(variables).some((key) => key.includes("image"))).toBe(false);
+  });
+
+  it("keeps accent text at WCAG AA contrast even when a saved palette has a bad foreground", () => {
+    const blue = SITE_THEME_PRESETS.find((theme) => theme.presetKey === "blue");
+    expect(blue).toBeDefined();
+    if (!blue) return;
+
+    const invalidLight = { ...blue.light, accentText: "#142B4A" };
+    const invalidDark = { ...blue.dark, accentText: "#FFFFFF" };
+    expect(siteThemeAccentText(invalidLight)).toBe("#FFFFFF");
+    expect(siteThemeAccentText(invalidDark)).toBe("#000000");
+    expect(siteThemeContrastRatio(siteThemeAccentText(invalidLight), invalidLight.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(siteThemeContrastRatio(siteThemeAccentText(invalidDark), invalidDark.accent)).toBeGreaterThanOrEqual(4.5);
+
+    const variables = siteThemeCssVariables({
+      ...blue,
+      light: invalidLight,
+      dark: invalidDark,
+    }) as unknown as Record<string, string>;
+    expect(variables["--pq-site-accent-text-light"]).toBe("#FFFFFF");
+    expect(variables["--pq-site-accent-text-dark"]).toBe("#000000");
   });
 
   it("checks WCAG AA contrast across all built-in light and dark palette surfaces", () => {
