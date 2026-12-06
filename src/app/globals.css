@@ -3027,10 +3027,8 @@ html.dark:not([data-pq-site-theme="active"]) .pq-animated-select-popover:not([da
 
 .pq-animated-select-hover-pill {
   border: 1px solid color-mix(in srgb, var(--pq-select-accent) 62%, var(--pq-select-border));
-  background-color: color-mix(in srgb, var(--pq-select-accent) 28%, var(--pq-select-surface));
-  box-shadow:
-    inset 3px 0 0 var(--pq-select-accent),
-    0 1px 3px color-mix(in srgb, var(--pq-select-accent) 18%, transparent);
+  background-color: color-mix(in srgb, var(--pq-select-accent) 20%, var(--pq-select-surface));
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--pq-select-accent) 18%, transparent);
 }
 
 .pq-animated-select-selected-indicator {

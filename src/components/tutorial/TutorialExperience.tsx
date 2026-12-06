@@ -242,7 +242,7 @@ function TutorialExperience({
         ? `${currentDevice === "mobile" ? "Mobile" : "Desktop"} tutorial`
         : "Thanks for joining us";
   const subtitle = step === "invite"
-    ? "Would you like a quick tour before you begin?"
+    ? "Your psychology study workspace is ready. We’ll help you find your way around."
     : step === "choose"
       ? "We’ll show you the right walkthrough for your screen."
       : step === "video"
@@ -327,10 +327,10 @@ function TutorialExperience({
                 <BookOpenCheck className="h-7 w-7" strokeWidth={1.7} aria-hidden="true" />
               </span>
               <h3 className="mt-4 text-xl font-bold text-[#0F2E12] dark:text-[#F1F8EB] sm:text-2xl">
-                Get to know your study hub
+                Would you like a quick tour?
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#606F49] dark:text-[#B7CCA6]">
-                See where to find modules, track your reading, review flashcards, and join weekly challenges.
+                Learn where to find modules, track your reading, review flashcards, and join weekly challenges.
               </p>
               <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
                 <button
@@ -503,23 +503,41 @@ export function TutorialOnboardingGate({ shouldPrompt }: { shouldPrompt: boolean
 
   useEffect(() => {
     if (!shouldPrompt) return;
+
     let active = true;
+    let gateFallbackTimer: number | null = null;
+    let gateRecheckFrame: number | null = null;
     const reveal = () => {
       if (active) setReady(true);
     };
+    const onGateFinished = () => {
+      if (gateFallbackTimer !== null) window.clearTimeout(gateFallbackTimer);
+      reveal();
+    };
 
-    if (document.documentElement.dataset.pqLogoGateFinished === "1") {
+    const root = document.documentElement;
+    if (root.dataset.pqLogoGateFinished === "1") {
       reveal();
       return () => {
         active = false;
       };
     }
 
-    if (document.documentElement.dataset.pqLogoGate === "1") {
-      window.addEventListener(POST_LOGIN_LOGO_GATE_FINISHED_EVENT, reveal, { once: true });
+    if (root.dataset.pqLogoGate === "1") {
+      window.addEventListener(POST_LOGIN_LOGO_GATE_FINISHED_EVENT, onGateFinished, { once: true });
+      // Recheck after subscribing in case the gate changed between the first
+      // attribute read and listener registration; fail open if its animation stalls.
+      gateRecheckFrame = window.requestAnimationFrame(() => {
+        if (root.dataset.pqLogoGateFinished === "1" || root.dataset.pqLogoGate !== "1") {
+          onGateFinished();
+        }
+      });
+      gateFallbackTimer = window.setTimeout(onGateFinished, 4_000);
       return () => {
         active = false;
-        window.removeEventListener(POST_LOGIN_LOGO_GATE_FINISHED_EVENT, reveal);
+        window.removeEventListener(POST_LOGIN_LOGO_GATE_FINISHED_EVENT, onGateFinished);
+        if (gateFallbackTimer !== null) window.clearTimeout(gateFallbackTimer);
+        if (gateRecheckFrame !== null) window.cancelAnimationFrame(gateRecheckFrame);
       };
     }
 

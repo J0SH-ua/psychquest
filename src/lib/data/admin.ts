@@ -4,6 +4,7 @@ import type { AuthContext } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { weekStart } from "@/lib/dates/week";
 import { joinSections } from "@/lib/content/split-sections";
+import { MODULE_CHALLENGE_PASS_PERCENT } from "@/lib/quiz/score";
 import type { AdminUserLearningProgress, AdminModuleProgress } from "@/types/admin-progress";
 import {
   averageModuleReadingPercent,
@@ -12,7 +13,7 @@ import {
   type ModuleChallengeItem,
 } from "@/lib/admin/module-progress";
 
-export const MODULE_CHALLENGE_PASS_PERCENT = 60;
+export { MODULE_CHALLENGE_PASS_PERCENT };
 
 // Every function here assumes requireAdminPage()/requireAdmin() already ran.
 
