@@ -1,12 +1,12 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ActionError, runAction } from "@/lib/server/action";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { gradeAnswer } from "@/lib/quiz/grade";
+import { hasPassedAssessment } from "@/lib/quiz/score";
 import { MAX_QUESTIONS } from "@/lib/quiz/select";
 import {
   finalizeStaleAttempts,
@@ -252,15 +252,17 @@ export async function submitAnswer(
   });
 }
 
-/** Finish an attempt (unanswered = wrong), score it in SQL, and go to the results page. */
-export async function finishAttempt(attemptId: unknown): Promise<ActionResult<null>> {
+/** Finish an attempt (unanswered = wrong) and return its shared pass/fail result. */
+export async function finishAttempt(
+  attemptId: unknown,
+): Promise<ActionResult<{ mode: QuizAttemptRow["mode"]; passed: boolean }>> {
   return runAction("finishAttempt", async () => {
     const ctx = await requireUser();
     const id = uuid.parse(attemptId);
     const admin = createAdminClient();
     const { data: attempt } = await admin
       .from("quiz_attempts")
-      .select("id, mode")
+      .select("id")
       .eq("id", id)
       .eq("user_id", ctx.user.id)
       .maybeSingle();
@@ -273,8 +275,11 @@ export async function finishAttempt(attemptId: unknown): Promise<ActionResult<nu
     if (row.mode === "challenge") {
       revalidatePath("/challenge/leaderboard");
       revalidatePath("/challenge");
-      redirect(`/challenge/${id}/results`);
     }
-    redirect(`/practice/${id}/results`);
+
+    return {
+      mode: row.mode,
+      passed: hasPassedAssessment(row.correct_count, row.question_count),
+    };
   });
 }

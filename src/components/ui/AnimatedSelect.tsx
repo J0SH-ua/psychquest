@@ -16,6 +16,7 @@ export type SelectOption = {
   value: string;
   label: string;
   sublabel?: string;
+  colorDot?: string;
   disabled?: boolean;
 };
 
@@ -420,19 +421,28 @@ export function AnimatedSelect({
                             : "font-medium text-[#2F3E2B]"
                       }`}
                     >
-                      <span className="min-w-0 flex-1 break-words leading-snug">
-                        <span className="block">{opt.label}</span>
-                        {opt.sublabel && (
+                      <span className="flex min-w-0 flex-1 items-start gap-2.5">
+                        {opt.colorDot && (
                           <span
-                            className={`mt-0.5 block text-[11px] font-normal ${
-                              variant === "dark"
-                                ? "text-[#9FB88C]"
-                                : "text-[#606F49]"
-                            }`}
-                          >
-                            {opt.sublabel}
-                          </span>
+                            aria-hidden="true"
+                            className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full border border-black/15 shadow-sm"
+                            style={{ backgroundColor: opt.colorDot }}
+                          />
                         )}
+                        <span className="min-w-0 flex-1 break-words leading-snug">
+                          <span className="block">{opt.label}</span>
+                          {opt.sublabel && (
+                            <span
+                              className={`mt-0.5 block text-[11px] font-normal ${
+                                variant === "dark"
+                                  ? "text-[#9FB88C]"
+                                  : "text-[#606F49]"
+                              }`}
+                            >
+                              {opt.sublabel}
+                            </span>
+                          )}
+                        </span>
                       </span>
                       <span
                         className={`pq-animated-select-selected-indicator flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all duration-200 ${

@@ -56,18 +56,21 @@ type ThemeModeConnection = {
 function modeSourceOptions(
   sources: SiteThemeRecord[],
   targetMode: Mode,
+  currentPalette: SiteThemePalette,
 ): SelectOption[] {
   return [
     {
       value: "__current__",
       label: "Custom palette (unlink)",
       sublabel: `Keep this ${targetMode} palette without a linked source.`,
+      colorDot: currentPalette.accent,
     },
     ...sources.flatMap((source) =>
       (["light", "dark"] as const).map((sourceMode) => ({
         value: `${source.id}::${sourceMode}`,
         label: `${source.name} · ${sourceMode}`,
         sublabel: `${source.isPreset ? "Built-in preset" : "Saved theme"} · ${sourceMode} palette${sourceMode === targetMode ? "" : ` → ${targetMode} mode`}`,
+        colorDot: source[sourceMode].accent,
       })),
     ),
   ];
@@ -711,7 +714,7 @@ export function AdminSiteThemesClient({
               ariaLabel={`Palette source for ${mode} mode`}
               value={sourceId ? `${sourceId}::${sourceMode}` : "__current__"}
               onChange={(sourceSelection) => selectModeSource(mode, sourceSelection)}
-              options={modeSourceOptions(sources, mode)}
+              options={modeSourceOptions(sources, mode, palette)}
               placeholder={`Select a ${mode} palette source`}
               disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)}
               size="sm"
