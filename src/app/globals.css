@@ -2835,6 +2835,16 @@ html.dark[data-pq-site-theme="active"] .group:hover [class~="group-hover:text-[#
   color: var(--pq-site-accent-foreground-dark, #8bd97c) !important;
 }
 
+/* Accent-filled progress-card actions need the foreground validated for the
+   accent surface, not the default ink color used against pale card surfaces. */
+html.dark .group:hover .pq-group-hover-accent-foreground {
+  color: #fff !important;
+}
+
+html[data-pq-site-theme="active"] .group:hover .pq-group-hover-accent-foreground {
+  color: var(--pq-theme-accent-text, #fff) !important;
+}
+
 html[data-pq-site-theme="active"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-pq-site-theme="active"] textarea,
 html[data-pq-site-theme="active"] select {
