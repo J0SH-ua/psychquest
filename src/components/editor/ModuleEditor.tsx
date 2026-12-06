@@ -6,10 +6,12 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useFullscreenSurface } from "@/hooks/useFullscreenSurface";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
@@ -21,6 +23,7 @@ import {
   BookOpen,
   Check,
   Eye,
+  GripVertical,
   Image as ImageIcon,
   Italic,
   List,
@@ -34,6 +37,8 @@ import {
   Trash2,
   Underline as UnderlineIcon,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { upsertCategory, upsertSubject } from "@/actions/labels";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
@@ -122,6 +127,22 @@ type Props = {
 };
 
 const draftKey = (id: string) => `pq:editor:draft:v2:${id}`;
+
+// The admin layout owns this stable portal target.
+function subscribeToEditorActionTarget() {
+  return () => {};
+}
+
+function getEditorActionTargetSnapshot() {
+  if (typeof document === "undefined") return null;
+  return document.querySelector<HTMLElement>(
+    "[data-admin-module-editor-actions]",
+  );
+}
+
+function getEditorActionTargetServerSnapshot() {
+  return null;
+}
 
 function parseInitialSections(doc: DocNode): EditorSectionDraft[] {
   const split = splitSections(doc);
@@ -225,6 +246,9 @@ function SectionBodyEditor({
   onMoveUp,
   onMoveDown,
   onDelete,
+  onDragHandleStart,
+  onDragHandleEnd,
+  isDragging,
   canMoveUp,
   canMoveDown,
   canDelete,
@@ -240,6 +264,9 @@ function SectionBodyEditor({
   onMoveUp: () => void;
   onMoveDown: () => void;
   onDelete: () => void;
+  onDragHandleStart: (event: React.DragEvent<HTMLButtonElement>) => void;
+  onDragHandleEnd: () => void;
+  isDragging: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   canDelete: boolean;
@@ -508,7 +535,11 @@ function SectionBodyEditor({
   const numLabel = `SECTION ${String(sectionIndex + 1).padStart(2, "0")}`;
 
   return (
-    <article className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
+    <article
+      className={`rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-[opacity,border-color] sm:p-7 ${
+        isDragging ? "border-[#3F7A2E] opacity-60" : ""
+      }`}
+    >
       {/* SECTION HEADER + REORDER / DELETE CONTROLS (Module Editor.png) */}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#245A1F]">
@@ -516,6 +547,27 @@ function SectionBodyEditor({
         </span>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={!editable}
+            draggable={editable}
+            aria-label={`Drag ${numLabel} to reorder`}
+            title="Drag to reorder; use the arrow buttons for keyboard reordering"
+            onDragStart={onDragHandleStart}
+            onDragEnd={onDragHandleEnd}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                onMoveUp();
+              } else if (event.key === "ArrowDown") {
+                event.preventDefault();
+                onMoveDown();
+              }
+            }}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-grab enabled:active:cursor-grabbing"
+          >
+            <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          </button>
           <button
             type="button"
             disabled={!editable || !canMoveUp}
@@ -1055,6 +1107,18 @@ export function ModuleEditor({
     text: string;
   } | null>(null);
   const [pending, startTransition] = useTransition();
+  const actionTarget = useSyncExternalStore(
+    subscribeToEditorActionTarget,
+    getEditorActionTargetSnapshot,
+    getEditorActionTargetServerSnapshot,
+  );
+  const [actionInProgress, setActionInProgress] = useState<
+    "save" | "publish" | null
+  >(null);
+  const [sectionEditorZoom, setSectionEditorZoom] = useState(100);
+  const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
+  const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(null);
+  const sectionRefs = useRef(new Map<string, HTMLDivElement>());
 
   // Structured Module Details form state (Module Editor.png)
   const [title, setTitle] = useState(initialMeta.title ?? "");
@@ -1105,6 +1169,26 @@ export function ModuleEditor({
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
     parseInitialSections(initialDoc),
   );
+
+  useEffect(() => {
+    if (!sectionToScrollTo) return;
+    const sectionElement = sectionRefs.current.get(sectionToScrollTo);
+    if (!sectionElement) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      sectionElement.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      setSectionToScrollTo((current) =>
+        current === sectionToScrollTo ? null : current,
+      );
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [sectionDrafts, sectionToScrollTo]);
 
   // Claim concurrency edit lock on open, heartbeat every 30s, release on unload.
   // The heartbeat also re-claims a lock that was released meanwhile, so a single
@@ -1301,70 +1385,77 @@ export function ModuleEditor({
           .filter(Boolean),
       };
 
+      setActionInProgress(
+        publishTarget === "published" ? "publish" : "save",
+      );
       startTransition(async () => {
-        if (isPreviewMode) {
-          const nextSt = publishTarget ?? moduleStatus;
-          if (publishTarget) setModuleStatus(publishTarget);
-          savePreviewCatalogModuleEdit(moduleId, {
-            title: title.trim(),
-            subtitle: subtitle.trim() || null,
-            status: nextSt,
-            sectionCount: sectionDrafts.length,
-            sections: sectionDrafts.map((sd, idx) => ({
-              id: sd.id,
-              position: idx,
-              title: sd.heading || null,
-              content: sd.bodyDoc,
-            })),
+        try {
+          if (isPreviewMode) {
+            const nextSt = publishTarget ?? moduleStatus;
+            if (publishTarget) setModuleStatus(publishTarget);
+            savePreviewCatalogModuleEdit(moduleId, {
+              title: title.trim(),
+              subtitle: subtitle.trim() || null,
+              status: nextSt,
+              sectionCount: sectionDrafts.length,
+              sections: sectionDrafts.map((sd, idx) => ({
+                id: sd.id,
+                position: idx,
+                title: sd.heading || null,
+                content: sd.bodyDoc,
+              })),
+            });
+            invalidateRenderedRoutes();
+            setDirty(false);
+            setFeedback({
+              kind: "ok",
+              text:
+                publishTarget === "published"
+                  ? "Module published in preview!"
+                  : "Draft saved in preview.",
+            });
+            return;
+          }
+
+          const saveRes = await saveModuleContent({
+            moduleId,
+            expectedUpdatedAt: updatedAt,
+            meta: metaPayload,
+            doc: docToSave,
           });
-          invalidateRenderedRoutes();
+          if (!saveRes.ok) {
+            setFeedback({ kind: "error", text: saveRes.message });
+            return;
+          }
+
+          setUpdatedAt(saveRes.data.updatedAt);
           setDirty(false);
+          window.localStorage.removeItem(draftKey(moduleId));
+
+          if (publishTarget && publishTarget !== moduleStatus) {
+            const stRes = await setStatus({ moduleId, status: publishTarget });
+            if (!stRes.ok) {
+              setFeedback({
+                kind: "error",
+                text: `Content saved, but status change failed: ${stRes.message}`,
+              });
+              return;
+            }
+            setModuleStatus(publishTarget);
+          }
+
           setFeedback({
             kind: "ok",
             text:
               publishTarget === "published"
-                ? "Module published in preview!"
-                : "Draft saved in preview.",
+                ? "Changes published to Student Library!"
+                : "Module saved.",
           });
-          return;
+          invalidateRenderedRoutes();
+          router.refresh();
+        } finally {
+          setActionInProgress(null);
         }
-
-        const saveRes = await saveModuleContent({
-          moduleId,
-          expectedUpdatedAt: updatedAt,
-          meta: metaPayload,
-          doc: docToSave,
-        });
-        if (!saveRes.ok) {
-          setFeedback({ kind: "error", text: saveRes.message });
-          return;
-        }
-
-        setUpdatedAt(saveRes.data.updatedAt);
-        setDirty(false);
-        window.localStorage.removeItem(draftKey(moduleId));
-
-        if (publishTarget && publishTarget !== moduleStatus) {
-          const stRes = await setStatus({ moduleId, status: publishTarget });
-          if (!stRes.ok) {
-            setFeedback({
-              kind: "error",
-              text: `Content saved, but status change failed: ${stRes.message}`,
-            });
-            return;
-          }
-          setModuleStatus(publishTarget);
-        }
-
-        setFeedback({
-          kind: "ok",
-          text:
-            publishTarget === "published"
-              ? "Changes published to Student Library!"
-              : "Module saved.",
-        });
-        invalidateRenderedRoutes();
-        router.refresh();
       });
     },
     [
@@ -1442,16 +1533,49 @@ export function ModuleEditor({
   }, [feedback]);
 
   function addSection() {
+    const id = crypto.randomUUID();
     setDirty(true);
+    setSectionToScrollTo(id);
     setSectionDrafts((prev) => [
       ...prev,
       {
-        id: crypto.randomUUID(),
+        id,
         heading: `Section ${prev.length + 1}`,
         subheading: "",
         bodyDoc: { type: "doc", content: [{ type: "paragraph" }] },
       },
     ]);
+  }
+
+  function reorderSection(
+    sourceId: string,
+    targetId: string,
+    insertAfter: boolean,
+  ) {
+    const sourceIndex = sectionDrafts.findIndex((section) => section.id === sourceId);
+    const targetIndex = sectionDrafts.findIndex((section) => section.id === targetId);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceId === targetId) return;
+
+    const rawInsertionIndex = targetIndex + (insertAfter ? 1 : 0);
+    const insertionIndex =
+      sourceIndex < rawInsertionIndex ? rawInsertionIndex - 1 : rawInsertionIndex;
+    if (sourceIndex === insertionIndex) return;
+
+    setDirty(true);
+    setSectionDrafts((prev) => {
+      const fromIndex = prev.findIndex((section) => section.id === sourceId);
+      const toIndex = prev.findIndex((section) => section.id === targetId);
+      if (fromIndex < 0 || toIndex < 0) return prev;
+
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return prev;
+      let nextInsertionIndex = toIndex + (insertAfter ? 1 : 0);
+      if (fromIndex < nextInsertionIndex) nextInsertionIndex -= 1;
+      if (fromIndex === nextInsertionIndex) return prev;
+      next.splice(nextInsertionIndex, 0, moved);
+      return next;
+    });
   }
 
   const coverUrl = moduleImageUrl(coverPath);
@@ -1470,7 +1594,7 @@ export function ModuleEditor({
           Write once. Use the same content in Study, Practice and Challenge.
         </p>
 
-        {/* Action Buttons: Fullscreen | Preview | Save as draft | Publish changes */}
+        {/* Action Buttons: Fullscreen | Preview */}
         <div className="mt-5 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
@@ -1495,29 +1619,6 @@ export function ModuleEditor({
             <span>Preview</span>
           </Link>
 
-          <button
-            type="button"
-            disabled={pending || !lock.held}
-            onClick={() => persist("draft")}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-4 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] disabled:opacity-45 sm:text-sm cursor-pointer"
-          >
-            {pending && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
-            )}
-            <span>Save as Draft</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={pending || !lock.held}
-            onClick={() => persist("published")}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#2E6B27] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-45 sm:text-sm cursor-pointer"
-          >
-            {pending && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
-            )}
-            <span>Publish Changes</span>
-          </button>
         </div>
 
         {/* Sub-navigation Tabs (Module Editor.png) */}
@@ -2036,7 +2137,7 @@ export function ModuleEditor({
 
       {/* WRITE YOUR MODULE + SECTION CARDS (Module Editor.png) */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3 rounded-3xl border border-[#ddead1] bg-[#0F2E12] px-5 py-4 text-white sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#ddead1] bg-[#0F2E12] px-5 py-4 text-white sm:px-6">
           <div>
             <h2 className="text-lg font-bold text-white sm:text-xl">
               Write Your Module
@@ -2048,106 +2149,228 @@ export function ModuleEditor({
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={!lock.held}
-            onClick={addSection}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:opacity-45 sm:text-sm cursor-pointer"
+          <div
+            role="group"
+            aria-label="Section editor zoom controls"
+            className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#3F7A2E] bg-[#163B19] p-1"
           >
-            <Plus className="h-4 w-4 text-[#245A1F]" strokeWidth={2.4} aria-hidden="true" />
-            <span>Add Section</span>
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          {sectionDrafts.map((sec, idx) => (
-            <SectionBodyEditor
-              key={sec.id}
-              sectionIndex={idx}
-              section={sec}
-              moduleId={moduleId}
-              editable={lock.held}
-              savedTerms={terms.map((t) => ({
-                ...t,
-                normalized: t.normalized || normalizeTerm(t.term),
-              }))}
-              isPreviewMode={isPreviewMode}
-              canMoveUp={idx > 0}
-              canMoveDown={idx < sectionDrafts.length - 1}
-              canDelete={sectionDrafts.length > 1}
-              onChange={(next) => {
-                setDirty(true);
-                setSectionDrafts((prev) =>
-                  prev.map((s) => (s.id === sec.id ? next : s)),
-                );
-              }}
-              onMoveUp={() => {
-                if (idx === 0) return;
-                setDirty(true);
-                setSectionDrafts((prev) => {
-                  const arr = [...prev];
-                  [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
-                  return arr;
-                });
-              }}
-              onMoveDown={() => {
-                if (idx >= sectionDrafts.length - 1) return;
-                setDirty(true);
-                setSectionDrafts((prev) => {
-                  const arr = [...prev];
-                  [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
-                  return arr;
-                });
-              }}
-              onDelete={async () => {
-                if (sectionDrafts.length <= 1) return;
-                const ok = await dialog.confirm({
-                  title: "Delete Section?",
-                  message: `"${sec.heading.trim() || `Section ${idx + 1}`}" and everything in it will be removed from this module when you save. Its key terms, questions and flashcards stop being used.`,
-                  confirmLabel: "Delete Section",
-                  tone: "danger",
-                });
-                if (!ok) return;
-                setDirty(true);
-                setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
-              }}
-              onRefreshTerms={() => router.refresh()}
-            />
-          ))}
-        </div>
-
-        {/* Bottom "+ Add another section" & Save bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <button
-            type="button"
-            disabled={!lock.held}
-            onClick={addSection}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#245A1F] bg-[#0F2E12] px-4 py-2.5 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#163B19] disabled:opacity-45 sm:text-sm cursor-pointer"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Add Another Section</span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="px-2 text-xs font-semibold text-[#DCEBCA]">Zoom</span>
             <button
               type="button"
-              disabled={pending || !lock.held}
-              onClick={() => persist()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
+              disabled={sectionEditorZoom <= 70}
+              onClick={() =>
+                setSectionEditorZoom((zoom) => Math.max(70, zoom - 10))
+              }
+              aria-label="Zoom out section editor"
+              title="Zoom out"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <span>{dirty ? "Save Changes" : "Saved"}</span>
+              <ZoomOut className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+            <output
+              aria-live="polite"
+              className="min-w-10 text-center text-xs font-semibold tabular-nums text-white"
+            >
+              {sectionEditorZoom}%
+            </output>
+            <button
+              type="button"
+              disabled={sectionEditorZoom >= 120}
+              onClick={() =>
+                setSectionEditorZoom((zoom) => Math.min(120, zoom + 10))
+              }
+              aria-label="Zoom in section editor"
+              title="Zoom in"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ZoomIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             </button>
             <button
               type="button"
-              disabled={pending || !lock.held}
-              onClick={() => persist("published")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
+              disabled={sectionEditorZoom === 100}
+              onClick={() => setSectionEditorZoom(100)}
+              aria-label="Reset section editor zoom"
+              className="rounded-lg px-2 py-1.5 text-[11px] font-semibold text-[#DCEBCA] transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <span>Publish Changes</span>
+              Reset
             </button>
           </div>
         </div>
+
+        <div className="space-y-4" style={{ zoom: `${sectionEditorZoom}%` }}>
+          {sectionDrafts.map((sec, idx) => (
+            <div
+              key={sec.id}
+              ref={(element) => {
+                if (element) sectionRefs.current.set(sec.id, element);
+                else sectionRefs.current.delete(sec.id);
+              }}
+              onDragOver={(event) => {
+                if (!draggedSectionId || draggedSectionId === sec.id) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                const sourceId =
+                  event.dataTransfer.getData("text/plain") || draggedSectionId;
+                if (sourceId) {
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  reorderSection(
+                    sourceId,
+                    sec.id,
+                    event.clientY >= bounds.top + bounds.height / 2,
+                  );
+                }
+                setDraggedSectionId(null);
+              }}
+              className="scroll-mt-24"
+            >
+              <SectionBodyEditor
+                sectionIndex={idx}
+                section={sec}
+                moduleId={moduleId}
+                editable={lock.held}
+                savedTerms={terms.map((t) => ({
+                  ...t,
+                  normalized: t.normalized || normalizeTerm(t.term),
+                }))}
+                isPreviewMode={isPreviewMode}
+                isDragging={draggedSectionId === sec.id}
+                onDragHandleStart={(event) => {
+                  if (!lock.held) {
+                    event.preventDefault();
+                    return;
+                  }
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", sec.id);
+                  setDraggedSectionId(sec.id);
+                }}
+                onDragHandleEnd={() => setDraggedSectionId(null)}
+                canMoveUp={idx > 0}
+                canMoveDown={idx < sectionDrafts.length - 1}
+                canDelete={sectionDrafts.length > 1}
+                onChange={(next) => {
+                  setDirty(true);
+                  setSectionDrafts((prev) =>
+                    prev.map((s) => (s.id === sec.id ? next : s)),
+                  );
+                }}
+                onMoveUp={() => {
+                  if (idx === 0) return;
+                  setDirty(true);
+                  setSectionDrafts((prev) => {
+                    const arr = [...prev];
+                    [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+                    return arr;
+                  });
+                }}
+                onMoveDown={() => {
+                  if (idx >= sectionDrafts.length - 1) return;
+                  setDirty(true);
+                  setSectionDrafts((prev) => {
+                    const arr = [...prev];
+                    [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+                    return arr;
+                  });
+                }}
+                onDelete={async () => {
+                  if (sectionDrafts.length <= 1) return;
+                  const ok = await dialog.confirm({
+                    title: "Delete Section?",
+                    message: `"${sec.heading.trim() || `Section ${idx + 1}`}" and everything in it will be removed from this module when you save. Its key terms, questions and flashcards stop being used.`,
+                    confirmLabel: "Delete Section",
+                    tone: "danger",
+                  });
+                  if (!ok) return;
+                  setDirty(true);
+                  setSectionDrafts((prev) => prev.filter((s) => s.id !== sec.id));
+                }}
+                onRefreshTerms={() => router.refresh()}
+              />
+            </div>
+          ))}
+        </div>
+
       </section>
+      {actionTarget
+        ? createPortal(
+            <section
+              aria-label="Module editor actions"
+              className="rounded-2xl border border-[#ddead1] bg-white p-3 shadow-card sm:p-4"
+            >
+              <div className="mb-3 flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-[#0F2E12]">
+                    Module Actions
+                  </h2>
+                  <p className="mt-0.5 text-[11px] text-[#606F49]">
+                    {dirty ? "Unsaved changes" : "All changes saved"}
+                  </p>
+                </div>
+                {dirty && (
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-amber-500"
+                  />
+                )}
+              </div>
+
+              <div className="grid gap-2">
+                <button
+                  type="button"
+                  disabled={pending || !lock.held || !dirty}
+                  onClick={() => persist()}
+                  aria-busy={pending && actionInProgress === "save"}
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-3 py-2 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-[#EEF3E9] disabled:cursor-not-allowed disabled:opacity-55"
+                >
+                  {pending && actionInProgress === "save" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  ) : !dirty ? (
+                    <Check className="h-4 w-4 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+                  ) : null}
+                  <span>
+                    {pending && actionInProgress === "save"
+                      ? "Saving…"
+                      : dirty
+                        ? "Save changes"
+                        : "Saved"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={pending || !lock.held}
+                  onClick={() => persist("published")}
+                  aria-busy={pending && actionInProgress === "publish"}
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-55"
+                >
+                  {pending && actionInProgress === "publish" && (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+                  )}
+                  <span>
+                    {pending && actionInProgress === "publish"
+                      ? "Publishing…"
+                      : "Publish changes"}
+                  </span>
+                </button>
+
+                <div className="border-t border-[#EEF3E9] pt-2">
+                  <button
+                    type="button"
+                    disabled={!lock.held}
+                    onClick={addSection}
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#E4EFE0] disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                    <span>Add section</span>
+                  </button>
+                </div>
+              </div>
+            </section>,
+            actionTarget,
+          )
+        : null}
     </div>
   );
 }
