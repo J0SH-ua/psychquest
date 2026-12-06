@@ -257,7 +257,7 @@ export function MasteryScrollytelling({
             </div>
 
             <div
-              className="flex shrink-0 items-center gap-1.5"
+              className="flex shrink-0 items-center gap-1.5 cursor-pointer"
               role="tablist"
               aria-label="Practice modes"
             >
@@ -473,7 +473,7 @@ export function MasteryScrollytelling({
                 if ((e.target as HTMLElement).closest("a")) return;
                 jumpToStage(i);
               }}
-              className="pq-scrolly-step pq-scrolly-panel rounded-2xl border p-4 sm:p-5"
+              className="pq-scrolly-step pq-scrolly-panel rounded-2xl border p-4 sm:p-5 cursor-pointer"
             >
               <div
                 aria-hidden="true"
@@ -529,7 +529,7 @@ export function MasteryScrollytelling({
               >
                 <Link
                   href={step.href}
-                  className="pq-panel-cta inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold active:scale-95"
+                  className="pq-panel-cta inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold active:scale-95 cursor-pointer"
                 >
                   <span>{step.cta}</span>
                   <span aria-hidden="true" className="pq-panel-cta-arrow">
@@ -583,6 +583,9 @@ export function ModuleHorizontalTrack({
         {/* Sideways translated track - strictly clipped inside overflow-hidden pin */}
         <div
           data-sr-hscroll-track=""
+          data-sr-group=""
+          data-sr="left"
+          data-sr-stagger="60"
           className="flex w-max gap-3 py-1 sm:gap-4"
         >
           {modules.map((module) => {
@@ -595,7 +598,9 @@ export function ModuleHorizontalTrack({
               <Link
                 key={module.id}
                 href={resumeHref}
-                className="group flex w-[256px] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news active:scale-[0.99] hover:border-[#87ab69] sm:w-[296px] sm:p-5"
+                data-sr-item=""
+                data-sr="left"
+                className="group flex w-[256px] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-300 ease-out active:scale-[0.99] hover:-translate-y-1 hover:border-[#87ab69] hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] sm:w-[296px] sm:p-5 cursor-pointer"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">

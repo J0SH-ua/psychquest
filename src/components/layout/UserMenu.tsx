@@ -226,7 +226,7 @@ export function UserMenu({
             <div
               aria-hidden="true"
               onClick={closeMenu}
-              className={`pq-overlay-scrim fixed inset-0 z-[90] transition-opacity duration-200 ${
+              className={`cursor-pointer pq-overlay-scrim fixed inset-0 z-[90] transition-opacity duration-200 ${
                 visible ? "opacity-100" : "opacity-0"
               }`}
             />
@@ -296,7 +296,7 @@ export function UserMenu({
                       style={{
                         transitionDelay: visible ? `${35 + idx * 30}ms` : "0ms",
                       }}
-                      className={`pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
+                      className={`cursor-pointer pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                         visible
                           ? "translate-y-0 opacity-100"
                           : "translate-y-2 opacity-0"
@@ -333,7 +333,7 @@ export function UserMenu({
                         ? `${35 + STUDENT_ACCOUNT_LINKS.length * 30}ms`
                         : "0ms",
                     }}
-                    className={`pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
+                    className={`cursor-pointer pq-user-menu-option flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-220 ease-[var(--pq-ease-out)] outline-none ${
                       visible
                         ? "translate-y-0 opacity-100"
                         : "translate-y-2 opacity-0"
@@ -368,14 +368,14 @@ export function UserMenu({
                     <Link
                       href="/login"
                       onClick={closeMenu}
-                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-center text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#ddead1]"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F4F7F1] px-3 py-2 text-center text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#ddead1] cursor-pointer"
                     >
                       <span>Sign In</span>
                     </Link>
                     <Link
                       href="/signup"
                       onClick={closeMenu}
-                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E]"
+                      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] cursor-pointer"
                     >
                       <span>Register</span>
                     </Link>
@@ -530,7 +530,7 @@ export function UserMenu({
                   style={{
                     transitionDelay: visible ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
+                  className={`cursor-pointer pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm transition-all duration-200 outline-none ${
                     visible
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1 opacity-0"
@@ -571,7 +571,7 @@ export function UserMenu({
                     ? `${20 + STUDENT_ACCOUNT_LINKS.length * 24}ms`
                     : "0ms",
                 }}
-                className={`pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
+                className={`cursor-pointer pq-user-menu-option relative z-10 flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-200 outline-none ${
                   visible
                     ? "translate-y-0 opacity-100"
                     : "translate-y-1 opacity-0"
@@ -606,7 +606,7 @@ export function UserMenu({
                 <Link
                   href="/login"
                   onClick={closeMenu}
-                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                 >
                   <span>Sign In</span>
                   <ArrowRight
@@ -618,7 +618,7 @@ export function UserMenu({
                 <Link
                   href="/signup"
                   onClick={closeMenu}
-                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                  className="flex min-h-9 items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                 >
                   <span>Register</span>
                   <ArrowRight

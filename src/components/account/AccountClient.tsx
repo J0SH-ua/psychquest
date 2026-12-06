@@ -448,7 +448,7 @@ export function AccountClient({
                   key={tab.id}
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
+                  className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
                     active
                       ? "bg-[#E6F0DF] text-[#0F2E12] shadow-2xs"
                       : "border border-[#3F7A2E]/70 bg-[#163B19]/80 text-[#DCEBCA] hover:bg-[#245A1F]"
@@ -886,7 +886,7 @@ export function AccountClient({
                         <li key={att.id} className="py-3.5">
                           <Link
                             href={href}
-                            className="flex items-center justify-between gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-[#F8FAF6]"
+                            className="flex items-center justify-between gap-3 rounded-xl px-2 py-1 transition-colors hover:bg-[#F8FAF6] cursor-pointer"
                           >
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-[#0F2E12]">
@@ -944,7 +944,7 @@ export function AccountClient({
                 {activeView !== "progress" && (
                   <Link
                     href="/account/progress"
-                    className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                   >
                     Full History
                   </Link>
@@ -993,7 +993,7 @@ export function AccountClient({
                         <li key={att.id} className="py-2.5">
                           <Link
                             href={href}
-                            className="flex items-center justify-between gap-3 transition-colors hover:text-[#245A1F]"
+                            className="flex items-center justify-between gap-3 transition-colors hover:text-[#245A1F] cursor-pointer"
                           >
                             <div className="min-w-0">
                               <p className="text-sm font-medium text-[#0F2E12]">

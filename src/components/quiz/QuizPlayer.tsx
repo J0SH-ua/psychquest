@@ -240,7 +240,7 @@ export function QuizPlayer({
         <p className="text-sm text-[#606F49]">No questions found for this attempt.</p>
         <Link
           href={isChallenge ? "/challenge" : "/practice"}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Back</span>
@@ -710,7 +710,7 @@ export function QuizPlayHost({
         <p className="text-base font-semibold">This quiz session was not found.</p>
         <Link
           href={expectedMode === "challenge" ? "/challenge" : "/practice"}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           <span>Start a New Quiz</span>

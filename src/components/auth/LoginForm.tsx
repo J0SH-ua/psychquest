@@ -103,7 +103,7 @@ export function LoginForm({
           <Link
             href="/"
             onClick={() => markPostLoginLogoPending()}
-            className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-[#245A1F] hover:underline cursor-pointer"
           >
             <span>Open Dashboard</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -221,7 +221,7 @@ export function LoginForm({
             </div>
             <Link
               href="/forgot-password"
-              className="shrink-0 py-0.5 text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+              className="shrink-0 py-0.5 text-xs font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline cursor-pointer"
             >
               Forgot Password?
             </Link>
@@ -252,7 +252,7 @@ export function LoginForm({
         New to PSY E4?{" "}
         <Link
           href={signupHref}
-          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline cursor-pointer"
         >
           Create New Account
         </Link>

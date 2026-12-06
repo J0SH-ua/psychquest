@@ -417,7 +417,7 @@ export function PracticeCenterClient({
               </p>
               <Link
                 href="/practice"
-                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] sm:text-sm"
+                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-5 py-2.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
               >
                 <span>Build a Practice Quiz</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -441,7 +441,7 @@ export function PracticeCenterClient({
                     {w.moduleSlug && (
                       <Link
                         href={`/study/${w.moduleSlug}`}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9]"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] cursor-pointer"
                       >
                         <span>Review Module</span>
                         <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -819,7 +819,7 @@ export function PracticeCenterClient({
                   type="checkbox"
                   checked={stillLearningOnly}
                   onChange={(e) => setStillLearningOnly(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#97A97C] accent-[#245A1F]"
+                  className="h-4 w-4 rounded border-[#97A97C] accent-[#245A1F] cursor-pointer"
                 />
                 <span>Review Only &ldquo;Still Learning&rdquo; Cards</span>
               </label>
@@ -827,7 +827,7 @@ export function PracticeCenterClient({
               <div className="mt-4">
                 <Link
                   href={flashcardTargetHref}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dce6d5] bg-white px-4 py-2.5 text-xs font-bold text-[#0F2E12] shadow-news transition-all hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:text-sm"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dce6d5] bg-white px-4 py-2.5 text-xs font-bold text-[#0F2E12] shadow-news transition-all hover:border-[#87ab69] hover:bg-[#EEF3E9] sm:text-sm cursor-pointer"
                 >
                   <span>
                     Review {selectedFlashcardCount}{" "}
@@ -867,7 +867,7 @@ export function PracticeCenterClient({
                 {effectiveWeakSpots.length > 0 && (
                   <Link
                     href="/practice/weak-spots"
-                    className="text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                   >
                     View List
                   </Link>

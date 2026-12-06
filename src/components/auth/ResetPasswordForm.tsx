@@ -152,7 +152,7 @@ export function ResetPasswordForm() {
       <div className="border-t border-[#EEF3E9] pt-4 text-center text-xs sm:text-sm">
         <Link
           href="/forgot-password"
-          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline"
+          className="font-semibold text-[#245A1F] hover:text-[#3F7A2E] hover:underline cursor-pointer"
         >
           Need a Fresh Recovery Link?
         </Link>

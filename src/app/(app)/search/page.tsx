@@ -38,7 +38,7 @@ async function SearchPageBody({
         >
           <div className="min-w-0 max-w-2xl">
             <div className="flex flex-wrap items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#CFE1B9] sm:text-xs">
-              <Link href="/study" className="hover:underline">
+              <Link href="/study" className="hover:underline cursor-pointer">
                 Study Center
               </Link>
               <ChevronRight

@@ -299,7 +299,7 @@ function applyMarks(
               href={m.attrs.href}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className={`font-semibold underline decoration-[#87ab69] underline-offset-2 ${
+              className={`cursor-pointer font-semibold underline decoration-[#87ab69] underline-offset-2 ${
                 darkSurface
                   ? "text-[#9BE086] hover:text-white"
                   : "text-[#245A1F] hover:text-[#3F7A2E]"

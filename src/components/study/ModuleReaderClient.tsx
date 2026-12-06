@@ -851,7 +851,7 @@ export function ModuleReaderClient({
           </p>
           <Link
             href="/study"
-            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3F7A2E]"
+            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             <span>Back to Study Library</span>
@@ -897,7 +897,7 @@ export function ModuleReaderClient({
               <Link
                 href={adminPreviewBackHref}
                 title="Back to the module editor"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#3F7A2E] bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#1E4D1B] sm:text-sm cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 <span>Back to Editor</span>
@@ -986,7 +986,7 @@ export function ModuleReaderClient({
                 <Link
                   key={tag.id}
                   href={`/study?tag=${encodeURIComponent(tag.slug)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-white"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F0DF] px-3.5 py-1 text-xs font-semibold text-[#0F2E12] transition-colors hover:bg-white cursor-pointer"
                 >
                   <Tag
                     className="h-3.5 w-3.5 text-[#245A1F]"
@@ -1462,7 +1462,7 @@ export function ModuleReaderClient({
                       href={effectiveModule.originalFileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] dark:border-white/12 dark:bg-[#142517] dark:text-[#DCEBCA] dark:hover:bg-[#223D27]"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] dark:border-white/12 dark:bg-[#142517] dark:text-[#DCEBCA] dark:hover:bg-[#223D27] cursor-pointer"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Open source file</span>
@@ -1485,7 +1485,7 @@ export function ModuleReaderClient({
                       <p className="max-w-md text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">The original preview could not be displayed in this browser.</p>
                       <p className="max-w-md text-xs text-[#606F49] dark:text-[#A8C293]">You can still open the retained source file or switch back to web format.</p>
                       {effectiveModule.originalFileUrl && (
-                        <a href={effectiveModule.originalFileUrl} target="_blank" rel="noreferrer" className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Open source file</a>
+                        <a href={effectiveModule.originalFileUrl} target="_blank" rel="noreferrer" className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer">Open source file</a>
                       )}
                     </div>
                   ) : originalFrameSrc || originalFrameSrcDoc ? (
@@ -1506,7 +1506,7 @@ export function ModuleReaderClient({
                     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
                       <FileText className="h-7 w-7 text-[#728359]" aria-hidden="true" />
                       <p className="text-sm font-semibold text-[#0F2E12] dark:text-[#F1F8EB]">Original file is not available in this session.</p>
-                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E]">Return to Web Format</button>
+                      <button type="button" onClick={() => handleFormatModeChange("web")} className="rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] cursor-pointer">Return to Web Format</button>
                     </div>
                   )}
                 </div>
@@ -1709,7 +1709,7 @@ export function ModuleReaderClient({
                   <div className="mt-5 flex flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                     <Link
                       href={`/practice?module=${encodeURIComponent(effectiveModule.slug)}`}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E]"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
                     >
                       <Layers
                         className="h-4 w-4 shrink-0"
@@ -1721,7 +1721,7 @@ export function ModuleReaderClient({
 
                     <Link
                       href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
-                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9]"
+                      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-5 py-3 text-sm font-semibold text-[#0F2E12] transition-all duration-200 active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#EEF3E9] cursor-pointer"
                     >
                       <LayoutGrid
                         className="h-4 w-4 shrink-0 text-[#245A1F]"
@@ -1993,7 +1993,7 @@ export function ModuleReaderClient({
                   <Link
                     href={`/practice/flashcards?module=${encodeURIComponent(effectiveModule.slug)}`}
                     onClick={closeTermModal}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E]"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#245A1F] px-3.5 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#3F7A2E] cursor-pointer"
                   >
                     <LayoutGrid className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                     <span>Study Flashcard</span>

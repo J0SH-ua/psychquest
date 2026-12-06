@@ -440,7 +440,7 @@ export function ChallengeCenterClient({
                                           : effectiveCustomIds.filter((id) => id !== m.id),
                                       )
                                     }
-                                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F]"
+                                    className="h-4 w-4 shrink-0 rounded accent-[#245A1F] cursor-pointer"
                                   />
                                   <span className="min-w-0">{m.title}</span>
                                 </label>
@@ -572,7 +572,7 @@ export function ChallengeCenterClient({
                 {!leaderboardOnly && (
                   <Link
                     href="/challenge/leaderboard"
-                    className="text-xs font-semibold text-[#245A1F] hover:underline"
+                    className="text-xs font-semibold text-[#245A1F] hover:underline cursor-pointer"
                   >
                     Full Board
                   </Link>
@@ -679,7 +679,7 @@ export function ChallengeCenterClient({
                     <div className="mt-6">
                       <Link
                         href="/challenge"
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white shadow-2xs transition-all active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
                       >
                         <Zap className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                         <span>Start a Timed Challenge</span>

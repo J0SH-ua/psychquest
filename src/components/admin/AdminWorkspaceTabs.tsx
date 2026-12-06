@@ -44,7 +44,7 @@ export function AdminWorkspaceTabs({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/modules/new?mode=upload"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#245A1F] transition-all duration-200 hover:bg-[#EEF3E9] active:scale-[0.98] sm:text-sm"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#c7ddb5] bg-white px-4 py-2.5 text-xs font-semibold text-[#245A1F] transition-all duration-200 hover:bg-[#EEF3E9] active:scale-[0.98] sm:text-sm cursor-pointer"
             >
               <Upload
                 className="h-4 w-4"
@@ -56,7 +56,7 @@ export function AdminWorkspaceTabs({
 
             <Link
               href="/admin/modules/new?mode=blank"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-4 py-2.5 text-xs font-semibold text-white transition-all duration-200 active:scale-[0.98] hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
               <span>New Module</span>
@@ -87,7 +87,7 @@ export function AdminWorkspaceTabs({
               key={tab.href}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition-colors sm:text-sm ${
+              className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition-colors sm:text-sm ${
                 active
                   ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12]"
                   : "text-[#606F49] hover:bg-[#EEF3E9] hover:text-[#0F2E12]"

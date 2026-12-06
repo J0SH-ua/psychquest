@@ -176,7 +176,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
+              className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
                 active
                   ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
                   : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] active:bg-[#ddead1]"
@@ -259,7 +259,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                   style={{
                     transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
                   }}
-                  className={`pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
+                  className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:outline-none ${
                     entered
                       ? "translate-y-0 opacity-100"
                       : "translate-y-1.5 opacity-0"
@@ -308,7 +308,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
         <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3">
           <Link
             href="/"
-            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#3F7A2E]"
+            className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#3F7A2E] cursor-pointer"
           >
             <ArrowLeft
               className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
