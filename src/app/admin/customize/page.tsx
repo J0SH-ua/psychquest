@@ -8,6 +8,7 @@ async function SiteThemesContent() {
   return (
     <AdminSiteThemesClient
       isPreviewMode={data.isPreviewMode}
+      siteThemeConnectionsReady={data.siteThemeConnectionsReady}
       activeTheme={data.activeTheme}
       savedThemes={data.savedThemes}
       presets={data.presets}

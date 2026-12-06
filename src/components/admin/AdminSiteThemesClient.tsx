@@ -3,7 +3,6 @@
 import React, { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import {
   Check,
-  ChevronDown,
   Copy,
   Eye,
   Link2,
@@ -23,6 +22,7 @@ import {
   updateSiteThemeConnection,
 } from "@/actions/site-themes";
 import { dialog } from "@/components/ui/Dialog";
+import { AnimatedSelect, type SelectOption } from "@/components/ui/AnimatedSelect";
 import { AnimatedContentSwap } from "@/components/ui/MotionPrimitives";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
 import {
@@ -48,6 +48,26 @@ import { saveSiteThemeSchema } from "@/lib/validation/site-theme";
 
 type PaletteKey = keyof SiteThemePalette;
 type Mode = "light" | "dark";
+
+function modeSourceOptions(
+  sources: SiteThemeRecord[],
+  targetMode: Mode,
+): SelectOption[] {
+  return [
+    {
+      value: "__current__",
+      label: "Custom palette (unlink)",
+      sublabel: `Keep this ${targetMode} palette without a linked source.`,
+    },
+    ...sources.flatMap((source) =>
+      (["light", "dark"] as const).map((sourceMode) => ({
+        value: `${source.id}::${sourceMode}`,
+        label: `${source.name} · ${sourceMode}`,
+        sublabel: `${source.isPreset ? "Built-in preset" : "Saved theme"} · ${sourceMode} palette${sourceMode === targetMode ? "" : ` → ${targetMode} mode`}`,
+      })),
+    ),
+  ];
+}
 
 type ThemeModeDragState = {
   startX: number;
@@ -261,11 +281,13 @@ function parsePreviewActiveThemeSnapshot(snapshot: string): SiteThemeRecord | nu
 
 export function AdminSiteThemesClient({
   isPreviewMode,
+  siteThemeConnectionsReady = true,
   activeTheme: serverActiveTheme,
   savedThemes: serverSavedThemes,
   presets: serverPresets,
 }: {
   isPreviewMode: boolean;
+  siteThemeConnectionsReady?: boolean;
   activeTheme: SiteThemeRecord;
   savedThemes: SiteThemeRecord[];
   presets: SiteThemeRecord[];
@@ -578,6 +600,13 @@ export function AdminSiteThemesClient({
 
   async function handleSave() {
     setStatus(null);
+    if (!isPreviewMode && !siteThemeConnectionsReady) {
+      setStatus({
+        kind: "error",
+        message: "Apply the pending site-theme migration before saving palette edits.",
+      });
+      return;
+    }
     const pairedSource =
       draft.lightSourceThemeId &&
       draft.lightSourceThemeId === draft.darkSourceThemeId
@@ -626,6 +655,13 @@ export function AdminSiteThemesClient({
 
   async function handleCopy(preset: SiteThemeRecord) {
     setStatus(null);
+    if (!isPreviewMode && !siteThemeConnectionsReady) {
+      setStatus({
+        kind: "error",
+        message: "Apply the pending site-theme migration before copying a preset.",
+      });
+      return;
+    }
     if (isPreviewMode) {
       const copied = recordFromDraft(crypto.randomUUID(), {
         name: `${preset.name} Copy`.slice(0, 60),
@@ -743,6 +779,7 @@ export function AdminSiteThemesClient({
     const contrastIssues = siteThemePaletteContrastIssues(palette);
     const sourceId = mode === "light" ? draft.lightSourceThemeId : draft.darkSourceThemeId;
     const sourceMode = mode === "light" ? draft.lightSourceMode : draft.darkSourceMode;
+    const sourceSelectId = `site-theme-palette-source-${mode}`;
     return (
       <section className="rounded-2xl border border-[#ddead1] bg-[#FAFDF8] p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -750,25 +787,22 @@ export function AdminSiteThemesClient({
             <h4 className="text-sm font-bold text-[#0F2E12]">{mode === "light" ? "Light mode" : "Dark mode"}</h4>
             <p className="mt-1 text-xs text-[#606F49]">Choose a source theme and mode, then fine-tune every color.</p>
           </div>
-          <label className="flex min-w-52 flex-col gap-1 text-[11px] font-semibold text-[#4b6043]">
-            Palette source
-            <div className="relative w-full">
-              <select
-                value={sourceId ? `${sourceId}::${sourceMode}` : "__current__"}
-                disabled={pending}
-                onChange={(event) => selectModeSource(mode, event.target.value)}
-                className="min-h-9 w-full appearance-none rounded-lg border border-[#c7ddb5] bg-white px-2.5 pr-9 text-xs text-[#0F2E12] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <option value="__current__">This theme’s current {mode} palette (unlinked)</option>
-                {sources.flatMap((source) => (["light", "dark"] as const).map((sourceMode) => (
-                  <option key={`${source.id}-${sourceMode}`} value={`${source.id}::${sourceMode}`}>
-                    {source.name} · {sourceMode} palette
-                  </option>
-                )))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#606F49]" aria-hidden="true" />
-            </div>
-          </label>
+          <div className="flex min-w-52 flex-col gap-1 text-[11px] font-semibold text-[#4b6043]">
+            <label htmlFor={sourceSelectId}>Palette source</label>
+            <AnimatedSelect
+              id={sourceSelectId}
+              ariaLabel={`Palette source for ${mode} mode`}
+              value={sourceId ? `${sourceId}::${sourceMode}` : "__current__"}
+              onChange={(sourceSelection) => selectModeSource(mode, sourceSelection)}
+              options={modeSourceOptions(sources, mode)}
+              placeholder={`Select a ${mode} palette source`}
+              disabled={pending || !siteThemeConnectionsReady}
+              size="sm"
+              variant="subtle"
+              searchableThreshold={8}
+              className="w-full"
+            />
+          </div>
         </div>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -925,6 +959,11 @@ export function AdminSiteThemesClient({
           Preview mode: theme copies, palette edits, mode connections, and activation are saved in this browser only. Apply the included SQL migrations to store them in Supabase.
         </div>
       )}
+      {!isPreviewMode && !siteThemeConnectionsReady && (
+        <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+          Palette mode connections are unavailable because the database is missing the latest site-theme migration. Apply all pending SQL migrations to restore the pairing editor.
+        </div>
+      )}
 
       <section data-sr="up" className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -945,7 +984,7 @@ export function AdminSiteThemesClient({
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => { setPreviewTheme(preset); setPreviewMode("light"); }} className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9]"><Eye className="h-3.5 w-3.5" aria-hidden="true" /> Preview</button>
                 {preset.id !== activeTheme.id && <button type="button" disabled={pending} onClick={() => void handleActivate(preset)} className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] disabled:opacity-50"><Check className="h-3.5 w-3.5" aria-hidden="true" /> Make active</button>}
-                <button type="button" disabled={pending} onClick={() => void handleCopy(preset)} className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white hover:bg-[#3F7A2E] disabled:opacity-60"><Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy &amp; customize</button>
+                <button type="button" disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)} onClick={() => void handleCopy(preset)} className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-[#245A1F] px-3 text-xs font-semibold text-white hover:bg-[#3F7A2E] disabled:opacity-60"><Copy className="h-3.5 w-3.5" aria-hidden="true" /> Copy &amp; customize</button>
               </div>
             </article>
           ))}
@@ -1024,13 +1063,17 @@ export function AdminSiteThemesClient({
           <div className="flex flex-col justify-between rounded-2xl border border-[#ddead1] bg-[#F8FAF6] p-4">
             <div><h4 className="text-sm font-bold text-[#0F2E12]">Ready to save your theme?</h4><p className="mt-1 text-xs leading-relaxed text-[#606F49]">Save changes here, then use “Make active” on the saved theme card when you want to apply it site-wide.</p></div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" disabled={pending} onClick={() => void handleSave()} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 text-xs font-bold text-white hover:bg-[#3F7A2E] disabled:cursor-wait disabled:opacity-60">{pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}{editingId ? "Save changes" : "Save theme"}</button>
+              <button type="button" disabled={pending || (!isPreviewMode && !siteThemeConnectionsReady)} onClick={() => void handleSave()} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 text-xs font-bold text-white hover:bg-[#3F7A2E] disabled:cursor-wait disabled:opacity-60">{pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}{editingId ? "Save changes" : "Save theme"}</button>
             </div>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="theme-mode-connections-title" className="space-y-5 py-5">
+      <section
+        hidden={!siteThemeConnectionsReady}
+        aria-labelledby="theme-mode-connections-title"
+        className="space-y-5 py-5"
+      >
         <header className="space-y-2">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Pairing map</p>
           <h3 id="theme-mode-connections-title" className="text-lg font-bold text-[#0F2E12]">
@@ -1058,11 +1101,10 @@ export function AdminSiteThemesClient({
             const lightConnectionColor = lightSourcePalette.accent;
             const darkConnectionColor = darkSourcePalette.accent;
             const connectionGradient = `linear-gradient(90deg, ${lightConnectionColor}, ${darkConnectionColor})`;
-            const sourceOptions = sources.flatMap((source) => (["light", "dark"] as const).map((sourceMode) => (
-              <option key={`${source.id}-${sourceMode}`} value={`${source.id}::${sourceMode}`}>
-                {source.name} · {sourceMode} palette · {source.isPreset ? "preset" : "saved"}
-              </option>
-            )));
+            const lightSourceSelectId = `site-theme-${theme.id}-light-connection`;
+            const darkSourceSelectId = `site-theme-${theme.id}-dark-connection`;
+            const lightSourceOptions = modeSourceOptions(sources, "light");
+            const darkSourceOptions = modeSourceOptions(sources, "dark");
             const dragTargetClass = (targetMode: Mode) => {
               const isDropTarget =
                 activeConnectionDrag?.targetThemeId === theme.id &&
@@ -1108,22 +1150,24 @@ export function AdminSiteThemesClient({
                         <span className="h-1.5 w-1.5 rounded-full bg-white" />
                       </span>
                     </div>
-                    <label className="block">
-                      <span className="sr-only">Light mode source for {theme.name}</span>
-                      <span className="relative block">
-                        <select
-                          aria-label={`Light mode source for ${theme.name}`}
-                          value={theme.lightSourceThemeId ? `${theme.lightSourceThemeId}::${theme.lightSourceMode}` : "__current__"}
-                          disabled={pending}
-                          onChange={(event) => selectThemeModeSource(theme, "light", event.currentTarget.value)}
-                          className="min-h-10 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white px-3 pr-9 text-xs font-semibold text-[#0F2E12] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <option value="__current__">This theme’s current light palette (unlinked)</option>
-                          {sourceOptions}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#606F49]" aria-hidden="true" />
-                      </span>
-                    </label>
+                    <div className="block">
+                      <label htmlFor={lightSourceSelectId} className="sr-only">
+                        Light mode source for {theme.name}
+                      </label>
+                      <AnimatedSelect
+                        id={lightSourceSelectId}
+                        ariaLabel={`Light mode source for ${theme.name}`}
+                        value={theme.lightSourceThemeId ? `${theme.lightSourceThemeId}::${theme.lightSourceMode}` : "__current__"}
+                        disabled={pending}
+                        onChange={(sourceSelection) => selectThemeModeSource(theme, "light", sourceSelection)}
+                        options={lightSourceOptions}
+                        placeholder="Select a light-mode palette source"
+                        size="sm"
+                        variant="subtle"
+                        searchableThreshold={8}
+                        className="w-full"
+                      />
+                    </div>
                   </div>
 
                   <div
@@ -1191,22 +1235,24 @@ export function AdminSiteThemesClient({
                         <span className="h-1.5 w-1.5 rounded-full bg-white" />
                       </span>
                     </div>
-                    <label className="block">
-                      <span className="sr-only">Dark mode source for {theme.name}</span>
-                      <span className="relative block">
-                        <select
-                          aria-label={`Dark mode source for ${theme.name}`}
-                          value={theme.darkSourceThemeId ? `${theme.darkSourceThemeId}::${theme.darkSourceMode}` : "__current__"}
-                          disabled={pending}
-                          onChange={(event) => selectThemeModeSource(theme, "dark", event.currentTarget.value)}
-                          className="min-h-10 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white px-3 pr-9 text-xs font-semibold text-[#0F2E12] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <option value="__current__">This theme’s current dark palette (unlinked)</option>
-                          {sourceOptions}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#606F49]" aria-hidden="true" />
-                      </span>
-                    </label>
+                    <div className="block">
+                      <label htmlFor={darkSourceSelectId} className="sr-only">
+                        Dark mode source for {theme.name}
+                      </label>
+                      <AnimatedSelect
+                        id={darkSourceSelectId}
+                        ariaLabel={`Dark mode source for ${theme.name}`}
+                        value={theme.darkSourceThemeId ? `${theme.darkSourceThemeId}::${theme.darkSourceMode}` : "__current__"}
+                        disabled={pending}
+                        onChange={(sourceSelection) => selectThemeModeSource(theme, "dark", sourceSelection)}
+                        options={darkSourceOptions}
+                        placeholder="Select a dark-mode palette source"
+                        size="sm"
+                        variant="subtle"
+                        searchableThreshold={8}
+                        className="w-full"
+                      />
+                    </div>
                   </div>
                 </div>
               </article>

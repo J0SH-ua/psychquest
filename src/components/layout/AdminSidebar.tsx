@@ -160,45 +160,48 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
   return (
     <>
-      {/* Mobile-first scrollable pill bar (< lg) */}
-      <nav
-        aria-label="Admin sections"
-        className="pq-admin-mobile-sections pq-scroll-x mb-4 flex w-full max-w-full min-w-0 items-center gap-2 rounded-2xl border border-[#ddead1] bg-white px-3 pb-2.5 pt-2 shadow-news lg:hidden"
-      >
-        {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
-          const active = idx === activeIdx;
-          const isLoadingItem =
-            pendingPath !== null &&
-            pendingPath !== pathname &&
-            (item.exact
-              ? pendingPath === item.href
-              : pendingPath === item.href ||
-                pendingPath.startsWith(`${item.href}/`));
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`cursor-pointer inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-center text-xs font-semibold transition-colors outline-none focus:outline-none ${
-                active
-                  ? "pq-nav-active-pill pq-nav-active-text bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
-                  : "border border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] transition-colors hover:bg-[#DCEBCA] hover:text-[#0F2E12] focus-visible:ring-2 focus-visible:ring-[#3F7A2E] active:bg-[#ddead1]"
-              }`}
-            >
-              {isLoadingItem ? (
-                <Loader2
-                  className="pq-nav-active-icon pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
-                  strokeWidth={2.2}
-                  aria-hidden="true"
-                />
-              ) : (
-                <AdminNavIcon href={item.href} active={active} />
-              )}
-              <span>{item.name}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Mobile-first navigation, wrapped into rows so every destination is visible. */}
+      <div className="mb-4 rounded-2xl border border-[#ddead1] bg-white p-2.5 shadow-news lg:hidden">
+        <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49]">Admin sections</p>
+        <nav
+          aria-label="Admin sections"
+          className="pq-admin-mobile-sections grid grid-cols-2 gap-2 sm:grid-cols-3"
+        >
+          {ADMIN_SIDEBAR_LINKS.map((item, idx) => {
+            const active = idx === activeIdx;
+            const isLoadingItem =
+              pendingPath !== null &&
+              pendingPath !== pathname &&
+              (item.exact
+                ? pendingPath === item.href
+                : pendingPath === item.href ||
+                  pendingPath.startsWith(`${item.href}/`));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`cursor-pointer inline-flex min-h-10 w-full min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,transform,border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
+                  active
+                    ? "pq-nav-active-pill pq-nav-active-text border-transparent bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
+                    : "border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#DCEBCA] hover:text-[#0F2E12] active:bg-[#ddead1]"
+                }`}
+              >
+                {isLoadingItem ? (
+                  <Loader2
+                    className="pq-nav-active-icon pq-nav-active-accent-icon h-3.5 w-3.5 animate-spin text-[#163F18]"
+                    strokeWidth={2.2}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <AdminNavIcon href={item.href} active={active} />
+                )}
+                <span>{item.name}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
       <aside

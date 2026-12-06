@@ -20,8 +20,6 @@ import {
   deleteAccountSchema,
   profileSchema,
 } from "@/lib/validation/schemas";
-import { getSelectableSiteThemes } from "@/lib/data/site-theme";
-import { setUserSiteThemeSchema } from "@/lib/validation/site-theme";
 import type { ActionResult } from "@/lib/result";
 
 export async function updateProfile(input: unknown): Promise<ActionResult<null>> {
@@ -37,32 +35,6 @@ export async function updateProfile(input: unknown): Promise<ActionResult<null>>
     revalidatePath("/account");
     revalidatePath("/", "layout");
     revalidatePath("/admin", "layout");
-    return null;
-  });
-}
-
-/** Saves a validated admin-managed theme preference on the signed-in profile. */
-export async function setUserSiteTheme(input: unknown): Promise<ActionResult<null>> {
-  return runAction("setUserSiteTheme", async () => {
-    const { supabase, user } = await requireUser();
-    const { themeId } = setUserSiteThemeSchema.parse(input);
-
-    if (themeId !== null) {
-      const availableThemes = await getSelectableSiteThemes();
-      if (!availableThemes.some((theme) => theme.id === themeId)) {
-        throw new ActionError("NOT_FOUND", "That theme is no longer available.");
-      }
-    }
-
-    const updated = check(
-      await supabase
-        .from("profiles")
-        .update({ site_theme_id: themeId })
-        .eq("id", user.id)
-        .select("id")
-        .maybeSingle(),
-    ) as { id: string } | null;
-    if (!updated) throw new ActionError("NOT_FOUND");
     return null;
   });
 }
