@@ -59,7 +59,7 @@ export function ResetPasswordForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="space-y-1.5">
           <label
             htmlFor="reset-password"
