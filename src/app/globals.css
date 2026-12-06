@@ -2307,7 +2307,8 @@ html.dark .pq-user-menu-admin-badge {
   color: #ffffff !important;
 }
 
-.pq-module-delete-pending {
+.pq-module-delete-pending,
+.pq-user-delete-pending {
   position: relative;
   isolation: isolate;
   overflow: hidden;

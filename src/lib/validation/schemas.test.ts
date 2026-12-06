@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createUserFlashcardSchema,
+  deleteUsersSchema,
   reviewFlashcardSchema,
   startAttemptSchema,
 } from "./schemas";
@@ -28,6 +29,23 @@ describe("challenge timer selection", () => {
         startAttemptSchema.safeParse({ mode: "challenge", challengeId, timeLimitSeconds }).success,
       ).toBe(false);
     }
+  });
+});
+
+describe("bulk account deletion validation", () => {
+  const userIds = Array.from({ length: 50 }, (_, index) =>
+    `e4000000-0000-4000-8000-${index.toString(16).padStart(12, "0")}`,
+  );
+
+  it("accepts one or more unique user IDs up to the bulk limit", () => {
+    expect(deleteUsersSchema.safeParse({ userIds: [userIds[0]] }).success).toBe(true);
+    expect(deleteUsersSchema.safeParse({ userIds }).success).toBe(true);
+  });
+
+  it("rejects empty, duplicate, and oversized selections", () => {
+    expect(deleteUsersSchema.safeParse({ userIds: [] }).success).toBe(false);
+    expect(deleteUsersSchema.safeParse({ userIds: [userIds[0], userIds[0]] }).success).toBe(false);
+    expect(deleteUsersSchema.safeParse({ userIds: [...userIds, "e4000000-0000-4000-8000-000000000050"] }).success).toBe(false);
   });
 });
 

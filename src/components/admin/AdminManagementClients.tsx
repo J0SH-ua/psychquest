@@ -43,7 +43,7 @@ import {
 import { updateSetting } from "@/actions/settings";
 import {
   createUser,
-  deleteUser,
+  deleteUsers,
   sendPasswordReset,
   setActive,
   setRole,
@@ -740,6 +740,8 @@ export function AdminChallengesClient({
 /* ============================================================================
  * 3. ACCOUNTS & ROLES (/admin/users)
  * ========================================================================== */
+const MAX_BULK_USER_DELETE = 50;
+
 export function AdminUsersClient({
   isPreviewMode,
   currentUserId,
@@ -775,15 +777,115 @@ export function AdminUsersClient({
   const [password, setPassword] = useState("");
   const [role, setRoleVal] = useState<"student" | "admin">("student");
   const [userSearch, setUserSearch] = useState("");
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [deletingUserIds, setDeletingUserIds] = useState<string[]>([]);
+  const [completedUserDeleteIds, setCompletedUserDeleteIds] = useState<string[]>([]);
+  const [locallyDeletedUserIds, setLocallyDeletedUserIds] = useState<string[]>([]);
+  const visibleUsers = useMemo(
+    () => users.filter((user) => !locallyDeletedUserIds.includes(user.id)),
+    [locallyDeletedUserIds, users],
+  );
   const filteredUsers = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
-    if (!query) return users;
-    return users.filter((user) =>
+    if (!query) return visibleUsers;
+    return visibleUsers.filter((user) =>
       [user.username, user.display_name, user.email ?? ""].some((value) =>
         value.toLowerCase().includes(query),
       ),
     );
-  }, [userSearch, users]);
+  }, [userSearch, visibleUsers]);
+  const selectableFilteredUsers = useMemo(
+    () => filteredUsers.filter((user) => user.id !== currentUserId),
+    [currentUserId, filteredUsers],
+  );
+  const selectableUsers = useMemo(
+    () => visibleUsers.filter((user) => user.id !== currentUserId),
+    [currentUserId, visibleUsers],
+  );
+  const selectedUserCount = selectableUsers.filter((user) => selectedUserIds.includes(user.id)).length;
+  const allFilteredUsersSelected = selectableFilteredUsers.length > 0 &&
+    selectableFilteredUsers.every((user) => selectedUserIds.includes(user.id));
+
+  function handleDeleteUsers(userIds: string[]) {
+    startTransition(async () => {
+      const targets = visibleUsers.filter(
+        (user) => userIds.includes(user.id) && user.id !== currentUserId,
+      );
+      if (targets.length === 0) return;
+      if (targets.length > MAX_BULK_USER_DELETE) {
+        setStatusMsg({
+          kind: "error",
+          text: `Select no more than ${MAX_BULK_USER_DELETE} accounts per deletion.`,
+        });
+        return;
+      }
+
+      const targetIds = targets.map((user) => user.id);
+      const names = targets.slice(0, 3).map((user) => `@${user.username}`).join(", ");
+      const more = targets.length > 3 ? ` and ${targets.length - 3} more` : "";
+      const ok = await dialog.confirm({
+        title: targets.length === 1 ? "Delete User Permanently?" : `Delete ${targets.length} Users Permanently?`,
+        message: targets.length === 1
+          ? `@${targets[0].username}'s account, progress, quiz history and profile picture will be permanently deleted. This can't be undone.`
+          : `${targets.length} selected accounts (${names}${more}) and their progress, quiz history and profile pictures will be permanently deleted. This can't be undone.`,
+        confirmLabel: targets.length === 1 ? "Delete User" : `Delete ${targets.length} Users`,
+        tone: "danger",
+      });
+      if (!ok) return;
+
+      setStatusMsg(null);
+      setDeletingUserIds(targetIds);
+      setCompletedUserDeleteIds([]);
+
+      try {
+        const result = await deleteUsers({ userIds: targetIds });
+        if (!result.ok) {
+          setStatusMsg({ kind: "error", text: result.message });
+          return;
+        }
+
+        const { deletedIds, failures } = result.data;
+        setDeletingUserIds(deletedIds);
+        setCompletedUserDeleteIds(deletedIds);
+        if (deletedIds.length > 0) await waitForModuleDeleteCompletion();
+
+        if (deletedIds.length > 0) {
+          setLocallyDeletedUserIds((current) => [...new Set([...current, ...deletedIds])]);
+          setSelectedUserIds((current) => current.filter((id) => !deletedIds.includes(id)));
+          router.refresh();
+        }
+
+        if (failures.length > 0) {
+          const targetNames = new Map(targets.map((user) => [user.id, `@${user.username}`]));
+          const failedNames = failures.slice(0, 3)
+            .map((failure) => targetNames.get(failure.userId) ?? "selected account")
+            .join(", ");
+          const failedMore = failures.length > 3 ? ` and ${failures.length - 3} more` : "";
+          const deletedPrefix = deletedIds.length > 0
+            ? `${deletedIds.length} account${deletedIds.length === 1 ? "" : "s"} deleted. `
+            : "";
+          setStatusMsg({
+            kind: "error",
+            text: `${deletedPrefix}Could not delete ${failedNames}${failedMore}. ${failures[0].message}`,
+          });
+        } else {
+          setStatusMsg({
+            kind: "ok",
+            text: `${deletedIds.length} account${deletedIds.length === 1 ? "" : "s"} permanently deleted.`,
+          });
+        }
+      } catch {
+        setStatusMsg({
+          kind: "error",
+          text: "Could not delete the selected accounts. Please try again.",
+        });
+        router.refresh();
+      } finally {
+        setDeletingUserIds([]);
+        setCompletedUserDeleteIds([]);
+      }
+    });
+  }
 
   return (
     <div className="space-y-5">
@@ -885,193 +987,236 @@ export function AdminUsersClient({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-[#0F2E12]">
-              Registered accounts ({filteredUsers.length}{userSearch.trim() ? ` of ${users.length}` : ""})
+              Registered accounts ({filteredUsers.length}{userSearch.trim() ? ` of ${visibleUsers.length}` : ""})
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#606F49]">
               Completion counts a module only after all reading is complete and the user gets at least {passPercent}% of that module’s questions correct in a finished challenge.
             </p>
           </div>
-          <label className="block w-full sm:max-w-xs">
-            <span className="sr-only">Search users</span>
-            <input
-              type="search"
-              value={userSearch}
-              onChange={(event) => setUserSearch(event.target.value)}
-              placeholder="Search name, username, or email"
-              className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3.5 text-sm text-[#0F2E12] placeholder:text-[#728359] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
-            />
-          </label>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <label className="block w-full sm:max-w-xs sm:flex-1">
+              <span className="sr-only">Search users</span>
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(event) => setUserSearch(event.target.value)}
+                placeholder="Search name, username, or email"
+                className="min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3.5 text-sm text-[#0F2E12] placeholder:text-[#728359] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+              />
+            </label>
+            <label className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#4b6043]">
+              <input
+                type="checkbox"
+                checked={allFilteredUsersSelected}
+                disabled={pending || isPreviewMode || selectableFilteredUsers.length === 0}
+                onChange={(event) => {
+                  const filteredIds = selectableFilteredUsers.map((user) => user.id);
+                  setSelectedUserIds((current) => event.target.checked
+                    ? Array.from(new Set([...current, ...filteredIds]))
+                    : current.filter((id) => !filteredIds.includes(id)));
+                }}
+                aria-label="Select all filtered accounts except your own"
+                className="h-4 w-4 rounded accent-[#245A1F]"
+              />
+              <span>Select all</span>
+            </label>
+            {selectedUserCount > 0 && (
+              <button
+                type="button"
+                disabled={pending || isPreviewMode || selectedUserCount > MAX_BULK_USER_DELETE}
+                onClick={() => handleDeleteUsers(selectedUserIds)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-red-700 px-3 text-xs font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Delete selected ({selectedUserCount})
+              </button>
+            )}
+          </div>
         </div>
+        {selectedUserCount > MAX_BULK_USER_DELETE && (
+          <p className="mt-2 text-xs font-medium text-red-700" role="status">
+            Select no more than {MAX_BULK_USER_DELETE} accounts per deletion.
+          </p>
+        )}
         <ul className="mt-4 divide-y divide-[#EEF3E9]">
-          {filteredUsers.map((u) => (
-            <li
-              key={u.id}
-              className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
-            >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-[#0F2E12]">
-                    {u.display_name}
-                  </span>
-                  <span className="text-xs text-[#606F49]">@{u.username}</span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      u.role === "admin"
-                        ? "bg-[#0F2E12] text-white"
-                        : "bg-[#EEF3E9] text-[#245A1F]"
-                    }`}
-                  >
-                    {u.role}
-                  </span>
-                  {!u.is_active && (
-                    <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
-                      Deactivated
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-xs text-[#606F49]">
-                  {u.email ?? "No email"}
-                  {u.course ? ` · ${u.course}` : ""}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3">
-                  <ProgressRing
-                    percent={u.progress.summary.progressPercent}
-                    size={50}
-                    strokeWidth={5}
-                    ariaLabel={`Average reading progress: ${u.progress.summary.progressPercent}%`}
+          {filteredUsers.map((u) => {
+            const isDeleting = deletingUserIds.includes(u.id);
+            const isDeleteComplete = completedUserDeleteIds.includes(u.id);
+            return (
+              <li
+                key={u.id}
+                aria-busy={isDeleting}
+                className={`relative flex flex-col justify-between gap-3 py-4 ${isDeleting ? "pq-user-delete-pending" : ""} sm:flex-row sm:items-center`}
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={u.id !== currentUserId && selectedUserIds.includes(u.id)}
+                    disabled={pending || isPreviewMode || u.id === currentUserId || isDeleting}
+                    onChange={() => setSelectedUserIds((current) => current.includes(u.id)
+                      ? current.filter((id) => id !== u.id)
+                      : [...current, u.id])}
+                    aria-label={u.id === currentUserId ? "You cannot select your own account" : `Select @${u.username} for deletion`}
+                    className="mt-1 h-4 w-4 shrink-0 rounded accent-[#245A1F]"
                   />
-                  <div className="min-w-[150px] flex-1">
-                    <p className="text-xs font-bold text-[#0F2E12]">Average reading progress</p>
-                    <p className="mt-0.5 text-[11px] text-[#606F49]">
-                      {u.progress.summary.startedModules}/{u.progress.summary.totalModules} started · {u.progress.summary.completedModules} completed
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#0F2E12]">
+                        {u.display_name}
+                      </span>
+                      <span className="text-xs text-[#606F49]">@{u.username}</span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          u.role === "admin"
+                            ? "bg-[#0F2E12] text-white"
+                            : "bg-[#EEF3E9] text-[#245A1F]"
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                      {!u.is_active && (
+                        <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+                          Deactivated
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#606F49]">
+                      {u.email ?? "No email"}
+                      {u.course ? ` · ${u.course}` : ""}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-semibold text-[#245A1F]">
-                      {u.progress.summary.challengePoints.toLocaleString()} active challenge points · {u.progress.summary.completedChallengeAttempts} finished runs
-                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3">
+                      <ProgressRing
+                        percent={u.progress.summary.progressPercent}
+                        size={50}
+                        strokeWidth={5}
+                        ariaLabel={`Average reading progress: ${u.progress.summary.progressPercent}%`}
+                      />
+                      <div className="min-w-[150px] flex-1">
+                        <p className="text-xs font-bold text-[#0F2E12]">Average reading progress</p>
+                        <p className="mt-0.5 text-[11px] text-[#606F49]">
+                          {u.progress.summary.startedModules}/{u.progress.summary.totalModules} started · {u.progress.summary.completedModules} completed
+                        </p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-[#245A1F]">
+                          {u.progress.summary.challengePoints.toLocaleString()} active challenge points · {u.progress.summary.completedChallengeAttempts} finished runs
+                        </p>
+                      </div>
+                      <Link
+                        href={`/admin/users/${u.id}`}
+                        className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
+                      >
+                        View details
+                      </Link>
+                    </div>
                   </div>
-                  <Link
-                    href={`/admin/users/${u.id}`}
-                    className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
-                  >
-                    View details
-                  </Link>
                 </div>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={pending || isPreviewMode}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const ok = await dialog.confirm(
-                        u.role === "admin"
-                          ? {
-                              title: "Remove Admin Access?",
-                              message: `@${u.username} will become a student and lose access to the admin workspace.`,
-                              confirmLabel: "Make Student",
-                              tone: "warning",
-                            }
-                          : {
-                              title: "Make This User an Admin?",
-                              message: `@${u.username} will get full admin access: editing and deleting modules, managing users and changing settings.`,
-                              confirmLabel: "Make Admin",
-                              tone: "warning",
-                            },
-                      );
-                      if (!ok) return;
-                      const res = await setRole({
-                        userId: u.id,
-                        role: u.role === "admin" ? "student" : "admin",
-                      });
-                      if (!res.ok)
-                        setStatusMsg({ kind: "error", text: res.message });
-                      else router.refresh();
-                    })
-                  }
-                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
-                >
-                  <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
-                  <span>
-                    {u.role === "admin" ? "Make Student" : "Make Admin"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={pending || isPreviewMode || u.id === currentUserId}
-                  onClick={() =>
-                    startTransition(async () => {
-                      if (u.is_active) {
-                        const ok = await dialog.confirm({
-                          title: "Deactivate Account?",
-                          message: `@${u.username} will be signed out and won't be able to sign in until the account is reactivated.`,
-                          confirmLabel: "Deactivate",
-                          tone: "warning",
-                        });
-                        if (!ok) return;
-                      }
-                      const res = await setActive({
-                        userId: u.id,
-                        active: !u.is_active,
-                      });
-                      if (!res.ok)
-                        setStatusMsg({ kind: "error", text: res.message });
-                      else router.refresh();
-                    })
-                  }
-                  className="inline-flex min-h-8 items-center rounded-lg border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-1 text-xs font-semibold text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
-                >
-                  {u.is_active ? "Deactivate" : "Reactivate"}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={pending || isPreviewMode}
-                  aria-label={`Send password reset to ${u.username}`}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const res = await sendPasswordReset(u.id);
-                      setStatusMsg(
-                        res.ok
-                          ? { kind: "ok", text: "Password reset email sent." }
-                          : { kind: "error", text: res.message },
-                      );
-                    })
-                  }
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ddead1] text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
-                >
-                  <KeyRound className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                </button>
-
-                {u.id !== currentUserId && (
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     disabled={pending || isPreviewMode}
-                    aria-label={`Delete ${u.username}`}
                     onClick={() =>
                       startTransition(async () => {
-                        const ok = await dialog.confirm({
-                          title: "Delete User Permanently?",
-                          message: `@${u.username}'s account, progress, quiz history and profile picture will be permanently deleted. This can't be undone.`,
-                          confirmLabel: "Delete User",
-                          tone: "danger",
-                        });
+                        const ok = await dialog.confirm(
+                          u.role === "admin"
+                            ? {
+                                title: "Remove Admin Access?",
+                                message: `@${u.username} will become a student and lose access to the admin workspace.`,
+                                confirmLabel: "Make Student",
+                                tone: "warning",
+                              }
+                            : {
+                                title: "Make This User an Admin?",
+                                message: `@${u.username} will get full admin access: editing and deleting modules, managing users and changing settings.`,
+                                confirmLabel: "Make Admin",
+                                tone: "warning",
+                              },
+                        );
                         if (!ok) return;
-                        const res = await deleteUser(u.id);
+                        const res = await setRole({
+                          userId: u.id,
+                          role: u.role === "admin" ? "student" : "admin",
+                        });
                         if (!res.ok)
                           setStatusMsg({ kind: "error", text: res.message });
                         else router.refresh();
                       })
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
+                    <span>
+                      {u.role === "admin" ? "Make Student" : "Make Admin"}
+                    </span>
                   </button>
+
+                  <button
+                    type="button"
+                    disabled={pending || isPreviewMode || u.id === currentUserId}
+                    onClick={() =>
+                      startTransition(async () => {
+                        if (u.is_active) {
+                          const ok = await dialog.confirm({
+                            title: "Deactivate Account?",
+                            message: `@${u.username} will be signed out and won't be able to sign in until the account is reactivated.`,
+                            confirmLabel: "Deactivate",
+                            tone: "warning",
+                          });
+                          if (!ok) return;
+                        }
+                        const res = await setActive({
+                          userId: u.id,
+                          active: !u.is_active,
+                        });
+                        if (!res.ok)
+                          setStatusMsg({ kind: "error", text: res.message });
+                        else router.refresh();
+                      })
+                    }
+                    className="inline-flex min-h-8 items-center rounded-lg border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-1 text-xs font-semibold text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
+                  >
+                    {u.is_active ? "Deactivate" : "Reactivate"}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={pending || isPreviewMode}
+                    aria-label={`Send password reset to ${u.username}`}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const res = await sendPasswordReset(u.id);
+                        setStatusMsg(
+                          res.ok
+                            ? { kind: "ok", text: "Password reset email sent." }
+                            : { kind: "error", text: res.message },
+                        );
+                      })
+                    }
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#ddead1] text-[#4b6043] hover:bg-[#EEF3E9] cursor-pointer"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  </button>
+
+                  {u.id !== currentUserId && (
+                    <button
+                      type="button"
+                      disabled={pending || isPreviewMode || isDeleting}
+                      aria-label={`Delete ${u.username}`}
+                      onClick={() => handleDeleteUsers([u.id])}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8F1E3] text-[#245A1F] hover:bg-red-100 hover:text-red-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {isDeleting && (
+                  <ModuleDeleteProgress
+                    label="Deleting user account…"
+                    complete={isDeleteComplete}
+                  />
                 )}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>
