@@ -72,7 +72,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
           </section>
 
           {/* Mobile-first edge-to-edge sheet -> desktop 12-col console */}
-          <div className="pq-admin-workspace-sheet relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-10 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-none sm:border-0 sm:bg-transparent sm:px-6 sm:pt-0 sm:shadow-none lg:px-8">
+          <div className="pq-admin-workspace-sheet relative z-10 -mt-5 w-full max-w-full rounded-t-[26px] border-t border-[#ddead1] bg-[#FCFDFB] px-4 pb-10 pt-4 shadow-sheet sm:mx-auto sm:-mt-10 sm:max-w-7xl sm:rounded-[30px] sm:border-0 sm:bg-transparent sm:px-6 sm:pt-10 sm:shadow-none lg:px-8">
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               <div className="min-w-0 lg:sticky lg:top-22 lg:col-span-4 xl:col-span-3">
                 <div className="lg:flex lg:flex-col">

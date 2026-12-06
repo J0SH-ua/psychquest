@@ -268,7 +268,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                       : "translate-y-1.5 opacity-0"
                   } ${
                     active
-                      ? "pq-nav-active-text pq-nav-active-accent-text font-semibold text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text font-semibold text-white"
                       : isHovered
                         ? "font-medium text-[#0F2E12] dark:text-white"
                         : "text-[#4b6043] dark:text-[#C4D7B6]"

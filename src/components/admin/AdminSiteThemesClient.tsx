@@ -890,7 +890,7 @@ export function AdminSiteThemesClient({
         <header className="space-y-2">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Pairing map</p>
           <h3 id="theme-mode-connections-title" className="text-lg font-bold text-[#0F2E12]">
-            Light and dark mode connections
+            Light and Dark mode connections
           </h3>
           <p className="max-w-3xl text-xs leading-relaxed text-[#606F49]">
             Light modes are on the left and dark modes on the right. Drag a connector dot to another mode card to change that side’s source; the designed dropdowns are the keyboard and touch alternative. Connections save automatically and separately; palette color edits still require Save.
@@ -898,9 +898,9 @@ export function AdminSiteThemesClient({
         </header>
 
         <div className="hidden grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)] items-center gap-4 border-b border-[#ddead1] pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49] md:grid">
-          <span>Light modes · left</span>
+          <span>Light modes</span>
           <span aria-hidden="true" />
-          <span>Dark modes · right</span>
+          <span>Dark modes</span>
         </div>
 
         <div className="divide-y divide-[#e5ede0]">
@@ -935,7 +935,7 @@ export function AdminSiteThemesClient({
                 <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)] md:items-center md:gap-4">
                   <div className="space-y-2">
                     <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#606F49]">
-                      Light mode · left
+                      Light mode
                     </div>
                     <div
                       data-theme-mode-target="true"
@@ -1016,7 +1016,7 @@ export function AdminSiteThemesClient({
 
                   <div className="space-y-2">
                     <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#606F49]">
-                      Dark mode · right
+                      Dark mode
                     </div>
                     <div
                       data-theme-mode-target="true"
