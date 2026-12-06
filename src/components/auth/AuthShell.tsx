@@ -202,7 +202,7 @@ export function AuthShell({
                   aria-selected={activeTab === "login"}
                   className={`cursor-pointer relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "login"
-                      ? "pq-nav-active-text text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >
@@ -214,7 +214,7 @@ export function AuthShell({
                   aria-selected={activeTab === "signup"}
                   className={`cursor-pointer relative z-10 flex min-h-10 min-w-0 items-center justify-center rounded-lg text-center text-[13px] font-semibold sm:text-sm transition-colors duration-200 outline-none ${
                     activeTab === "signup"
-                      ? "pq-nav-active-text text-[#0F2E12]"
+                      ? "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]"
                       : "text-[#4b6043] hover:text-[#0F2E12]"
                   }`}
                 >

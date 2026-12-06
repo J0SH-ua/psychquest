@@ -51,7 +51,7 @@ function resolveAvatarSrc(raw?: string | null): string | null {
 function AccountLinkIcon({ href, active }: { href: string; active?: boolean }) {
   const iconProps = {
     className: `h-4 w-4 shrink-0 ${
-      active ? "pq-nav-active-icon text-[#163F18]" : "text-[#3F7A2E]"
+      active ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]" : "text-[#3F7A2E]"
     }`,
     strokeWidth: active ? 2.1 : 1.9,
     "aria-hidden": true as const,
@@ -313,7 +313,7 @@ export function UserMenu({
                       <ChevronRight
                         className={`h-4 w-4 shrink-0 ${
                           linkActive
-                            ? "pq-nav-active-icon text-[#163F18]"
+                            ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                             : "text-[#728359]"
                         }`}
                         strokeWidth={1.9}
@@ -347,7 +347,7 @@ export function UserMenu({
                       <ShieldCheck
                         className={`h-4 w-4 shrink-0 ${
                           effectivePathname.startsWith("/admin")
-                            ? "pq-nav-active-icon text-[#163F18]"
+                            ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                             : "text-[#3F7A2E]"
                         }`}
                         strokeWidth={2}
@@ -424,7 +424,7 @@ export function UserMenu({
           <CircleUser
             className={`h-[18px] w-[18px] shrink-0 ${
               isActiveHighlight
-                ? "pq-nav-active-icon text-[#163F18]"
+                ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                 : "text-[#DCEBCA]"
             }`}
             strokeWidth={isActiveHighlight ? 2.1 : 1.9}
@@ -435,7 +435,7 @@ export function UserMenu({
           <span
             className={`block max-w-[128px] truncate text-xs font-semibold ${
               isActiveHighlight
-                ? "pq-nav-active-text text-[#0F2E12]"
+                ? "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]"
                 : "text-white"
             }`}
           >
@@ -444,7 +444,7 @@ export function UserMenu({
           <span
             className={`block text-[10.5px] font-medium ${
               isActiveHighlight
-                ? "pq-nav-active-icon text-[#1E4D1B]"
+                ? "pq-nav-active-accent-text text-[#1E4D1B]"
                 : "text-[#B5C99A]"
             }`}
           >
@@ -456,7 +456,7 @@ export function UserMenu({
           strokeWidth={2}
           className={`h-3.5 w-3.5 shrink-0 transition-transform duration-250 ease-[var(--pq-ease-out)] ${
             isActiveHighlight
-              ? "pq-nav-active-icon text-[#163F18]"
+              ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
               : "text-[#B5C99A]"
           } ${visible ? "rotate-180" : ""}`}
         />
@@ -547,7 +547,7 @@ export function UserMenu({
                   <ChevronRight
                     className={`h-4 w-4 shrink-0 ${
                       linkActive
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#728359]"
                     }`}
                     strokeWidth={1.9}
@@ -585,7 +585,7 @@ export function UserMenu({
                   <ShieldCheck
                     className={`h-4 w-4 shrink-0 ${
                       effectivePathname.startsWith("/admin")
-                        ? "pq-nav-active-icon text-[#163F18]"
+                        ? "pq-nav-active-icon pq-nav-active-accent-icon text-[#163F18]"
                         : "text-[#3F7A2E]"
                     }`}
                     strokeWidth={2}

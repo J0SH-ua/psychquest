@@ -3,6 +3,7 @@
 import React, { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import {
   Check,
+  ChevronDown,
   Copy,
   Eye,
   Link2,
@@ -19,6 +20,7 @@ import {
   copySiteTheme,
   deleteSiteThemes,
   saveSiteTheme,
+  updateSiteThemeConnection,
 } from "@/actions/site-themes";
 import { dialog } from "@/components/ui/Dialog";
 import { AnimatedContentSwap } from "@/components/ui/MotionPrimitives";
@@ -27,6 +29,7 @@ import {
   DEFAULT_SITE_THEME,
   normalizeThemePalette,
   siteThemeDraftFromRecord,
+  siteThemePaletteContrastIssues,
   themeImageCssValue,
   type SiteThemeDraft,
   type SiteThemePalette,
@@ -43,6 +46,16 @@ import { saveSiteThemeSchema } from "@/lib/validation/site-theme";
 
 type PaletteKey = Exclude<keyof SiteThemePalette, "imageUrl">;
 type Mode = "light" | "dark";
+
+type ThemeModeDragState = {
+  startX: number;
+  startY: number;
+  pointerX: number;
+  pointerY: number;
+  viewportWidth: number;
+  viewportHeight: number;
+};
+type ThemeModeDragPayload = { sourceThemeId: string; sourceMode: Mode };
 
 const PALETTE_FIELDS: { key: PaletteKey; label: string }[] = [
   { key: "page", label: "Page background" },
@@ -84,6 +97,36 @@ function ThemeSwatches({ theme }: { theme: SiteThemeRecord }) {
           ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+const THEME_MODE_DRAG_TYPE = "application/x-psy-e4-theme-mode";
+
+function ThemeModePreview({ source, mode }: { source: SiteThemeRecord; mode: Mode }) {
+  const palette = source[mode];
+  return (
+    <div
+      className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5"
+      style={{ backgroundColor: palette.softSurface, color: palette.text }}
+    >
+      <div className="min-w-0">
+        <p className="truncate text-xs font-bold" style={{ color: palette.text }}>
+          {source.name}
+        </p>
+        <p className="mt-0.5 text-[10px]" style={{ color: palette.muted }}>
+          {mode === "light" ? "Light palette" : "Dark palette"}
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1" aria-hidden="true">
+        {(["page", "surface", "accent"] as const).map((key) => (
+          <span
+            key={key}
+            className="h-5 w-5 rounded-full"
+            style={{ backgroundColor: palette[key] }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -249,6 +292,7 @@ export function AdminSiteThemesClient({
   const [draft, setDraft] = useState<SiteThemeDraft>(blankDraft);
   const [status, setStatus] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [activeConnectionDrag, setActiveConnectionDrag] = useState<ThemeModeDragState | null>(null);
 
   const sources = useMemo(() => [...presets, ...savedThemes], [presets, savedThemes]);
   const editingTheme = savedThemes.find((theme) => theme.id === editingId) ?? null;
@@ -265,8 +309,54 @@ export function AdminSiteThemesClient({
     }));
   }
 
+  function updateThemeConnection(theme: SiteThemeRecord, mode: Mode, sourceThemeId: string | null) {
+    if (theme.isPreset) return;
+
+    const field = mode === "light" ? "lightSourceThemeId" : "darkSourceThemeId";
+    if (editingId === theme.id) {
+      setDraft((current) => ({ ...current, [field]: sourceThemeId }));
+    }
+    setStatus(null);
+
+    if (isPreviewMode) {
+      const nextLightSourceId = mode === "light" ? sourceThemeId : theme.lightSourceThemeId;
+      const nextDarkSourceId = mode === "dark" ? sourceThemeId : theme.darkSourceThemeId;
+      const sharedSource =
+        nextLightSourceId && nextLightSourceId === nextDarkSourceId
+          ? sources.find((source) => source.id === nextLightSourceId)
+          : null;
+      const updated = {
+        ...theme,
+        [field]: sourceThemeId,
+        sourcePresetKey: sharedSource?.presetKey ?? sharedSource?.sourcePresetKey ?? null,
+      };
+      const nextThemes = savedThemes.map((item) => item.id === updated.id ? updated : item);
+      setPreviewSiteThemes(nextThemes);
+      if (activeTheme.id === updated.id) setPreviewActiveSiteTheme(updated);
+      setPreviewTheme((current) => current.id === updated.id ? updated : current);
+      setStatus({ kind: "success", message: `${mode === "light" ? "Light" : "Dark"} mode connection saved in this preview.` });
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await updateSiteThemeConnection({ themeId: theme.id, mode, sourceThemeId });
+      if (!result.ok) {
+        setStatus({ kind: "error", message: result.message });
+        return;
+      }
+      setDatabaseSavedThemes((current) => current.map((item) => item.id === result.data.id ? result.data : item));
+      setDatabaseActiveTheme((current) => current.id === result.data.id ? result.data : current);
+      setPreviewTheme((current) => current.id === result.data.id ? result.data : current);
+      setStatus({ kind: "success", message: `${mode === "light" ? "Light" : "Dark"} mode connection saved for “${theme.name}”.` });
+      invalidateRenderedRoutes();
+    });
+  }
+
   function selectModeSource(mode: Mode, sourceId: string) {
     const source = sources.find((theme) => theme.id === sourceId);
+    const sourceThemeId = source?.id ?? null;
+    if (editingTheme) updateThemeConnection(editingTheme, mode, sourceThemeId);
+
     if (!source) {
       setDraft((current) => ({
         ...current,
@@ -285,6 +375,66 @@ export function AdminSiteThemesClient({
           ? source.presetKey ?? source.sourcePresetKey
           : null,
     }));
+  }
+
+  function startThemeModeDrag(
+    event: React.DragEvent<HTMLSpanElement>,
+    sourceMode: Mode,
+    source: SiteThemeRecord,
+  ) {
+    const payload: ThemeModeDragPayload = { sourceThemeId: source.id, sourceMode };
+    const serializedPayload = JSON.stringify(payload);
+    event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setData(THEME_MODE_DRAG_TYPE, serializedPayload);
+    event.dataTransfer.setData("text/plain", serializedPayload);
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const startX = bounds.left + bounds.width / 2;
+    const startY = bounds.top + bounds.height / 2;
+    setActiveConnectionDrag({
+      startX,
+      startY,
+      pointerX: event.clientX || startX,
+      pointerY: event.clientY || startY,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: document.documentElement.clientHeight,
+    });
+  }
+
+  function moveThemeModeDrag(event: React.DragEvent<HTMLSpanElement>) {
+    if (event.clientX === 0 && event.clientY === 0) return;
+    setActiveConnectionDrag((current) => current
+      ? { ...current, pointerX: event.clientX, pointerY: event.clientY }
+      : null);
+  }
+
+  function handleThemeModeDrop(
+    event: React.DragEvent<HTMLDivElement>,
+    owner: SiteThemeRecord,
+    targetMode: Mode,
+  ) {
+    event.preventDefault();
+    setActiveConnectionDrag(null);
+    if (owner.isPreset || pending) return;
+
+    const raw =
+      event.dataTransfer.getData(THEME_MODE_DRAG_TYPE) ||
+      event.dataTransfer.getData("text/plain");
+    if (!raw) return;
+
+    try {
+      const payload: unknown = JSON.parse(raw);
+      if (!payload || typeof payload !== "object") return;
+      const { sourceMode, sourceThemeId } = payload as {
+        sourceMode?: unknown;
+        sourceThemeId?: unknown;
+      };
+      if ((sourceMode !== "light" && sourceMode !== "dark") || typeof sourceThemeId !== "string") return;
+      if (!sources.some((source) => source.id === sourceThemeId)) return;
+      updateThemeConnection(owner, targetMode, sourceThemeId);
+    } catch {
+      return;
+    }
   }
 
   function startNewTheme() {
@@ -462,6 +612,7 @@ export function AdminSiteThemesClient({
 
   function renderPaletteEditor(mode: Mode) {
     const palette = draft[mode];
+    const contrastIssues = siteThemePaletteContrastIssues(palette);
     const sourceId = mode === "light" ? draft.lightSourceThemeId : draft.darkSourceThemeId;
     return (
       <section className="rounded-2xl border border-[#ddead1] bg-[#FAFDF8] p-4 sm:p-5">
@@ -474,6 +625,7 @@ export function AdminSiteThemesClient({
             Palette source
             <select
               value={sourceId ?? ""}
+              disabled={pending}
               onChange={(event) => selectModeSource(mode, event.target.value)}
               className="min-h-9 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-xs text-[#0F2E12]"
             >
@@ -503,6 +655,30 @@ export function AdminSiteThemesClient({
           ))}
         </div>
 
+        <div
+          aria-live="polite"
+          className={`mt-3 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
+            contrastIssues.length > 0
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900"
+          }`}
+        >
+          {contrastIssues.length > 0 ? (
+            <>
+              <p className="font-semibold">Improve text contrast before saving this {mode} palette (WCAG AA: 4.5:1 minimum).</p>
+              <ul className="mt-1 list-inside list-disc">
+                {contrastIssues.map((issue) => (
+                  <li key={`${issue.foreground}-${issue.background}`}>
+                    {issue.foregroundLabel} on {issue.backgroundLabel}: {issue.ratio}:1
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>Text color combinations meet WCAG AA for this {mode} palette.</p>
+          )}
+        </div>
+
         <label className="mt-3 block text-xs font-semibold text-[#4b6043]">
           {mode === "light" ? "Light" : "Dark"} background image (secure HTTPS URL)
           <input
@@ -510,7 +686,7 @@ export function AdminSiteThemesClient({
             value={palette.imageUrl ?? ""}
             onChange={(event) => setPaletteField(mode, "imageUrl", event.target.value.trim() || null)}
             placeholder="https://example.com/study-background.jpg"
-            className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs text-[#0F2E12] placeholder:text-[#8a9a7d]"
+            className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3 text-xs text-[#0F2E12] placeholder:text-[#606F49]"
           />
           <span className="mt-1 block text-[10px] font-normal text-[#606F49]">Used as a cover image behind the site page and header; choose a subtle, high-contrast image.</span>
         </label>
@@ -522,9 +698,41 @@ export function AdminSiteThemesClient({
     draft.lightSourceThemeId && draft.lightSourceThemeId === draft.darkSourceThemeId
       ? sources.find((theme) => theme.id === draft.lightSourceThemeId)?.name ?? "One shared source"
       : null;
+  const connectionDragPath = activeConnectionDrag
+    ? (() => {
+        const { startX, startY, pointerX, pointerY } = activeConnectionDrag;
+        const direction = Math.sign(pointerX - startX) || 1;
+        const bend = Math.max(36, Math.abs(pointerX - startX) * 0.4);
+        return `M ${startX} ${startY} C ${startX + bend * direction} ${startY}, ${pointerX - bend * direction} ${pointerY}, ${pointerX} ${pointerY}`;
+      })()
+    : null;
 
   return (
     <div className="space-y-5">
+      {activeConnectionDrag && connectionDragPath && (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[100] h-full w-full"
+          viewBox={`0 0 ${activeConnectionDrag.viewportWidth} ${activeConnectionDrag.viewportHeight}`}
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <marker id="pq-theme-connection-arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L7,3 z" fill="#3F7A2E" />
+            </marker>
+          </defs>
+          <path
+            d={connectionDragPath}
+            fill="none"
+            stroke="#3F7A2E"
+            strokeDasharray="8 5"
+            strokeLinecap="round"
+            strokeWidth="3"
+            markerEnd="url(#pq-theme-connection-arrowhead)"
+          />
+          <circle cx={activeConnectionDrag.startX} cy={activeConnectionDrag.startY} r="5" fill="#3F7A2E" />
+        </svg>
+      )}
       <header data-sr="up" className="overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-card">
         <div className="relative overflow-hidden bg-[#0F2E12] px-5 py-6 text-white sm:px-7">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70" style={{ backgroundImage: "radial-gradient(circle at 85% 10%, rgba(169,199,139,.34), transparent 38%), linear-gradient(120deg, transparent, rgba(36,90,31,.75))" }} />
@@ -638,7 +846,7 @@ export function AdminSiteThemesClient({
 
       <section id="site-theme-editor" data-sr="up" className="scroll-mt-24 rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Theme builder</p><h3 className="mt-1 text-lg font-bold text-[#0F2E12]">{editingId ? `Edit ${editingTheme?.name ?? "saved theme"}` : "Create a paired theme"}</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#606F49]">Presets are never edited in place. This editor saves a separate copy and keeps the selected light/dark palette connection with it.</p></div>
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Theme builder</p><h3 className="mt-1 text-lg font-bold text-[#0F2E12]">{editingId ? `Edit ${editingTheme?.name ?? "saved theme"}` : "Create a paired theme"}</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#606F49]">Presets are never edited in place. This editor saves a separate copy and keeps the selected light/dark palette connection with it. {editingId ? "Source links auto-save; palette colors still require Save." : "For a new theme, both source links and color choices save when you create it."}</p></div>
           {editingId && <button type="button" onClick={() => { setEditingId(null); setDraft(blankDraft()); setStatus(null); }} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-xs font-semibold text-[#4b6043] hover:bg-[#EEF3E9]"><X className="h-3.5 w-3.5" aria-hidden="true" /> Close editor</button>}
         </div>
 
@@ -676,6 +884,152 @@ export function AdminSiteThemesClient({
               <button type="button" disabled={pending} onClick={() => void handleSave()} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-3 text-xs font-bold text-white hover:bg-[#3F7A2E] disabled:cursor-wait disabled:opacity-60">{pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}{editingId ? "Save changes" : "Save theme"}</button>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="theme-mode-connections-title" className="space-y-5 py-5">
+        <header className="space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#606F49]">Pairing map</p>
+          <h3 id="theme-mode-connections-title" className="text-lg font-bold text-[#0F2E12]">
+            Light and dark mode connections
+          </h3>
+          <p className="max-w-3xl text-xs leading-relaxed text-[#606F49]">
+            Light modes are on the left and dark modes on the right. Drag a connector dot to another mode card to change that side’s source; the designed dropdowns are the keyboard and touch alternative. Connections save automatically and separately; palette color edits still require Save.
+          </p>
+        </header>
+
+        <div className="hidden grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)] items-center gap-4 border-b border-[#ddead1] pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#606F49] md:grid">
+          <span>Light modes · left</span>
+          <span aria-hidden="true" />
+          <span>Dark modes · right</span>
+        </div>
+
+        <div className="divide-y divide-[#e5ede0]">
+          {sources.map((theme) => {
+            const lightSource = sources.find((source) => source.id === theme.lightSourceThemeId) ?? theme;
+            const darkSource = sources.find((source) => source.id === theme.darkSourceThemeId) ?? theme;
+            const sourceOptions = (mode: Mode) => sources.map((source) => (
+              <option key={source.id} value={source.id}>
+                {source.name} · {source.isPreset ? "preset" : "saved"} · {mode}
+              </option>
+            ));
+            const dragOver = (event: React.DragEvent<HTMLDivElement>) => {
+              if (theme.isPreset || pending) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+            };
+            const dragTargetClass = theme.isPreset
+              ? "relative rounded-xl"
+              : "relative rounded-xl outline-none transition-colors hover:bg-[#EEF3E9] focus-within:ring-2 focus-within:ring-[#3F7A2E]";
+
+            return (
+              <article key={theme.id} className="py-5">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <h4 className="text-sm font-bold text-[#0F2E12]">{theme.name}</h4>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#606F49]">
+                    {theme.isPreset ? "Preset · read-only pair" : "Saved · connection auto-saves"}
+                  </span>
+                </div>
+                <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)] md:items-center md:gap-4">
+                  <div className="space-y-2">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#606F49]">
+                      Light mode · left
+                    </div>
+                    <div
+                      data-theme-mode-target="true"
+                      data-theme-theme-id={theme.id}
+                      data-theme-mode="light"
+                      onDragOver={dragOver}
+                      onDrop={(event) => handleThemeModeDrop(event, theme, "light")}
+                      className={dragTargetClass}
+                    >
+                      <ThemeModePreview source={lightSource} mode="light" />
+                      <span
+                        aria-hidden="true"
+                        draggable
+                        title="Drag this connector to another mode card"
+                        onDragStart={(event) => startThemeModeDrag(event, "light", lightSource)}
+                        onDrag={(event) => moveThemeModeDrag(event)}
+                        onDragEnd={() => setActiveConnectionDrag(null)}
+                        className="absolute right-0 top-1/2 z-10 grid h-5 w-5 translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full border-2 border-white bg-[#245A1F] shadow-sm active:cursor-grabbing"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                      </span>
+                    </div>
+                    <label className="block">
+                      <span className="sr-only">Light mode source for {theme.name}</span>
+                      <span className="relative block">
+                        <select
+                          aria-label={`Light mode source for ${theme.name}`}
+                          value={theme.lightSourceThemeId ?? ""}
+                          disabled={theme.isPreset || pending}
+                          onChange={(event) => updateThemeConnection(theme, "light", event.currentTarget.value || null)}
+                          className="min-h-10 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white px-3 pr-9 text-xs font-semibold text-[#0F2E12] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {!theme.isPreset && <option value="">Use this theme’s custom light palette</option>}
+                          {sourceOptions("light")}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#606F49]" aria-hidden="true" />
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center gap-1 py-1 text-[#3F7A2E] md:flex-row md:gap-0" aria-hidden="true">
+                    <span className="h-3 w-px bg-[#95bb72] md:hidden" />
+                    <span className="hidden h-px flex-1 bg-[#95bb72] md:block" />
+                    <span className="mx-1 flex h-7 w-7 items-center justify-center rounded-full border border-[#95bb72] bg-white">
+                      <Link2 className="h-3.5 w-3.5 rotate-90 md:rotate-0" />
+                    </span>
+                    <span className="h-3 w-px bg-[#95bb72] md:hidden" />
+                    <span className="hidden h-px flex-1 bg-[#95bb72] md:block" />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#606F49]">
+                      Dark mode · right
+                    </div>
+                    <div
+                      data-theme-mode-target="true"
+                      data-theme-theme-id={theme.id}
+                      data-theme-mode="dark"
+                      onDragOver={dragOver}
+                      onDrop={(event) => handleThemeModeDrop(event, theme, "dark")}
+                      className={dragTargetClass}
+                    >
+                      <ThemeModePreview source={darkSource} mode="dark" />
+                      <span
+                        aria-hidden="true"
+                        draggable
+                        title="Drag this connector to another mode card"
+                        onDragStart={(event) => startThemeModeDrag(event, "dark", darkSource)}
+                        onDrag={(event) => moveThemeModeDrag(event)}
+                        onDragEnd={() => setActiveConnectionDrag(null)}
+                        className="absolute left-0 top-1/2 z-10 grid h-5 w-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full border-2 border-white bg-[#245A1F] shadow-sm active:cursor-grabbing"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                      </span>
+                    </div>
+                    <label className="block">
+                      <span className="sr-only">Dark mode source for {theme.name}</span>
+                      <span className="relative block">
+                        <select
+                          aria-label={`Dark mode source for ${theme.name}`}
+                          value={theme.darkSourceThemeId ?? ""}
+                          disabled={theme.isPreset || pending}
+                          onChange={(event) => updateThemeConnection(theme, "dark", event.currentTarget.value || null)}
+                          className="min-h-10 w-full appearance-none rounded-xl border border-[#c7ddb5] bg-white px-3 pr-9 text-xs font-semibold text-[#0F2E12] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {!theme.isPreset && <option value="">Use this theme’s custom dark palette</option>}
+                          {sourceOptions("dark")}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#606F49]" aria-hidden="true" />
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 

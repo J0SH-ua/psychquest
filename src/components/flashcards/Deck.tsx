@@ -718,7 +718,7 @@ export function Deck({
                         ? "The hippocampus is important for [blank]."
                         : "What do you want to remember?"
                   }
-                  className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#849669] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                  className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
                 />
               </label>
 
@@ -739,7 +739,7 @@ export function Deck({
                       maxLength={1200}
                       rows={3}
                       placeholder={"Encoding\nStorage\nRetrieval"}
-                      className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#849669] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                      className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
                     />
                   </label>
                   {makerChoices.length > 0 && (
@@ -761,7 +761,7 @@ export function Deck({
                     maxLength={1000}
                     rows={3}
                     placeholder="Write the answer or explanation..."
-                    className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#849669] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                    className="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
                   />
                 </label>
               )}
@@ -776,7 +776,7 @@ export function Deck({
                   maxLength={1000}
                   rows={2}
                   placeholder="Add a memory aid or short explanation..."
-                  className="mt-1.5 block min-h-20 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#849669] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                  className="mt-1.5 block min-h-20 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
                 />
               </label>
               <div>
@@ -1010,7 +1010,7 @@ export function Deck({
                               }
                             }}
                             placeholder="Type the missing word…"
-                            className="min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white/75 px-3.5 py-2 text-sm font-medium text-[#0F2E12] placeholder:text-[#728359] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
+                            className="min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white/75 px-3.5 py-2 text-sm font-medium text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
                           />
                           <div className="flex flex-wrap items-center gap-2">
                             <button

@@ -359,7 +359,7 @@ export function AdminModulesClient({
       {/* PUBLISHING NOTICE CALLOUT */}
       <div
         data-sr="up"
-        className="flex items-start gap-2.5 rounded-2xl border border-[#b3cf99] bg-[#E6F0DF] px-4 py-3.5 text-xs leading-relaxed text-[#0F2E12] sm:text-sm"
+        className="flex items-start gap-2.5 px-2 py-2 text-xs leading-relaxed text-[#0F2E12] sm:text-sm"
       >
         <Info
           className="mt-0.5 h-4 w-4 shrink-0 text-[#245A1F]"

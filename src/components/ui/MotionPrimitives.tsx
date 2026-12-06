@@ -228,7 +228,10 @@ export function GlidingTabs<T extends string>({
 
       {items.map((item) => {
         const active = item.id === value;
-        const activeText = "pq-nav-active-text text-[#0F2E12]";
+        const activeText =
+          variant === "moss"
+            ? "pq-nav-active-text text-[#0F2E12]"
+            : "pq-nav-active-text pq-nav-active-accent-text text-[#0F2E12]";
         const idleText =
           variant === "dark"
             ? "text-[#DCEBCA] hover:text-white"
@@ -256,7 +259,7 @@ export function GlidingTabs<T extends string>({
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                   active
-                    ? "bg-[#163F18]/12 pq-nav-active-text text-[#0F2E12]"
+                    ? `bg-[#163F18]/12 pq-nav-active-text ${variant === "moss" ? "" : "pq-nav-active-accent-text"} text-[#0F2E12]`
                     : "bg-black/5 text-current"
                 }`}
               >
