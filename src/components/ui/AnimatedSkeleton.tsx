@@ -153,7 +153,7 @@ export function DashboardPageSkeleton() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 30%, rgba(169,199,139,0.16) 0%, transparent 44%), linear-gradient(135deg, #0F2E12 0%, #153818 56%, #245A1F 100%)",
@@ -264,7 +264,7 @@ export function StudyLibraryPageSkeleton() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #153818 58%, #245A1F 100%)",
@@ -339,7 +339,7 @@ export function SearchPageAnimatedSkeleton() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 28%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #153818 58%, #245A1F 100%)",
@@ -404,7 +404,7 @@ export function PracticeCenterAnimatedSkeleton() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 80% 24%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
@@ -485,7 +485,7 @@ export function WeakSpotsAnimatedSkeleton() {
       <section data-pq-page-header="" className="relative overflow-hidden bg-[#0F2E12] px-4 pb-11 pt-5 text-white sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-y-8 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-8 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 58%, #245A1F 100%)",
@@ -529,7 +529,7 @@ export function ChallengeAnimatedSkeleton() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.26"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.16) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",
@@ -653,7 +653,7 @@ export function AccountAnimatedSkeleton() {
         <div
           aria-hidden="true"
           data-sr-parallax="0.24"
-          className="pointer-events-none absolute -inset-y-10 inset-x-0"
+          className="pq-page-header-glow pointer-events-none absolute -inset-y-10 inset-x-0"
           style={{
             backgroundImage:
               "radial-gradient(circle at 82% 24%, rgba(169,199,139,0.18) 0%, transparent 45%), linear-gradient(135deg, #0F2E12 0%, #173F1A 60%, #245A1F 100%)",

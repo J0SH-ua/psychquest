@@ -893,7 +893,7 @@ export function Deck({
                   type="button"
                   disabled={pending}
                   onClick={handleDeleteCurrentCard}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-[#F1B8B2] transition-colors hover:bg-white/10 hover:text-white disabled:opacity-55 cursor-pointer"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-red-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-55 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                   <span>Delete</span>
