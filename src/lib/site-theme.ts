@@ -227,6 +227,23 @@ export function siteThemeContrastRatio(foreground: string, background: string): 
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** Return an accent foreground that keeps at least WCAG AA contrast on its fill. */
+export function siteThemeAccentText(
+  palette: Pick<SiteThemePalette, "accent" | "accentText">,
+): string {
+  const accent = isThemeHexColor(palette.accent)
+    ? palette.accent
+    : DEFAULT_LIGHT_PALETTE.accent;
+  const configured = isThemeHexColor(palette.accentText)
+    ? palette.accentText
+    : "#FFFFFF";
+  if (siteThemeContrastRatio(configured, accent) >= 4.5) return configured;
+
+  const whiteContrast = siteThemeContrastRatio("#FFFFFF", accent);
+  const blackContrast = siteThemeContrastRatio("#000000", accent);
+  return whiteContrast >= blackContrast ? "#FFFFFF" : "#000000";
+}
+
 function mixHexColors(color: string, target: string, amount: number): string {
   const channels = [1, 3, 5].map((offset) => {
     const start = Number.parseInt(color.slice(offset, offset + 2), 16);
@@ -310,7 +327,8 @@ export function siteThemeCssVariables(theme: SiteThemeRecord): CSSProperties {
       "headerText",
     ] as const) {
       const cssKey = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-      variables[`--pq-site-${cssKey}-${mode}`] = palette[key];
+      variables[`--pq-site-${cssKey}-${mode}`] =
+        key === "accentText" ? siteThemeAccentText(palette) : palette[key];
     }
     variables[`--pq-site-accent-foreground-${mode}`] = siteThemeAccentForeground(palette);
     variables[`--pq-site-accent-track-${mode}`] =

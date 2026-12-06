@@ -135,8 +135,21 @@ function TutorialExperience({
   );
   const panelRef = useRef<HTMLDivElement | null>(null);
   const initialFocusRef = useRef<HTMLButtonElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const closeStartedRef = useRef(false);
+  const [isVisible, setIsVisible] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
+
+  useEffect(() => {
+    if (!portalReady) return;
+    const raf = window.requestAnimationFrame(() => setIsVisible(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [portalReady]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (!portalReady) return;
@@ -156,10 +169,10 @@ function TutorialExperience({
   }, [portalReady]);
 
   useEffect(() => {
-    if (!portalReady) return;
+    if (!portalReady || !isVisible) return;
     const raf = window.requestAnimationFrame(() => initialFocusRef.current?.focus());
     return () => window.cancelAnimationFrame(raf);
-  }, [portalReady, step]);
+  }, [isVisible, portalReady, step]);
 
   const finishFirstLogin = useCallback(async () => {
     if (!isFirstLogin || saving) return;
@@ -179,11 +192,19 @@ function TutorialExperience({
     }
   }, [isFirstLogin, saving]);
 
+  const requestClose = useCallback(() => {
+    if (closeStartedRef.current) return;
+    closeStartedRef.current = true;
+    setIsVisible(false);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    closeTimerRef.current = window.setTimeout(onClose, reducedMotion ? 0 : 320);
+  }, [onClose]);
+
   const onPanelKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       if (!isFirstLogin) {
         event.preventDefault();
-        onClose();
+        requestClose();
       }
       return;
     }
@@ -230,20 +251,27 @@ function TutorialExperience({
 
   return createPortal(
     <div
-      className={
+      className={`${
         isFirstLogin
           ? "pq-tutorial-gate fixed inset-0 z-[10020] flex items-center justify-center overflow-y-auto bg-[#F3F6F0] px-4 py-6 dark:bg-[#0B170D] sm:px-6"
           : "pq-tutorial-modal fixed inset-0 z-[220] flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
-      }
+      } transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+        isVisible ? "opacity-100" : "pointer-events-none opacity-0"
+      }`}
       onKeyDown={onPanelKeyDown}
+      aria-hidden={!isVisible}
+      inert={!isVisible}
+      data-state={isVisible ? "open" : "closed"}
     >
       {isProfileModal && (
         <button
           type="button"
           tabIndex={-1}
           aria-label="Close tutorial"
-          onClick={onClose}
-          className="pq-overlay-scrim fixed inset-0 cursor-default bg-[#071808]/65"
+          onClick={requestClose}
+          className={`pq-overlay-scrim fixed inset-0 cursor-default bg-[#071808]/65 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            isVisible ? "opacity-100" : "opacity-0"
+          }`}
         />
       )}
 
@@ -253,9 +281,9 @@ function TutorialExperience({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className={`pq-tutorial-panel relative z-10 flex max-h-[min(94dvh,960px)] w-full flex-col overflow-hidden rounded-[28px] border border-[#c7ddb5] bg-white text-[#0F2E12] shadow-overlay dark:border-white/12 dark:bg-[#132516] dark:text-[#ECF6E5] ${
+        className={`pq-tutorial-panel relative z-10 flex max-h-[min(94dvh,960px)] w-full flex-col overflow-hidden rounded-[28px] border border-[#c7ddb5] bg-white text-[#0F2E12] shadow-overlay transition-[transform,opacity] duration-300 ease-[var(--pq-ease-out)] motion-reduce:transition-none dark:border-white/12 dark:bg-[#132516] dark:text-[#ECF6E5] ${
           isFirstLogin ? "max-w-2xl" : "max-w-3xl"
-        }`}
+        } ${isVisible ? "translate-y-0 scale-100 opacity-100" : "translate-y-5 scale-[0.985] opacity-0"}`}
       >
         <div className="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#245A1F] via-[#59B04E] to-[#A9C78B] dark:from-[#3F7A2E] dark:via-[#65B85A] dark:to-[#9BE086]" />
 
@@ -284,7 +312,7 @@ function TutorialExperience({
             <button
               type="button"
               aria-label="Close tutorial"
-              onClick={onClose}
+              onClick={requestClose}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] transition-colors hover:bg-[#EEF3E9] hover:text-[#0F2E12] dark:border-white/12 dark:bg-[#1B311F] dark:text-[#DCEBCA] dark:hover:bg-[#25452A] cursor-pointer"
             >
               <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -402,7 +430,7 @@ function TutorialExperience({
               <button
                 ref={initialFocusRef}
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#245A1F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#3F7A2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A95B] focus-visible:ring-offset-2 dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
               >
                 <span>Continue to PSY E4</span>
@@ -454,7 +482,7 @@ function TutorialExperience({
               <button
                 ref={step === "choose" ? initialFocusRef : undefined}
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] dark:bg-[#3F7A2E] dark:hover:bg-[#4C8B37] cursor-pointer"
               >
                 {step === "video" ? "Done" : "Close"}
