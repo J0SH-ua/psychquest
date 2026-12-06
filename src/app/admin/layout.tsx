@@ -22,6 +22,7 @@ async function AdminChrome({ children }: { children: React.ReactNode }) {
       />
       <TutorialOnboardingGate
         shouldPrompt={!viewer.isPreviewMode && !viewer.profile.tutorial_prompt_completed}
+        userId={viewer.profile.id}
       />
       <PageShell className="flex-1">
         {/* Mobile-first compact Dark Moss Admin Banner with Pattern 6 - Parallax */}
