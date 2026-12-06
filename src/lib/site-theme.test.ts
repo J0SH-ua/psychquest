@@ -97,6 +97,8 @@ describe("site theme utilities", () => {
       name: "Paired",
       light_source_theme_id: "source-light",
       dark_source_theme_id: "source-dark",
+      light_source_mode: "dark",
+      dark_source_mode: "light",
       light_palette: DEFAULT_SITE_THEME.light,
       dark_palette: DEFAULT_SITE_THEME.dark,
       is_preset: false,
@@ -104,6 +106,8 @@ describe("site theme utilities", () => {
     });
     expect(theme.lightSourceThemeId).toBe("source-light");
     expect(theme.darkSourceThemeId).toBe("source-dark");
+    expect(theme.lightSourceMode).toBe("dark");
+    expect(theme.darkSourceMode).toBe("light");
     expect(theme.isActive).toBe(true);
   });
 
@@ -127,6 +131,11 @@ describe("site theme utilities", () => {
     expect(withLight.light).toEqual(blue.light);
     expect(withLight.lightSourceThemeId).toBe(blue.id);
     expect(withLight.sourcePresetKey).toBeNull();
+
+    const crossMode = applySiteThemeModeSource(customTheme, "dark", blue, "light");
+    expect(crossMode.dark).toEqual(blue.light);
+    expect(crossMode.darkSourceThemeId).toBe(blue.id);
+    expect(crossMode.darkSourceMode).toBe("light");
 
     const paired = applySiteThemeModeSource(withLight, "dark", blue);
     expect(paired.dark).toEqual(blue.dark);
@@ -194,11 +203,13 @@ describe("site theme validation", () => {
       themeId: "00000000-0000-4000-8000-000000000010",
       mode: "light",
       sourceThemeId: SITE_THEME_PRESETS[1].id,
+      sourceMode: "dark",
     }).success).toBe(true);
     expect(updateSiteThemeConnectionSchema.safeParse({
       themeId: "00000000-0000-4000-8000-000000000010",
       mode: "both",
       sourceThemeId: null,
+      sourceMode: "light",
     }).success).toBe(false);
   });
 });

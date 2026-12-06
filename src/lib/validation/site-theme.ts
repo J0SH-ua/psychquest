@@ -34,6 +34,8 @@ export const saveSiteThemeSchema = z.object({
   sourcePresetKey: z.enum(["default", "grayscale", "blue"]).nullable().default(null),
   lightSourceThemeId: z.uuid().nullable().default(null),
   darkSourceThemeId: z.uuid().nullable().default(null),
+  lightSourceMode: z.enum(["light", "dark"]).default("light"),
+  darkSourceMode: z.enum(["light", "dark"]).default("dark"),
   light: siteThemePaletteSchema,
   dark: siteThemePaletteSchema,
 });
@@ -53,6 +55,7 @@ export const updateSiteThemeConnectionSchema = z.object({
   themeId: z.uuid(),
   mode: z.enum(["light", "dark"]),
   sourceThemeId: z.uuid().nullable(),
+  sourceMode: z.enum(["light", "dark"]),
 });
 
 export const deleteSiteThemesSchema = z.object({

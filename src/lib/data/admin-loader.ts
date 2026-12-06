@@ -700,7 +700,7 @@ export async function loadAdminSiteThemesData() {
   const ctx = await requireAdminPage();
   const { data, error } = await ctx.supabase
     .from("site_themes")
-    .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+    .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
     .order("is_preset", { ascending: false })
     .order("name", { ascending: true });
   if (error) throw error;

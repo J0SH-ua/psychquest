@@ -34,6 +34,8 @@ export async function saveSiteTheme(input: unknown): Promise<ActionResult<SiteTh
       source_preset_key: value.sourcePresetKey ?? null,
       light_source_theme_id: value.lightSourceThemeId ?? null,
       dark_source_theme_id: value.darkSourceThemeId ?? null,
+      light_source_mode: value.lightSourceMode,
+      dark_source_mode: value.darkSourceMode,
       light_palette: value.light,
       dark_palette: value.dark,
       updated_by: ctx.user.id,
@@ -50,7 +52,7 @@ export async function saveSiteTheme(input: unknown): Promise<ActionResult<SiteTh
       ) as { id: string; is_preset: boolean } | null;
       if (!existing) throw new ActionError("NOT_FOUND");
       if (existing.is_preset) {
-        throw new ActionError("FORBIDDEN", "Presets are read-only. Copy a preset before editing it.");
+        throw new ActionError("FORBIDDEN", "Preset colors and labels are protected. Copy a preset before editing its palette.");
       }
       row = check(
         await ctx.supabase
@@ -58,7 +60,7 @@ export async function saveSiteTheme(input: unknown): Promise<ActionResult<SiteTh
           .update(paletteValues)
           .eq("id", value.id)
           .eq("is_preset", false)
-          .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+          .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
           .maybeSingle(),
       ) as Record<string, unknown> | null;
       if (!row) throw new ActionError("NOT_FOUND");
@@ -72,7 +74,7 @@ export async function saveSiteTheme(input: unknown): Promise<ActionResult<SiteTh
             is_active: false,
             created_by: ctx.user.id,
           })
-          .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+          .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
           .single(),
       ) as Record<string, unknown>;
     }
@@ -98,20 +100,17 @@ export async function updateSiteThemeConnection(
     const existingRow = check(
       await ctx.supabase
         .from("site_themes")
-        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
         .eq("id", value.themeId)
         .maybeSingle(),
     ) as Record<string, unknown> | null;
     if (!existingRow) throw new ActionError("NOT_FOUND");
-    if (existingRow.is_preset === true) {
-      throw new ActionError("FORBIDDEN", "Preset connections are read-only. Copy a preset first.");
-    }
 
     const sourceRow = value.sourceThemeId
       ? (check(
           await ctx.supabase
             .from("site_themes")
-            .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+            .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
             .eq("id", value.sourceThemeId)
             .maybeSingle(),
         ) as Record<string, unknown> | null)
@@ -120,7 +119,15 @@ export async function updateSiteThemeConnection(
 
     const existingTheme = siteThemeFromDatabaseRow(existingRow);
     const sourceTheme = sourceRow ? siteThemeFromDatabaseRow(sourceRow) : null;
-    const updatedTheme = applySiteThemeModeSource(existingTheme, value.mode, sourceTheme);
+    const updatedTheme = applySiteThemeModeSource(
+      existingTheme,
+      value.mode,
+      sourceTheme,
+      value.sourceMode,
+    );
+    if (existingTheme.isPreset) {
+      updatedTheme.sourcePresetKey = existingTheme.sourcePresetKey;
+    }
 
     const row = check(
       await ctx.supabase
@@ -128,14 +135,15 @@ export async function updateSiteThemeConnection(
         .update({
           light_source_theme_id: updatedTheme.lightSourceThemeId,
           dark_source_theme_id: updatedTheme.darkSourceThemeId,
+          light_source_mode: updatedTheme.lightSourceMode,
+          dark_source_mode: updatedTheme.darkSourceMode,
           source_preset_key: updatedTheme.sourcePresetKey,
           light_palette: updatedTheme.light,
           dark_palette: updatedTheme.dark,
           updated_by: ctx.user.id,
         })
         .eq("id", value.themeId)
-        .eq("is_preset", false)
-        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
         .maybeSingle(),
     ) as Record<string, unknown> | null;
     if (!row) throw new ActionError("NOT_FOUND");
@@ -145,7 +153,7 @@ export async function updateSiteThemeConnection(
       actorId: ctx.user.id,
       action: "site_theme_connection_updated",
       target: theme.id,
-      details: { mode: value.mode, sourceThemeId: value.sourceThemeId },
+      details: { mode: value.mode, sourceThemeId: value.sourceThemeId, sourceMode: value.sourceMode },
     });
     revalidateSiteThemes();
     return theme;
@@ -159,7 +167,7 @@ export async function copySiteTheme(input: unknown): Promise<ActionResult<SiteTh
     const source = check(
       await ctx.supabase
         .from("site_themes")
-        .select("id, name, description, preset_key, is_preset, light_palette, dark_palette")
+        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, light_palette, dark_palette")
         .eq("id", value.presetId)
         .maybeSingle(),
     ) as Record<string, unknown> | null;
@@ -173,9 +181,11 @@ export async function copySiteTheme(input: unknown): Promise<ActionResult<SiteTh
         .insert({
           name: value.name ?? `${String(source.name)} copy`.slice(0, 60),
           description: source.description,
-          source_preset_key: source.preset_key,
-          light_source_theme_id: source.id,
-          dark_source_theme_id: source.id,
+          source_preset_key: source.source_preset_key ?? source.preset_key,
+          light_source_theme_id: source.light_source_theme_id ?? null,
+          dark_source_theme_id: source.dark_source_theme_id ?? null,
+          light_source_mode: source.light_source_mode ?? "light",
+          dark_source_mode: source.dark_source_mode ?? "dark",
           is_preset: false,
           is_active: false,
           light_palette: source.light_palette,
@@ -183,7 +193,7 @@ export async function copySiteTheme(input: unknown): Promise<ActionResult<SiteTh
           created_by: ctx.user.id,
           updated_by: ctx.user.id,
         })
-        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+        .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
         .single(),
     ) as Record<string, unknown>;
 

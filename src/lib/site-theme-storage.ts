@@ -1,6 +1,7 @@
 import { DEFAULT_SITE_THEME, type SiteThemeRecord } from "@/lib/site-theme";
 
 const PREVIEW_THEMES_KEY = "pq:preview:site-themes:v1";
+const PREVIEW_PRESET_OVERRIDES_KEY = "pq:preview:site-theme-preset-overrides:v1";
 const PREVIEW_ACTIVE_THEME_KEY = "pq:preview:active-site-theme:v1";
 export const SITE_THEME_CHANGE_EVENT = "pq-site-theme-change";
 
@@ -34,6 +35,33 @@ export function getPreviewSiteThemes(): SiteThemeRecord[] {
       typeof (theme as SiteThemeRecord).name === "string" &&
       (theme as SiteThemeRecord).isPreset === false,
   );
+}
+
+export function getPreviewPresetOverrides(): SiteThemeRecord[] {
+  const value = readJson<unknown>(PREVIEW_PRESET_OVERRIDES_KEY, []);
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (theme): theme is SiteThemeRecord =>
+      Boolean(theme) &&
+      typeof theme === "object" &&
+      typeof (theme as SiteThemeRecord).id === "string" &&
+      typeof (theme as SiteThemeRecord).name === "string" &&
+      (theme as SiteThemeRecord).isPreset === true,
+  );
+}
+
+export function getPreviewPresetOverridesSnapshot(): string {
+  if (typeof window === "undefined") return "[]";
+  try {
+    return window.localStorage.getItem(PREVIEW_PRESET_OVERRIDES_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+export function setPreviewPresetOverrides(themes: SiteThemeRecord[]) {
+  writeJson(PREVIEW_PRESET_OVERRIDES_KEY, themes.filter((theme) => theme.isPreset));
+  window.dispatchEvent(new Event(SITE_THEME_CHANGE_EVENT));
 }
 
 export function getPreviewSiteThemesSnapshot(): string {

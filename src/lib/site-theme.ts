@@ -23,6 +23,8 @@ export type SiteThemeRecord = {
   sourcePresetKey: string | null;
   lightSourceThemeId: string | null;
   darkSourceThemeId: string | null;
+  lightSourceMode: ThemeModeKey;
+  darkSourceMode: ThemeModeKey;
   isPreset: boolean;
   isActive: boolean;
   light: SiteThemePalette;
@@ -37,6 +39,8 @@ export type SiteThemeDraft = Pick<
   | "sourcePresetKey"
   | "lightSourceThemeId"
   | "darkSourceThemeId"
+  | "lightSourceMode"
+  | "darkSourceMode"
   | "light"
   | "dark"
 >;
@@ -74,6 +78,8 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
     sourcePresetKey: null,
     lightSourceThemeId: "00000000-0000-4000-8000-000000000001",
     darkSourceThemeId: "00000000-0000-4000-8000-000000000001",
+    lightSourceMode: "light",
+    darkSourceMode: "dark",
     name: "Default Botanical",
     description: "The current PSY E4 green palette and its connected dark mode.",
     isPreset: true,
@@ -88,6 +94,8 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
     sourcePresetKey: null,
     lightSourceThemeId: "00000000-0000-4000-8000-000000000002",
     darkSourceThemeId: "00000000-0000-4000-8000-000000000002",
+    lightSourceMode: "light",
+    darkSourceMode: "dark",
     name: "Soft Gray",
     description: "A calm grayscale and white palette with a balanced dark pairing.",
     isPreset: true,
@@ -124,6 +132,8 @@ export const SITE_THEME_PRESETS: SiteThemeRecord[] = [
     sourcePresetKey: null,
     lightSourceThemeId: "00000000-0000-4000-8000-000000000003",
     darkSourceThemeId: "00000000-0000-4000-8000-000000000003",
+    lightSourceMode: "light",
+    darkSourceMode: "dark",
     name: "Clear Blue",
     description: "A bright blue study palette paired with a deep navy dark mode.",
     isPreset: true,
@@ -338,6 +348,8 @@ export function siteThemeFromDatabaseRow(row: Record<string, unknown>): SiteThem
       typeof row.light_source_theme_id === "string" ? row.light_source_theme_id : null,
     darkSourceThemeId:
       typeof row.dark_source_theme_id === "string" ? row.dark_source_theme_id : null,
+    lightSourceMode: row.light_source_mode === "dark" ? "dark" : "light",
+    darkSourceMode: row.dark_source_mode === "light" ? "light" : "dark",
     isPreset: row.is_preset === true,
     isActive: row.is_active === true,
     light: normalizeThemePalette(row.light_palette, fallback.light),
@@ -353,21 +365,28 @@ export function siteThemeDraftFromRecord(theme: SiteThemeRecord): SiteThemeDraft
     sourcePresetKey: theme.sourcePresetKey,
     lightSourceThemeId: theme.lightSourceThemeId,
     darkSourceThemeId: theme.darkSourceThemeId,
+    lightSourceMode: theme.lightSourceMode,
+    darkSourceMode: theme.darkSourceMode,
     light: { ...theme.light },
     dark: { ...theme.dark },
   };
 }
 
-/** Apply a selected source palette to one mode and persist its connection metadata. */
+/** Apply a source theme and source mode to one target mode, preserving both links. */
 export function applySiteThemeModeSource(
   theme: SiteThemeRecord,
   mode: ThemeModeKey,
   source: SiteThemeRecord | null,
+  sourceMode: ThemeModeKey = mode,
 ): SiteThemeRecord {
   const lightSourceThemeId = mode === "light" ? source?.id ?? null : theme.lightSourceThemeId;
   const darkSourceThemeId = mode === "dark" ? source?.id ?? null : theme.darkSourceThemeId;
+  const lightSourceMode = mode === "light" ? (source ? sourceMode : "light") : theme.lightSourceMode;
+  const darkSourceMode = mode === "dark" ? (source ? sourceMode : "dark") : theme.darkSourceMode;
   const sharedSource =
-    source && lightSourceThemeId && lightSourceThemeId === darkSourceThemeId
+    source &&
+    lightSourceThemeId &&
+    lightSourceThemeId === darkSourceThemeId
       ? source
       : null;
 
@@ -375,7 +394,9 @@ export function applySiteThemeModeSource(
     ...theme,
     lightSourceThemeId,
     darkSourceThemeId,
+    lightSourceMode,
+    darkSourceMode,
     sourcePresetKey: sharedSource?.presetKey ?? sharedSource?.sourcePresetKey ?? null,
-    [mode]: source ? { ...source[mode] } : { ...theme[mode] },
+    [mode]: source ? { ...source[sourceMode] } : { ...theme[mode] },
   };
 }

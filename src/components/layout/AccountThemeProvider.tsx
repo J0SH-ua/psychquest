@@ -19,6 +19,7 @@ import {
 } from "@/lib/site-theme";
 import {
   getPreviewActiveSiteThemeJson,
+  getPreviewPresetOverrides,
   getPreviewSiteThemes,
   SITE_THEME_CHANGE_EVENT,
 } from "@/lib/site-theme-storage";
@@ -115,6 +116,7 @@ export function AccountThemeProvider({
   isPreviewMode?: boolean;
 }) {
   const [previewSavedThemes, setPreviewSavedThemes] = useState<SiteThemeRecord[]>([]);
+  const [previewPresetOverrides, setPreviewPresetOverrides] = useState<SiteThemeRecord[]>([]);
   const [previewSiteDefaultTheme, setPreviewSiteDefaultTheme] =
     useState<SiteThemeRecord | null>(null);
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(initialThemeId);
@@ -126,6 +128,7 @@ export function AccountThemeProvider({
     const syncPreviewSettings = () => {
       const savedThemes = getPreviewSiteThemes();
       setPreviewSavedThemes(savedThemes);
+      setPreviewPresetOverrides(getPreviewPresetOverrides());
       const previewThemeJson = getPreviewActiveSiteThemeJson();
       setPreviewSiteDefaultTheme(
         previewThemeJson
@@ -156,11 +159,14 @@ export function AccountThemeProvider({
     if (!isPreviewMode) return initialThemes;
 
     const themesById = new Map(initialThemes.map((theme) => [theme.id, theme]));
+    for (const theme of previewPresetOverrides) {
+      if (theme.isPreset) themesById.set(theme.id, theme);
+    }
     for (const theme of previewSavedThemes) {
       if (!theme.isPreset) themesById.set(theme.id, theme);
     }
     return Array.from(themesById.values());
-  }, [initialThemes, isPreviewMode, previewSavedThemes]);
+  }, [initialThemes, isPreviewMode, previewPresetOverrides, previewSavedThemes]);
 
   const effectiveSiteDefaultTheme = isPreviewMode
     ? previewSiteDefaultTheme ?? siteDefaultTheme
