@@ -56,6 +56,7 @@ import {
   waitForModuleDeleteCompletion,
 } from "@/components/admin/ModuleDeleteProgress";
 import { invalidateRenderedRoutes } from "@/components/ui/NavigationFeedback";
+import { formatChallengeTimer, parseChallengeTimerInput } from "@/lib/quiz/timer";
 import {
   getPreviewModuleMutations,
   getPreviewUploadedModules,
@@ -445,13 +446,15 @@ export function AdminChallengesClient({
     modules[0] ? [modules[0].id] : [],
   );
   const [qCount, setQCount] = useState(10);
-  const [timeSec, setTimeSec] = useState(120);
+  const [timeLimitText, setTimeLimitText] = useState("02:00");
+  const createTimeLimitSeconds = parseChallengeTimerInput(timeLimitText);
+  const isCreateTimerValid = createTimeLimitSeconds !== null;
   const [timerDrafts, setTimerDrafts] = useState<Record<string, string>>({});
 
   const saveChallengeTimer = (challengeId: string, rawValue: string) => {
-    const timeLimitSeconds = Number(rawValue);
-    if (!Number.isInteger(timeLimitSeconds) || timeLimitSeconds < 60 || timeLimitSeconds > 3600) {
-      setStatusMsg({ kind: "error", text: "Challenge timers must be between 60 and 3600 seconds." });
+    const timeLimitSeconds = parseChallengeTimerInput(rawValue);
+    if (timeLimitSeconds === null) {
+      setStatusMsg({ kind: "error", text: "Enter a default timer in mins:seconds from 01:00 to 60:00." });
       return;
     }
     startTransition(async () => {
@@ -460,7 +463,7 @@ export function AdminChallengesClient({
         setStatusMsg({ kind: "error", text: result.message });
       } else {
         setStatusMsg({ kind: "ok", text: "Challenge default timer updated for new attempts." });
-        setTimerDrafts((current) => ({ ...current, [challengeId]: String(timeLimitSeconds) }));
+        setTimerDrafts((current) => ({ ...current, [challengeId]: formatChallengeTimer(timeLimitSeconds) }));
         router.refresh();
       }
     });
@@ -484,6 +487,11 @@ export function AdminChallengesClient({
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim() || selectedModIds.length === 0) return;
+            if (createTimeLimitSeconds === null) {
+              setStatusMsg({ kind: "error", text: "Enter a timer in mins:seconds from 01:00 to 60:00." });
+              return;
+            }
+            const timeLimitSeconds = createTimeLimitSeconds;
             if (isPreviewMode) {
               setStatusMsg({ kind: "ok", text: "Challenge staged in preview." });
               setTitle("");
@@ -500,7 +508,7 @@ export function AdminChallengesClient({
                   "true_false",
                 ],
                 questionCount: qCount,
-                timeLimitSeconds: timeSec,
+                timeLimitSeconds,
                 isActive: true,
               });
               if (!res.ok) setStatusMsg({ kind: "error", text: res.message });
@@ -560,17 +568,23 @@ export function AdminChallengesClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Time Limit (Seconds, 60–3600)
+                Time Limit (mins:seconds, 01:00–60:00)
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder="02:00"
+                  pattern="\d{1,2}:[0-5]\d"
+                  value={timeLimitText}
+                  aria-invalid={!isCreateTimerValid}
+                  aria-describedby="create-challenge-timer-help"
+                  onChange={(e) => setTimeLimitText(e.target.value)}
+                  className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
+                />
               </label>
-              <input
-                type="number"
-                min={60}
-                max={3600}
-                step={30}
-                value={timeSec}
-                onChange={(e) => setTimeSec(Number(e.target.value))}
-                className="mt-1.5 min-h-10 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 text-sm text-[#0F2E12]"
-              />
+              <p id="create-challenge-timer-help" className={`mt-1 text-[11px] ${isCreateTimerValid ? "text-[#728359]" : "font-semibold text-red-700"}`}>
+                {isCreateTimerValid ? "Enter minutes:seconds, for example 02:30." : "Use mins:seconds from 01:00 to 60:00."}
+              </p>
             </div>
           </div>
 
@@ -611,7 +625,7 @@ export function AdminChallengesClient({
 
           <button
             type="submit"
-            disabled={pending || selectedModIds.length === 0}
+            disabled={pending || selectedModIds.length === 0 || !isCreateTimerValid}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#245A1F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
             {pending && (
@@ -635,7 +649,7 @@ export function AdminChallengesClient({
                 <h3 className="text-base font-bold text-[#0F2E12]">{c.title}</h3>
                 <p className="mt-0.5 text-xs text-[#606F49]">
                   {c.question_count} questions ·{" "}
-                  {Math.round(c.time_limit_seconds / 60)} min timer ·{" "}
+                  {formatChallengeTimer(c.time_limit_seconds)} default timer ·{" "}
                   {c.moduleIds.length} module(s)
                 </p>
               </div>
@@ -652,13 +666,14 @@ export function AdminChallengesClient({
 
             <div className="mt-4 flex flex-wrap items-end gap-2 rounded-2xl border border-[#EEF3E9] bg-[#FAFDF8] p-3">
               <label className="block">
-                <span className="block text-[11px] font-semibold text-[#4b6043]">Default time limit (seconds)</span>
+                <span className="block text-[11px] font-semibold text-[#4b6043]">Default timer (mins:seconds)</span>
                 <input
-                  type="number"
-                  min={60}
-                  max={3600}
-                  step={1}
-                  value={timerDrafts[c.id] ?? String(c.time_limit_seconds)}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={5}
+                  placeholder="02:00"
+                  pattern="\d{1,2}:[0-5]\d"
+                  value={timerDrafts[c.id] ?? formatChallengeTimer(c.time_limit_seconds)}
                   disabled={pending || isPreviewMode}
                   onChange={(event) => setTimerDrafts((current) => ({ ...current, [c.id]: event.target.value }))}
                   className="mt-1 min-h-9 w-36 rounded-lg border border-[#c7ddb5] bg-white px-3 text-xs font-semibold text-[#0F2E12]"
@@ -667,12 +682,12 @@ export function AdminChallengesClient({
               <button
                 type="button"
                 disabled={pending || isPreviewMode}
-                onClick={() => saveChallengeTimer(c.id, timerDrafts[c.id] ?? String(c.time_limit_seconds))}
+                onClick={() => saveChallengeTimer(c.id, timerDrafts[c.id] ?? formatChallengeTimer(c.time_limit_seconds))}
                 className="inline-flex min-h-9 items-center justify-center rounded-lg bg-[#245A1F] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] disabled:opacity-50"
               >
                 Save default
               </button>
-              <p className="text-[11px] text-[#728359]">Default for new runs; students can choose 60–3600 seconds per attempt. Active runs keep their original limit.</p>
+              <p className="text-[11px] text-[#728359]">Default for new runs; students can choose 01:00–60:00 per attempt. Active runs keep their original limit.</p>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
