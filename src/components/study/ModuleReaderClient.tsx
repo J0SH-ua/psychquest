@@ -52,6 +52,7 @@ import type {
   ReaderKeyTerm,
   ReaderPeerModule,
 } from "@/lib/data/study";
+import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 import {
   getPreviewModuleMutations,
   getPreviewUploadedModules,
@@ -548,7 +549,7 @@ export function ModuleReaderClient({
     const el = document.getElementById(`section-${initialSectionId}`);
     if (el) {
       window.requestAnimationFrame(() => {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -560,6 +561,7 @@ export function ModuleReaderClient({
     }
 
     const fullscreenScroller = isFullscreen ? readerContentScrollRef.current : null;
+    let frame = 0;
 
     const updateActiveOnScroll = () => {
       if (Date.now() < scrollClickLockRef.current) return;
@@ -576,8 +578,8 @@ export function ModuleReaderClient({
 
       if (atBottom) {
         const lastIdx = sections.length - 1;
-        setActiveIndex(lastIdx);
-        setMaxReachedIndex((prev) => Math.max(prev, lastIdx));
+        setActiveIndex((prev) => prev === lastIdx ? prev : lastIdx);
+        setMaxReachedIndex((prev) => prev >= lastIdx ? prev : lastIdx);
         return;
       }
 
@@ -588,26 +590,35 @@ export function ModuleReaderClient({
         if (!el) return;
         if (el.getBoundingClientRect().top <= anchor) current = idx;
       });
-      setActiveIndex(current);
-      setMaxReachedIndex((prev) => Math.max(prev, current));
+      setActiveIndex((prev) => prev === current ? prev : current);
+      setMaxReachedIndex((prev) => prev >= current ? prev : current);
+    };
+
+    const scheduleActiveUpdate = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        updateActiveOnScroll();
+      });
     };
 
     if (!fullscreenScroller || fullscreenScroller.scrollTop > 1) {
       updateActiveOnScroll();
     }
     if (fullscreenScroller) {
-      fullscreenScroller.addEventListener("scroll", updateActiveOnScroll, { passive: true });
+      fullscreenScroller.addEventListener("scroll", scheduleActiveUpdate, { passive: true });
     } else {
-      window.addEventListener("scroll", updateActiveOnScroll, { passive: true });
+      window.addEventListener("scroll", scheduleActiveUpdate, { passive: true });
     }
-    window.addEventListener("resize", updateActiveOnScroll, { passive: true });
+    window.addEventListener("resize", scheduleActiveUpdate, { passive: true });
     return () => {
       if (fullscreenScroller) {
-        fullscreenScroller.removeEventListener("scroll", updateActiveOnScroll);
+        fullscreenScroller.removeEventListener("scroll", scheduleActiveUpdate);
       } else {
-        window.removeEventListener("scroll", updateActiveOnScroll);
+        window.removeEventListener("scroll", scheduleActiveUpdate);
       }
-      window.removeEventListener("resize", updateActiveOnScroll);
+      window.removeEventListener("resize", scheduleActiveUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
     };
   }, [isFullscreen, sections, viewMode]);
 
@@ -654,7 +665,7 @@ export function ModuleReaderClient({
     if (top < headerH) {
       window.scrollTo({
         top: window.scrollY + top - headerH - 16,
-        behavior: "smooth",
+        behavior: getPreferredScrollBehavior(),
       });
     }
   }, [showGlossary]);
@@ -676,7 +687,7 @@ export function ModuleReaderClient({
         if (!target) return;
         const el = document.getElementById(`section-${target.id}`);
         if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          el.scrollIntoView({ behavior: getPreferredScrollBehavior(), block: "start" });
         }
       }
     },

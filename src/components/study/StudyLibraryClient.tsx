@@ -135,10 +135,23 @@ export function StudyLibraryClient({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onScroll = () => setSearchPinned(window.scrollY > 140);
-    onScroll();
+
+    let frame = 0;
+    const syncPinnedState = () => {
+      frame = 0;
+      const nextPinned = window.scrollY > 140;
+      setSearchPinned((current) => current === nextPinned ? current : nextPinned);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncPinnedState);
+    };
+
+    syncPinnedState();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const applyFilters = useCallback(

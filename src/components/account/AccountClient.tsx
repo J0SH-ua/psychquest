@@ -47,6 +47,10 @@ import {
   getPreviewProfileOverrides,
   savePreviewProfileOverrides,
 } from "@/lib/preview-store";
+import {
+  normalizeCourseName,
+  PSYCHOLOGY_COURSE_NAME,
+} from "@/lib/course";
 
 const YEAR_OPTIONS = [
   { value: "", label: "Not Specified" },
@@ -115,9 +119,10 @@ export function AccountClient({
     [data.profile, previewOverrides],
   );
 
+  const initialCourse = normalizeCourseName(data.profile.course);
   const [displayName, setDisplayName] = useState(data.profile.display_name);
   const [username, setUsername] = useState(data.profile.username);
-  const [course, setCourse] = useState(data.profile.course ?? "");
+  const [course, setCourse] = useState(initialCourse);
   const [yearLevel, setYearLevel] = useState(
     data.profile.year_level ? String(data.profile.year_level) : "",
   );
@@ -126,7 +131,7 @@ export function AccountClient({
   const [savedProfile, setSavedProfile] = useState(() => ({
     displayName: data.profile.display_name,
     username: data.profile.username,
-    course: data.profile.course ?? "",
+    course: initialCourse,
     yearLevel: data.profile.year_level ? String(data.profile.year_level) : "",
     section: data.profile.section ?? "",
   }));
@@ -591,7 +596,7 @@ export function AccountClient({
                           id="acc-course"
                           type="text"
                           maxLength={80}
-                          placeholder="BS Psychology"
+                          placeholder={PSYCHOLOGY_COURSE_NAME}
                           value={course}
                           onChange={(e) => setCourse(e.target.value)}
                           className="mt-1.5 min-h-11 w-full rounded-xl border border-[#c7ddb5] bg-white px-3.5 py-2.5 text-sm text-[#0F2E12] focus:border-[#245A1F] focus:outline-none focus:ring-2 focus:ring-[#245A1F]/15"

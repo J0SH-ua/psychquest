@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   themeColor: "#0F2E12",
 };
 
-const SITE_TITLE = "PSY E4 · College of Arts & Sciences";
+const SITE_TITLE = "PSY E4 · Bachelor of Science in Psychology";
 const SITE_DESCRIPTION =
   "Read, practice, and master. Interactive psychology modules, spaced-repetition flashcards, weak-spot practice, and weekly timed challenges.";
 

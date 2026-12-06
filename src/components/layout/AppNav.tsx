@@ -118,35 +118,33 @@ function AppNavInner({
     if (!profile || typeof window === "undefined") return;
 
     let lastY = window.scrollY || 0;
-    let ticking = false;
+    let frame = 0;
 
     const updateNavVisibility = () => {
-      ticking = false;
+      frame = 0;
       const currentY = window.scrollY || 0;
       const vh = window.innerHeight || 1;
       const docH = document.documentElement.scrollHeight || 1;
       const delta = currentY - lastY;
 
-      if (currentY < 72 || currentY + vh >= docH - 96) {
-        setHiddenOnPath(null);
-      } else if (delta < -6) {
-        setHiddenOnPath(null);
+      if (currentY < 72 || currentY + vh >= docH - 96 || delta < -6) {
+        setHiddenOnPath((current) => current === null ? current : null);
       } else if (delta > 12 && currentY > 128) {
-        setHiddenOnPath(pathname);
+        setHiddenOnPath((current) => current === pathname ? current : pathname);
       }
 
       lastY = currentY;
     };
 
     const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateNavVisibility);
-      }
+      if (!frame) frame = window.requestAnimationFrame(updateNavVisibility);
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [profile, pathname]);
 
   const isSearchActive = effectivePathname === "/search";
@@ -175,7 +173,7 @@ function AppNavInner({
                 PSY E4
               </span>
               <span className="mt-0.5 hidden min-[400px]:block truncate text-[8.5px] font-medium uppercase leading-tight tracking-[0.05em] text-[#B5C99A] sm:text-[9px] sm:tracking-[0.12em]">
-                College of Arts &amp; Sciences
+                Bachelor of Science in Psychology
               </span>
             </span>
           </Link>

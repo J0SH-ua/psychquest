@@ -28,6 +28,10 @@ import {
   type ReaderKeyTerm,
 } from "@/lib/data/study";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
+import {
+  normalizeCourseName,
+  PSYCHOLOGY_COURSE_NAME,
+} from "@/lib/course";
 import { DEFAULT_SITE_THEME, SITE_THEME_PRESETS, siteThemeFromDatabaseRow } from "@/lib/site-theme";
 import { isMissingSiteThemeConnectionColumn } from "@/lib/site-theme-db-error";
 import { averageModuleReadingPercent } from "@/lib/admin/module-progress";
@@ -611,7 +615,7 @@ export async function loadAdminUsersData(search?: string) {
         email: "admin@psy-e4.example",
         role: "admin" as const,
         is_active: true,
-        course: "BS Psychology",
+        course: PSYCHOLOGY_COURSE_NAME,
         year_level: 4,
         section: "A",
         created_at: "2026-08-15T08:00:00.000Z",
@@ -623,7 +627,7 @@ export async function loadAdminUsersData(search?: string) {
         email: "kai.r@psy-e4.example",
         role: "student" as const,
         is_active: true,
-        course: "BS Psychology",
+        course: PSYCHOLOGY_COURSE_NAME,
         year_level: 2,
         section: "A",
         created_at: "2026-09-01T08:00:00.000Z",
@@ -657,7 +661,7 @@ export async function loadAdminUsersData(search?: string) {
       email: u.email,
       role: (u.role === "admin" ? "admin" : "student") as "admin" | "student",
       is_active: Boolean(u.is_active),
-      course: (u.course as string | null) ?? null,
+      course: normalizeCourseName(u.course as string | null) || null,
       year_level: (u.year_level as number | null) ?? null,
       section: (u.section as string | null) ?? null,
       created_at: u.created_at as string,
@@ -700,7 +704,7 @@ export async function loadAdminUserDetailsData(userId: string) {
       email: user.email,
       role: (user.role === "admin" ? "admin" : "student") as "admin" | "student",
       is_active: Boolean(user.is_active),
-      course: (user.course as string | null) ?? null,
+      course: normalizeCourseName(user.course as string | null) || null,
       year_level: (user.year_level as number | null) ?? null,
       section: (user.section as string | null) ?? null,
       created_at: user.created_at as string,

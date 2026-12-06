@@ -8,7 +8,7 @@
  * 4. Scroll driven       — Progress follows scroll (`--pq-page-progress`, `[data-sr-spy-section]`)
  * 5. Zoom on scroll      — Visual banners & illustrations grow smoothly as they pass (`[data-sr-zoom]`)
  * 6. Parallax            — Botanical hero backdrops move slower (`[data-sr-parallax="0.28"]`)
- * 7. Horizontal scroll   — Vertical scroll -> sideways track (`[data-sr-hscroll]`)
+ * 7. Horizontal scroll   — Native touch/trackpad rails (`.pq-scroll-x`, CSS)
  * 8. Scrollytelling      — Steps play while scene stays put (`[data-sr-scrolly]` + `[data-sr-step]`)
  */
 
@@ -254,16 +254,9 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
   // Dynamic target lists refreshed on route/filter/stream updates
   let parallaxItems: HTMLElement[] = [];
   let zoomItems: HTMLElement[] = [];
-  let hscrollStages: HTMLElement[] = [];
   let spySections: HTMLElement[] = [];
   let spyLinks: HTMLElement[] = [];
-  type HscrollStageMetrics = {
-    pinTop: number;
-    scrollableDistance: number;
-    maxTranslate: number;
-  };
-  const hscrollMetricsByStage = new WeakMap<HTMLElement, HscrollStageMetrics>();
-  let hscrollResizeObserver: ResizeObserver | null = null;
+  let activeSpySectionId: string | null = null;
 
   // Reset any preserved/cached DOM reveal nodes on fresh route entry so already-rendered
   // pages smoothly play their staggered reveal animation without needing a loading state.
@@ -279,57 +272,6 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
 
   let rescanTimer: ReturnType<typeof setTimeout> | null = null;
   let rescanAttempts = 0;
-
-  const measureHscrollStage = (stage: HTMLElement) => {
-    const track = stage.querySelector<HTMLElement>("[data-sr-hscroll-track]");
-    const pin = stage.querySelector<HTMLElement>("[data-sr-hscroll-pin]");
-    if (!track || !pin) return;
-
-    const pinStyle = getComputedStyle(pin);
-    const parsedPinTop = Number.parseFloat(pinStyle.top);
-    const headerOffset =
-      Number.parseFloat(getComputedStyle(root).getPropertyValue("--pq-header-h")) ||
-      56;
-    const pinTop = Number.isFinite(parsedPinTop) ? parsedPinTop : headerOffset + 46;
-    const horizontalPadding =
-      (Number.parseFloat(pinStyle.paddingLeft) || 0) +
-      (Number.parseFloat(pinStyle.paddingRight) || 0);
-    const visibleTrackWidth = Math.max(0, pin.clientWidth - horizontalPadding);
-
-    hscrollMetricsByStage.set(stage, {
-      pinTop,
-      scrollableDistance: Math.max(1, stage.offsetHeight - pin.offsetHeight),
-      maxTranslate: Math.max(0, track.scrollWidth - visibleTrackWidth),
-    });
-  };
-
-  const remeasureHscrollStages = () => {
-    if (!hscrollResizeObserver && typeof ResizeObserver !== "undefined") {
-      hscrollResizeObserver = new ResizeObserver((entries) => {
-        const affectedStages = new Set<HTMLElement>();
-        for (const entry of entries) {
-          const target = entry.target as HTMLElement;
-          const stage = target.matches("[data-sr-hscroll]")
-            ? target
-            : target.closest<HTMLElement>("[data-sr-hscroll]");
-          if (stage && hscrollStages.includes(stage)) affectedStages.add(stage);
-        }
-        affectedStages.forEach(measureHscrollStage);
-        if (affectedStages.size > 0) requestTick();
-      });
-    }
-
-    hscrollResizeObserver?.disconnect();
-    for (const stage of hscrollStages) {
-      measureHscrollStage(stage);
-      if (!hscrollResizeObserver) continue;
-      hscrollResizeObserver.observe(stage);
-      const pin = stage.querySelector<HTMLElement>("[data-sr-hscroll-pin]");
-      const track = stage.querySelector<HTMLElement>("[data-sr-hscroll-track]");
-      if (pin) hscrollResizeObserver.observe(pin);
-      if (track) hscrollResizeObserver.observe(track);
-    }
-  };
 
   const scanTargets = () => {
     syncHeaderHeight();
@@ -407,16 +349,13 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     zoomItems = reducedMotion
       ? []
       : hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-zoom]"));
-    hscrollStages = reducedMotion
-      ? []
-      : hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-hscroll]"));
-    remeasureHscrollStages();
     spySections = Array.from(
       mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-section]"),
     );
-    spyLinks = hydratedOnly(
-      mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"),
-    );
+    spyLinks = spySections.length > 0
+      ? hydratedOnly(mainContent.querySelectorAll<HTMLElement>("[data-sr-spy-link]"))
+      : [];
+    activeSpySectionId = null;
 
     // Hydration itself causes no DOM mutation, so poll briefly until the
     // skipped (still-streaming) nodes have been hydrated by React.
@@ -455,11 +394,14 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
           activeId = sec.id;
         }
       }
-      spyLinks.forEach((link) => {
-        const target = link.dataset.srSpyLink;
-        const isActive = target === activeId;
-        link.dataset.active = isActive ? "true" : "false";
-      });
+      if (activeSpySectionId !== activeId) {
+        activeSpySectionId = activeId;
+        spyLinks.forEach((link) => {
+          const target = link.dataset.srSpyLink;
+          const isActive = target === activeId;
+          link.dataset.active = isActive ? "true" : "false";
+        });
+      }
     }
 
     if (!reducedMotion) revealVisibleFallbackTargets();
@@ -487,28 +429,6 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
       const eased = Math.sin(progress * Math.PI * 0.72);
       const scale = minScale + (maxScale - minScale) * clamp(eased, 0, 1);
       el.style.setProperty("--pq-zoom", scale.toFixed(4));
-    }
-
-    // --- Pattern 7: Horizontal Scroll (Vertical -> sideways track) ---
-    // Stage dimensions and card widths are cached through ResizeObserver; scroll
-    // frames only read the stage position and update compositor-friendly transforms.
-    for (const stage of hscrollStages) {
-      const track = stage.querySelector<HTMLElement>("[data-sr-hscroll-track]");
-      const bar = stage.querySelector<HTMLElement>("[data-sr-hscroll-progress]");
-      const metrics = hscrollMetricsByStage.get(stage);
-      if (!track || !metrics) continue;
-
-      const stageRect = stage.getBoundingClientRect();
-      const progress = clamp(
-        (metrics.pinTop - stageRect.top) / metrics.scrollableDistance,
-        0,
-        1,
-      );
-      track.style.setProperty(
-        "--pq-hscroll-x",
-        `${(-progress * metrics.maxTranslate).toFixed(1)}px`,
-      );
-      if (bar) bar.style.transform = `scaleX(${progress.toFixed(4)})`;
     }
   };
 
@@ -538,7 +458,6 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
 
   const handleResize = () => {
     syncHeaderHeight();
-    remeasureHscrollStages();
     requestTick();
   };
 
@@ -549,7 +468,6 @@ export function initScrollReveal(mainContent: HTMLElement | null) {
     defaultObserver?.disconnect();
     earlyObserver?.disconnect();
     domObserver?.disconnect();
-    hscrollResizeObserver?.disconnect();
     fallbackRevealTargets = [];
     if (mutationTimer) clearTimeout(mutationTimer);
     if (rescanTimer) clearTimeout(rescanTimer);
