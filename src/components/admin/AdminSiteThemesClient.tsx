@@ -44,6 +44,7 @@ import {
   subscribePreviewThemeStore,
 } from "@/lib/site-theme-storage";
 import { saveSiteThemeSchema } from "@/lib/validation/site-theme";
+import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 
 type PaletteKey = keyof SiteThemePalette;
 type Mode = "light" | "dark";
@@ -507,7 +508,10 @@ export function AdminSiteThemesClient({
     setEditingId(null);
     setDraft(blankDraft());
     setStatus(null);
-    document.getElementById("site-theme-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("site-theme-editor")?.scrollIntoView({
+      behavior: getPreferredScrollBehavior(),
+      block: "start",
+    });
   }
 
   function startEdit(theme: SiteThemeRecord) {
@@ -515,7 +519,10 @@ export function AdminSiteThemesClient({
     setEditingId(theme.id);
     setDraft(siteThemeDraftFromRecord(theme));
     setStatus(null);
-    document.getElementById("site-theme-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("site-theme-editor")?.scrollIntoView({
+      behavior: getPreferredScrollBehavior(),
+      block: "start",
+    });
   }
 
   async function handleSave() {

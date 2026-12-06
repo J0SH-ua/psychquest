@@ -82,12 +82,23 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
   // Detect scroll depth so sticky search surface elevates cleanly when pinned
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onScroll = () => {
-      setIsPinned(window.scrollY > 130);
+
+    let frame = 0;
+    const syncPinnedState = () => {
+      frame = 0;
+      const nextPinned = window.scrollY > 130;
+      setIsPinned((current) => current === nextPinned ? current : nextPinned);
     };
-    onScroll();
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncPinnedState);
+    };
+
+    syncPinnedState();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const totalHits = data.searchGroups.reduce(

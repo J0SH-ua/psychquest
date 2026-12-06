@@ -125,6 +125,8 @@ type Props = {
 };
 
 const draftKey = (id: string) => `pq:editor:draft:v2:${id}`;
+const MOBILE_ZOOM_MIN_SCALE = 0.3;
+const MOBILE_ZOOM_MAX_SCALE = 2.5;
 
 // The admin layout owns this stable portal target.
 function subscribeToEditorActionTarget() {
@@ -537,7 +539,7 @@ function SectionBodyEditor({
   return (
     <article
       className={`rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-[opacity,border-color] sm:p-7 ${
-        isDragging ? "border-[#3F7A2E] opacity-60" : ""
+        isDragging ? "border-[#3F7A2E] opacity-60 pq-section-drag-highlight" : ""
       }`}
     >
       {/* SECTION HEADER + REORDER / DELETE CONTROLS (Module Editor.png) */}
@@ -1639,10 +1641,17 @@ export function ModuleEditor({
   }
 
   function applyMobileZoomTransform(scale: number, pan: MobileSectionPoint) {
-    const nextScale = Math.min(2.5, Math.max(0.45, scale));
+    const nextScale = Math.min(
+      MOBILE_ZOOM_MAX_SCALE,
+      Math.max(MOBILE_ZOOM_MIN_SCALE, scale),
+    );
     mobileZoomScaleRef.current = nextScale;
     mobileZoomPanRef.current = pan;
     if (mobileZoomCanvasRef.current) {
+      // Keep each card's layout width steady while zooming out, and expand the
+      // unscaled grid so additional cards reflow into view as they do on desktop.
+      const layoutWidthScale = Math.max(1, 1 / nextScale);
+      mobileZoomCanvasRef.current.style.width = `${layoutWidthScale * 100}%`;
       mobileZoomCanvasRef.current.style.transform =
         `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${nextScale})`;
     }
@@ -1652,12 +1661,11 @@ export function ModuleEditor({
     mobileZoomFocusPendingRef.current = true;
     mobileZoomReturnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    mobileZoomScaleRef.current = 1;
-    mobileZoomPanRef.current = { x: 0, y: 0 };
     mobileZoomPointersRef.current.clear();
     mobileZoomGestureRef.current = null;
     mobileSectionDragRef.current = null;
     setDraggedSectionId(null);
+    applyMobileZoomTransform(1, { x: 0, y: 0 });
     setMobileZoomPercent(100);
     setMobileZoomNotice(null);
     const currentOrientation = window.screen.orientation?.type.startsWith("landscape")
@@ -1665,9 +1673,6 @@ export function ModuleEditor({
       : "portrait";
     setMobileZoomOrientation(currentOrientation);
     setMobileZoomMode(true);
-    if (mobileZoomCanvasRef.current) {
-      mobileZoomCanvasRef.current.style.transform = "translate3d(0, 0, 0) scale(1)";
-    }
   }
 
   const exitMobileZoomMode = useCallback(() => {
@@ -1678,6 +1683,7 @@ export function ModuleEditor({
     mobileZoomPanRef.current = { x: 0, y: 0 };
     if (mobileZoomCanvasRef.current) {
       mobileZoomCanvasRef.current.style.removeProperty("transform");
+      mobileZoomCanvasRef.current.style.removeProperty("width");
     }
     setDraggedSectionId(null);
     setMobileZoomPercent(100);
@@ -1824,7 +1830,13 @@ export function ModuleEditor({
       const [first, second] = Array.from(pointers.values());
       if (!first || !second) return;
       const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
-      const scale = Math.min(2.5, Math.max(0.45, gesture.startScale * distance / gesture.startDistance));
+      const scale = Math.min(
+        MOBILE_ZOOM_MAX_SCALE,
+        Math.max(
+          MOBILE_ZOOM_MIN_SCALE,
+          gesture.startScale * distance / gesture.startDistance,
+        ),
+      );
       const midpoint = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
       applyMobileZoomTransform(scale, {
         x: midpoint.x - gesture.anchorX * scale,
@@ -2523,6 +2535,7 @@ export function ModuleEditor({
       {/* WRITE YOUR MODULE + SECTION CARDS (Module Editor.png) */}
       <section
         ref={mobileZoomDialogRef}
+        data-pq-mobile-section-workspace=""
         role={mobileZoomMode ? "dialog" : undefined}
         aria-modal={mobileZoomMode || undefined}
         aria-labelledby={mobileZoomMode ? "mobile-section-zoom-heading" : undefined}
@@ -2546,7 +2559,7 @@ export function ModuleEditor({
                   Zoom and drag sections
                 </h2>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
-                  Pinch with two fingers to zoom. Drag open space to pan; use a section grip to reorder.
+                  Pinch with two fingers to zoom down to 30%. Drag open space to pan; use a section grip to reorder.
                 </p>
               </div>
               <button

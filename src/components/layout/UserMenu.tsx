@@ -19,12 +19,15 @@ import {
   ChevronRight,
   CircleUser,
   KeyRound,
+  Maximize2,
+  Minimize2,
   ShieldCheck,
   User,
   X,
 } from "lucide-react";
 import { useOptimisticPathname } from "@/components/ui/NavigationFeedback";
 import { TutorialAccessModal } from "@/components/tutorial/TutorialExperience";
+import { toast } from "@/components/ui/Toaster";
 import { avatarUrl } from "@/lib/images/url";
 import { STUDENT_ACCOUNT_LINKS } from "@/lib/nav-data";
 import {
@@ -34,6 +37,15 @@ import {
 } from "@/lib/preview-store";
 import type { Profile } from "@/types/db";
 import { SignOutButton } from "./SignOutButton";
+
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+};
 
 function resolveAvatarSrc(raw?: string | null): string | null {
   // No picture: the menu shows the user's initial instead.
@@ -78,6 +90,7 @@ export function UserMenu({
 
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
@@ -114,6 +127,24 @@ export function UserMenu({
       window.removeEventListener("storage", onStorage);
     };
   }, [isPreviewMode]);
+
+  useEffect(() => {
+    const syncFullscreen = () => {
+      const fullscreenDocument = document as FullscreenDocument;
+      setIsFullscreen(Boolean(
+        fullscreenDocument.fullscreenElement ??
+          fullscreenDocument.webkitFullscreenElement,
+      ));
+    };
+
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("webkitfullscreenchange", syncFullscreen);
+    syncFullscreen();
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("webkitfullscreenchange", syncFullscreen);
+    };
+  }, []);
 
   const effectiveDisplayName =
     livePatch.display_name ?? profile.display_name;
@@ -179,6 +210,50 @@ export function UserMenu({
     });
   }, []);
 
+  const toggleMobileFullscreen = useCallback(async () => {
+    const fullscreenDocument = document as FullscreenDocument;
+    const activeFullscreenElement =
+      fullscreenDocument.fullscreenElement ??
+      fullscreenDocument.webkitFullscreenElement ??
+      null;
+
+    if (activeFullscreenElement) {
+      const exitFullscreen =
+        fullscreenDocument.exitFullscreen?.bind(fullscreenDocument) ??
+        fullscreenDocument.webkitExitFullscreen?.bind(fullscreenDocument);
+      if (!exitFullscreen) {
+        toast.info("Use your browser's fullscreen control to exit fullscreen.");
+        return;
+      }
+
+      try {
+        await exitFullscreen();
+        setIsFullscreen(false);
+        closeMenu();
+      } catch {
+        toast.error("The browser could not exit fullscreen mode.");
+      }
+      return;
+    }
+
+    const root = document.documentElement as FullscreenElement;
+    const enterFullscreen =
+      root.requestFullscreen?.bind(root) ??
+      root.webkitRequestFullscreen?.bind(root);
+    if (!enterFullscreen) {
+      toast.info("Fullscreen is not supported by this mobile browser.");
+      return;
+    }
+
+    try {
+      await enterFullscreen();
+      setIsFullscreen(true);
+      closeMenu();
+    } catch {
+      toast.info("The browser could not open fullscreen. Try its Add to Home Screen option.");
+    }
+  }, [closeMenu]);
+
   useEffect(() => {
     return () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -232,6 +307,7 @@ export function UserMenu({
   const isAdmin = profile.role === "admin";
   const roleLabel = isAdmin ? "Admin" : "Student";
   const tutorialItemIdx = STUDENT_ACCOUNT_LINKS.length + (isAdmin ? 1 : 0);
+  const mobileTutorialItemIdx = tutorialItemIdx + 1;
 
   const isActiveHighlight = isInsideAccountOrAdmin || visible;
 
@@ -377,12 +453,37 @@ export function UserMenu({
                   </Link>
                 )}
 
+                {/* The fullscreen action is intentionally limited to the mobile account sheet. */}
+                <button
+                  type="button"
+                  onClick={() => void toggleMobileFullscreen()}
+                  aria-pressed={isFullscreen}
+                  style={{
+                    transitionDelay: visible
+                      ? `${35 + tutorialItemIdx * 30}ms`
+                      : "0ms",
+                  }}
+                  className={`cursor-pointer pq-user-menu-option flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] transition-all duration-220 ease-[var(--pq-ease-out)] outline-none hover:bg-[#F4F7F1] active:bg-[#ddead1] ${
+                    visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    {isFullscreen ? (
+                      <Minimize2 className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4 shrink-0 text-[#3F7A2E]" strokeWidth={1.9} aria-hidden="true" />
+                    )}
+                    <span>{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#728359]" strokeWidth={1.9} aria-hidden="true" />
+                </button>
+
                 <button
                   type="button"
                   onClick={openTutorial}
                   style={{
                     transitionDelay: visible
-                      ? `${35 + tutorialItemIdx * 30}ms`
+                      ? `${35 + mobileTutorialItemIdx * 30}ms`
                       : "0ms",
                   }}
                   className={`cursor-pointer pq-user-menu-option flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#0F2E12] transition-all duration-220 ease-[var(--pq-ease-out)] outline-none hover:bg-[#F4F7F1] active:bg-[#ddead1] ${
