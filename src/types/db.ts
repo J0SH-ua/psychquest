@@ -21,7 +21,6 @@ export type Profile = {
   username: string;
   display_name: string;
   avatar_url: string | null;
-  site_theme_id: string | null;
   course: string | null;
   year_level: number | null;
   section: string | null;

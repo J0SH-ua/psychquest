@@ -63,7 +63,6 @@ async function getPreviewProfile(): Promise<Profile> {
     username: "asantos",
     display_name: "A. Santos",
     avatar_url: null,
-    site_theme_id: null,
     course: "BS Psychology",
     year_level: 3,
     section: "3A",

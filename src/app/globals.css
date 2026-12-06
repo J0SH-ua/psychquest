@@ -2258,22 +2258,6 @@ html.dark .pq-module-delete-overlay {
    Admin-managed site theme tokens. Each database theme stores a linked pair of
    light/dark palettes; the current `html.dark` state selects the matching set.
    ========================================================================== */
-[data-pq-account-theme-scope="true"] {
-  background-color: var(--pq-site-page-light, #f3f6f0);
-  color: var(--pq-site-text-light, #0f2e12);
-}
-
-html.dark [data-pq-account-theme-scope="true"] {
-  background-color: var(--pq-site-page-dark, #0b170d);
-  color: var(--pq-site-text-dark, #eaf4e2);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-pq-account-theme-scope="true"] {
-    transition: background-color 260ms ease, color 260ms ease;
-  }
-}
-
 html[data-pq-site-theme="active"] body {
   background-color: var(--pq-site-page-light, #f3f6f0) !important;
   color: var(--pq-site-text-light, #0f2e12) !important;
@@ -3645,9 +3629,5 @@ html.dark[data-pq-site-theme="active"] .pq-user-menu-admin-badge {
     border-radius: 0 !important;
     background-color: transparent !important;
     box-shadow: none !important;
-  }
-
-  .pq-admin-workspace-sheet:has([data-pq-content-management]) .pq-admin-mobile-sections {
-    display: none !important;
   }
 }

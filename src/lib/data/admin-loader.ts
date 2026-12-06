@@ -25,6 +25,7 @@ import {
 } from "@/lib/data/study";
 import { IS_PRODUCTION, IS_SUPABASE_CONFIGURED } from "@/lib/env";
 import { DEFAULT_SITE_THEME, SITE_THEME_PRESETS, siteThemeFromDatabaseRow } from "@/lib/site-theme";
+import { isMissingSiteThemeConnectionColumn } from "@/lib/site-theme-db-error";
 import type { Choice, DifficultyLevel, ExamPeriod, QuestionType } from "@/types/db";
 
 export type AdminModuleCardItem = {
@@ -691,6 +692,7 @@ export async function loadAdminSiteThemesData() {
   if (!IS_PRODUCTION && !IS_SUPABASE_CONFIGURED && viewer.isPreviewMode) {
     return {
       isPreviewMode: true,
+      siteThemeConnectionsReady: true,
       activeTheme: DEFAULT_SITE_THEME,
       savedThemes: [],
       presets: SITE_THEME_PRESETS,
@@ -698,16 +700,32 @@ export async function loadAdminSiteThemesData() {
   }
 
   const ctx = await requireAdminPage();
-  const { data, error } = await ctx.supabase
+  const result = await ctx.supabase
     .from("site_themes")
     .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, light_source_mode, dark_source_mode, is_preset, is_active, light_palette, dark_palette, created_at")
     .order("is_preset", { ascending: false })
     .order("name", { ascending: true });
-  if (error) throw error;
 
-  const themes = (data ?? []).map((row) => siteThemeFromDatabaseRow(row as Record<string, unknown>));
+  let siteThemeConnectionsReady = true;
+  let data: Record<string, unknown>[];
+  if (isMissingSiteThemeConnectionColumn(result.error)) {
+    const legacyResult = await ctx.supabase
+      .from("site_themes")
+      .select("id, name, description, preset_key, source_preset_key, light_source_theme_id, dark_source_theme_id, is_preset, is_active, light_palette, dark_palette, created_at")
+      .order("is_preset", { ascending: false })
+      .order("name", { ascending: true });
+    if (legacyResult.error) throw legacyResult.error;
+    data = (legacyResult.data ?? []) as Record<string, unknown>[];
+    siteThemeConnectionsReady = false;
+  } else {
+    if (result.error) throw result.error;
+    data = (result.data ?? []) as Record<string, unknown>[];
+  }
+
+  const themes = data.map((row) => siteThemeFromDatabaseRow(row));
   return {
     isPreviewMode: false,
+    siteThemeConnectionsReady,
     activeTheme: themes.find((theme) => theme.isActive) ?? DEFAULT_SITE_THEME,
     savedThemes: themes.filter((theme) => !theme.isPreset),
     presets: themes.filter((theme) => theme.isPreset),
