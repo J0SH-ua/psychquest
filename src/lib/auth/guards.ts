@@ -17,7 +17,7 @@ export type AuthContext = {
 };
 
 const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, username_changed_at, created_at";
+  "id, username, display_name, avatar_url, course, year_level, section, role, is_active, onboarded, tutorial_prompt_completed, username_changed_at, created_at";
 
 /**
  * Loads the verified user and their profile. Memoized per request.

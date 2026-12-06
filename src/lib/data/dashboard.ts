@@ -69,6 +69,7 @@ async function getPreviewProfile(): Promise<Profile> {
     role,
     is_active: true,
     onboarded: true,
+    tutorial_prompt_completed: true,
     username_changed_at: null,
     created_at: "2026-08-15T08:00:00.000Z",
   };

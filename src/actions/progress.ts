@@ -113,14 +113,17 @@ export async function saveReadingProgress(input: unknown): Promise<ActionResult<
     const ids = (sections ?? []).map((s) => s.id as string);
     const index = ids.indexOf(sectionId);
     if (index === -1) throw new ActionError("NOT_FOUND"); // not visible to this user
-    const percent = Math.min(100, Math.round(((index + 1) / ids.length) * 100));
+    const reachedPercent = Math.min(100, Math.round(((index + 1) / ids.length) * 100));
 
     const { data: existing } = await supabase
       .from("reading_progress")
-      .select("completed_at")
+      .select("percent, completed_at")
       .eq("user_id", user.id)
       .eq("module_id", moduleId)
       .maybeSingle();
+    // Progress is a high-water mark: reading or navigating backward should not
+    // erase sections the learner already reached.
+    const percent = Math.max(reachedPercent, existing?.percent ?? 0);
     const completed_at = existing?.completed_at ?? (percent === 100 ? new Date().toISOString() : null);
 
     check(

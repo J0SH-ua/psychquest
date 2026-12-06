@@ -291,7 +291,7 @@ export function DashboardDirectoryNav({
           ref={hoverPillRef}
           aria-hidden="true"
           style={{ opacity: 0, height: 0 }}
-          className="pointer-events-none absolute inset-x-2 top-0 rounded-xl border border-[#c7ddb5]/70 bg-[#EEF3E9] dark:border-white/10 dark:bg-white/[0.06] transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
+          className="pq-dashboard-hover-pill pointer-events-none absolute inset-x-2 top-0 rounded-xl transition-[transform,height,opacity] duration-180 ease-[var(--pq-ease-out)]"
         />
 
         {/* Primary gliding active section highlight pill */}

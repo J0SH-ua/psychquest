@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ImageOff } from "lucide-react";
 import { normalizeTerm } from "@/lib/content/normalize";
 import {
   isSafeHref,
@@ -58,6 +59,56 @@ export function RichText({
     >
       {renderBlocks(blocks, termSet, onTermSelect, darkSurface)}
     </div>
+  );
+}
+
+function ModuleContentImage({
+  src,
+  alt,
+  width,
+  height,
+  darkSurface,
+}: {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  darkSurface: boolean;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (failedSrc === src) {
+    return (
+      <div
+        role="img"
+        aria-label={alt || "Module image unavailable"}
+        className={`flex min-h-48 w-full flex-col items-center justify-center gap-2 px-6 py-10 text-center ${
+          darkSurface ? "bg-[#142517] text-[#B7CCA6]" : "bg-[#F4F7F1] text-[#4b6043]"
+        }`}
+      >
+        <ImageOff className="h-7 w-7 opacity-70" strokeWidth={1.7} aria-hidden="true" />
+        <span className="text-sm font-semibold">Image unavailable</span>
+        <span className="max-w-md text-xs leading-relaxed">
+          {alt || "This module image could not be loaded from storage."}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN, no Next image optimizer */
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      data-sr-zoom=""
+      data-sr-zoom-min="0.96"
+      data-sr-zoom-max="1.03"
+      onError={() => setFailedSrc(src)}
+      className="mx-auto h-auto max-h-[min(72dvh,900px)] w-full object-contain"
+    />
   );
 }
 
@@ -184,18 +235,12 @@ function renderBlock(
           }`}
         >
           <div className="overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Supabase CDN, no Next image optimizer */}
-            <img
+            <ModuleContentImage
               src={src}
               alt={n.attrs.alt ?? ""}
               width={n.attrs.width ?? undefined}
               height={n.attrs.height ?? undefined}
-              loading="lazy"
-              decoding="async"
-              data-sr-zoom=""
-              data-sr-zoom-min="0.96"
-              data-sr-zoom-max="1.03"
-              className="h-auto w-full object-cover"
+              darkSurface={darkSurface}
             />
           </div>
           {n.attrs.caption ? (

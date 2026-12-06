@@ -81,6 +81,8 @@ await expectError(`insert into auth.users (email, raw_user_meta_data) values ('y
 await db.exec(`update app_settings set value='["school.edu"]' where key='allowed_email_domains'`);
 await expectError(`insert into auth.users (email, raw_user_meta_data) values ('z@gmail.com', '{"username":"outsider"}')`, [], /EMAIL_DOMAIN_NOT_ALLOWED/, "domain allow list blocks outside emails");
 ok((await one(`select onboarded from profiles where id=$1`, [student])).onboarded === true, "new accounts are onboarded");
+ok((await one(`select tutorial_prompt_completed from profiles where id=$1`, [student])).tutorial_prompt_completed === false,
+  "new accounts start with the first-login tutorial pending");
 await db.exec(`update app_settings set value='[]' where key='allowed_email_domains'`);
 
 const draftSearchModuleId = "00000000-0000-4000-8000-00000000f105";
@@ -125,6 +127,9 @@ await expectError(`insert into modules (slug, title) values ('x','x')`, [], /row
 await expectError(`update profiles set role='admin' where id=$1`, [student], /permission denied/, "student cannot change own role");
 await expectError(`update profiles set avatar_url='https://evil.example/x.png' where id=$1`, [student], /permission denied/, "student cannot set avatar_url directly");
 await expectError(`update profiles set onboarded=false where id=$1`, [student], /permission denied/, "student cannot change onboarded flag");
+await db.query(`update profiles set tutorial_prompt_completed=true where id=$1`, [student]);
+ok((await one(`select tutorial_prompt_completed from profiles where id=$1`, [student])).tutorial_prompt_completed === true,
+  "student can complete their own tutorial invitation");
 await expectError(`update profiles set username='support' where id=$1`, [student], /USERNAME_TAKEN/, "student cannot take a reserved username");
 await db.query(`update profiles set username='student_one' where id=$1`, [student]);
 await expectError(`update profiles set username='student_two' where id=$1`, [student], /USERNAME_COOLDOWN/, "30-day username cooldown");
@@ -160,6 +165,12 @@ ok(true, "student can upload own avatar");
 await expectError(`insert into storage.objects (bucket_id, name) values ('module-images', 'e4000000-0000-4000-8000-000000000001/11111111-1111-4111-8111-111111111111.webp')`, [], /row-level security/, "student cannot upload module images");
 await expectError(`insert into storage.objects (bucket_id, name) values ('module-originals', 'e4000000-0000-4000-8000-000000000001/source.pdf')`, [], /row-level security/, "student cannot upload original module files");
 await as(null);
+const moduleImagesBucket = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id='module-images'`);
+ok(moduleImagesBucket.public === true, "seeded module image bucket remains public");
+ok(
+  moduleImagesBucket.file_size_limit === 2097152 && moduleImagesBucket.allowed_mime_types.includes("image/webp"),
+  "module image bucket enforces its size and MIME restrictions",
+);
 const originalsBucket = await one(`select public, file_size_limit, allowed_mime_types from storage.buckets where id='module-originals'`);
 ok(originalsBucket.public === false, "module original bucket is private");
 ok(
