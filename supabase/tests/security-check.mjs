@@ -125,6 +125,19 @@ await expectError(`insert into modules (slug, title) values ('x','x')`, [], /row
 await expectError(`update profiles set role='admin' where id=$1`, [student], /permission denied/, "student cannot change own role");
 await expectError(`update profiles set avatar_url='https://evil.example/x.png' where id=$1`, [student], /permission denied/, "student cannot set avatar_url directly");
 await expectError(`update profiles set onboarded=false where id=$1`, [student], /permission denied/, "student cannot change onboarded flag");
+const chosenThemeId = "00000000-0000-4000-8000-000000000003";
+ok(
+  (await db.query(`update profiles set site_theme_id=$1 where id=$2 returning id`, [chosenThemeId, student])).rows.length === 1,
+  "student can set their own theme preference",
+);
+ok(
+  (await db.query(`update profiles set site_theme_id=$1 where id=$2 returning id`, [chosenThemeId, admin])).rows.length === 0,
+  "student cannot set another user's theme preference",
+);
+ok(
+  (await db.query(`select site_theme_id from profiles where id=$1`, [student])).rows[0]?.site_theme_id === chosenThemeId,
+  "theme preference persists on the signed-in profile",
+);
 await expectError(`update profiles set username='support' where id=$1`, [student], /USERNAME_TAKEN/, "student cannot take a reserved username");
 await db.query(`update profiles set username='student_one' where id=$1`, [student]);
 await expectError(`update profiles set username='student_two' where id=$1`, [student], /USERNAME_COOLDOWN/, "30-day username cooldown");

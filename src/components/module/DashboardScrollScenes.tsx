@@ -38,6 +38,14 @@ export function MasteryScrollytelling({
   const sceneCardRef = useRef<HTMLDivElement | null>(null);
   const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.pqDashboardPracticeSnap = "true";
+    return () => {
+      delete root.dataset.pqDashboardPracticeSnap;
+    };
+  }, []);
+
   const steps: StageDefinition[] = [
     {
       idx: 0,
@@ -562,7 +570,7 @@ export function ModuleHorizontalTrack({
   return (
     <div
       data-sr-hscroll=""
-      className="relative min-h-[155vh] w-full max-w-full sm:min-h-[175vh]"
+      className="pq-dashboard-module-track relative min-h-[155vh] w-full max-w-full sm:min-h-[175vh]"
     >
       <div
         data-sr-hscroll-pin=""
@@ -570,7 +578,7 @@ export function ModuleHorizontalTrack({
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#245A1F]">
-            Scroll to browse {modules.length} modules
+            Browse {modules.length} modules
           </span>
           <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#ddead1] sm:w-28">
             <div
@@ -600,13 +608,15 @@ export function ModuleHorizontalTrack({
                 href={resumeHref}
                 data-sr-item=""
                 data-sr="left"
-                className="group flex w-[256px] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-300 ease-out active:scale-[0.99] hover:-translate-y-1 hover:border-[#87ab69] hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] sm:w-[296px] sm:p-5 cursor-pointer"
+                className="group flex min-w-0 w-[calc(100vw-4.125rem)] max-w-[256px] shrink-0 flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-300 ease-out active:scale-[0.99] hover:-translate-y-1 hover:border-[#87ab69] hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] sm:w-[296px] sm:max-w-none sm:p-5 cursor-pointer"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                <div className="min-w-0">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       {module.subject ? (
-                        <Badge tone="leaf">{module.subject.name}</Badge>
+                        <Badge tone="leaf" className="max-w-full break-words [overflow-wrap:anywhere]">
+                          {module.subject.name}
+                        </Badge>
                       ) : (
                         <Badge tone="sage">Core Module</Badge>
                       )}
@@ -614,12 +624,12 @@ export function ModuleHorizontalTrack({
                     <ProgressRing percent={percent} size={38} />
                   </div>
 
-                  <h4 className="mt-3 text-base font-bold leading-snug text-[#0F2E12] transition-colors group-hover:text-[#245A1F]">
+                  <h4 className="mt-3 min-w-0 break-words text-base font-bold leading-snug text-[#0F2E12] [overflow-wrap:anywhere] transition-colors group-hover:text-[#245A1F]">
                     {module.title}
                   </h4>
 
                   {module.subtitle && (
-                    <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
+                    <p className="mt-1 min-w-0 break-words text-xs leading-relaxed text-[#606F49] [overflow-wrap:anywhere]">
                       {module.subtitle}
                     </p>
                   )}

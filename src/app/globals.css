@@ -281,7 +281,7 @@ textarea,
 /* ==========================================================================
    8-Pattern Scroll Choreography Primitives
    1. Sticky positioning  - Headers pin, then hand off (.pq-sticky-handoff)
-   2. Scroll anchors      - Jump targets clear the sticky header (no scroll snap)
+   2. Scroll anchors      - Jump targets clear sticky UI; Dashboard section 02 snaps
    3. Scroll triggered    - Fades in on enter (.sr-reveal / [data-sr])
    4. Scroll driven       - Progress follows scroll ([data-sr-progress-bar])
    5. Zoom on scroll      - Image grows as it passes ([data-sr-zoom])
@@ -308,8 +308,8 @@ textarea,
     transform 240ms var(--pq-ease-out);
 }
 
-/* 2. Scroll anchors: no scroll snapping anywhere, so scrolling always stays free and smooth.
-   These offsets only make jump links and scrollIntoView land below the sticky header & search. */
+/* 2. Scroll anchors: pages scroll freely by default; Dashboard section 02 opts into
+   proximity snapping for its scrollytelling cards. Offsets clear the sticky stack. */
 .pq-search-anchor {
   scroll-margin-top: calc(var(--pq-header-h, 56px) + 18.75rem);
 }
@@ -337,6 +337,15 @@ textarea,
   .pq-scrolly-step {
     scroll-margin-top: calc(var(--pq-header-h, 64px) + 4.25rem);
   }
+}
+
+html[data-pq-dashboard-practice-snap="true"] {
+  scroll-snap-type: y proximity;
+}
+
+html[data-pq-dashboard-practice-snap="true"] .pq-scrolly-step {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 /* Section 02 Scrollytelling Panel: clean uniform 1px border (never left-heavy), subtle natural shadow */
@@ -509,6 +518,7 @@ textarea,
 .sr-reveal.sr-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  will-change: auto;
 }
 
 /* 4. Scroll driven: Progress bar follows scroll position (0 -> 1) */
@@ -538,6 +548,30 @@ textarea,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  html[data-pq-dashboard-practice-snap="true"] {
+    scroll-snap-type: none;
+  }
+
+  .pq-dashboard-module-track {
+    min-height: 0 !important;
+  }
+
+  .pq-dashboard-module-track [data-sr-hscroll-pin] {
+    position: static !important;
+    top: auto !important;
+    overflow: visible !important;
+  }
+
+  .pq-dashboard-module-track [data-sr-hscroll-track] {
+    width: 100% !important;
+    flex-wrap: wrap;
+    transform: none !important;
+  }
+
   .sr-reveal,
   .pq-stage-scene,
   .pq-stage-el,
@@ -2224,6 +2258,34 @@ html.dark .pq-module-delete-overlay {
    Admin-managed site theme tokens. Each database theme stores a linked pair of
    light/dark palettes; the current `html.dark` state selects the matching set.
    ========================================================================== */
+[data-pq-account-theme-scope="true"] {
+  background-color: var(--pq-site-page-light, #f3f6f0);
+  color: var(--pq-site-text-light, #0f2e12);
+}
+
+html.dark [data-pq-account-theme-scope="true"] {
+  background-color: var(--pq-site-page-dark, #0b170d);
+  color: var(--pq-site-text-dark, #eaf4e2);
+}
+
+[data-pq-account-theme-scope="true"][data-pq-account-theme-image="true"] {
+  background-image: var(--pq-site-image-light, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+html.dark [data-pq-account-theme-scope="true"][data-pq-account-theme-image="true"] {
+  background-image: var(--pq-site-image-dark, none);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-pq-account-theme-scope="true"] {
+    transition: background-color 260ms ease, color 260ms ease;
+  }
+}
+
 html[data-pq-site-theme="active"] body {
   background-color: var(--pq-site-page-light, #f3f6f0) !important;
   color: var(--pq-site-text-light, #0f2e12) !important;
