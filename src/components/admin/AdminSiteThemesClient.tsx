@@ -633,17 +633,20 @@ export function AdminSiteThemesClient({
           </div>
           <label className="flex min-w-52 flex-col gap-1 text-[11px] font-semibold text-[#4b6043]">
             Palette source
-            <select
-              value={sourceId ?? ""}
-              disabled={pending}
-              onChange={(event) => selectModeSource(mode, event.target.value)}
-              className="min-h-9 rounded-lg border border-[#c7ddb5] bg-white px-2.5 text-xs text-[#0F2E12]"
-            >
-              <option value="">Custom palette (unlink)</option>
-              {sources.map((source) => (
-                <option key={source.id} value={source.id}>{source.name} · {mode}</option>
-              ))}
-            </select>
+            <div className="relative w-full">
+              <select
+                value={sourceId ?? ""}
+                disabled={pending}
+                onChange={(event) => selectModeSource(mode, event.target.value)}
+                className="min-h-9 w-full appearance-none rounded-lg border border-[#c7ddb5] bg-white px-2.5 pr-9 text-xs text-[#0F2E12] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#3F7A2E] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="">Custom palette (unlink)</option>
+                {sources.map((source) => (
+                  <option key={source.id} value={source.id}>{source.name} · {mode}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#606F49]" aria-hidden="true" />
+            </div>
           </label>
         </div>
 

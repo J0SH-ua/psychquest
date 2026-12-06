@@ -94,6 +94,7 @@ export function UserMenu({
   const [livePatch, setLivePatch] = useState<PreviewProfileOverrides>({});
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [themeBrowserOpen, setThemeBrowserOpen] = useState(false);
   const [themeNotice, setThemeNotice] = useState<{
     message: string;
     isError: boolean;
@@ -162,6 +163,7 @@ export function UserMenu({
     }
     setHoverIdx(null);
     setThemeMenuOpen(false);
+    setThemeBrowserOpen(false);
     setThemeNotice(null);
     setMounted(true);
     requestAnimationFrame(() => {
@@ -172,6 +174,7 @@ export function UserMenu({
   const closeMenu = useCallback(() => {
     setVisible(false);
     setThemeMenuOpen(false);
+    setThemeBrowserOpen(false);
     setThemeNotice(null);
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
@@ -256,6 +259,7 @@ export function UserMenu({
 
   const renderThemePicker = (surface: "mobile" | "desktop") => {
     const optionsId = `${themeMenuId}-${surface}`;
+    const themeBrowserId = `${optionsId}-browser`;
     const currentThemeLabel =
       selectedThemeId === null
         ? `Site default · ${siteDefaultTheme.name}`
@@ -270,6 +274,7 @@ export function UserMenu({
           aria-controls={optionsId}
           onClick={() => {
             setThemeMenuOpen((open) => !open);
+            setThemeBrowserOpen(false);
             setThemeNotice(null);
           }}
           className={`pq-user-menu-option flex w-full items-center justify-between gap-2 rounded-xl text-left transition-colors hover:bg-[#F4F7F1] ${
@@ -295,78 +300,146 @@ export function UserMenu({
         </button>
 
         {themeMenuOpen && (
-          <div id={optionsId} className="space-y-1">
-            <div
-              role="radiogroup"
-              aria-label="Choose a theme"
-              className="pq-scroll-y max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-1.5"
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={selectedThemeId === null}
-                disabled={isSavingTheme}
-                onClick={() => void handleThemeSelect(null)}
-                className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                  selectedThemeId === null
-                    ? "bg-[#DCEBCA] text-[#0F2E12]"
-                    : "text-[#0F2E12] hover:bg-white"
-                }`}
+          <div id={optionsId} className="space-y-1.5">
+            <div className="flex items-center gap-2.5 rounded-xl border border-[#ddead1] bg-[#F8FAF6] px-2.5 py-2">
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-[#c7ddb5]"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-[#c7ddb5]"
-                >
-                  <span className="h-full w-1/2" style={{ backgroundColor: siteDefaultTheme.light.page }} />
-                  <span className="h-full w-1/2" style={{ backgroundColor: siteDefaultTheme.light.accent }} />
+                <span className="h-full w-1/2" style={{ backgroundColor: activeTheme.light.page }} />
+                <span className="h-full w-1/2" style={{ backgroundColor: activeTheme.light.accent }} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#606F49]">
+                  Current theme
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold">Use site default</span>
-                  <span className="block truncate text-[10px] text-[#606F49]">
-                    {siteDefaultTheme.name}
-                  </span>
+                <span className="block truncate text-xs font-semibold text-[#0F2E12]">
+                  {currentThemeLabel}
                 </span>
-                {selectedThemeId === null && (
-                  <Check className="h-4 w-4 shrink-0 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
-                )}
-              </button>
+              </span>
+              <Check className="h-4 w-4 shrink-0 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+            </div>
 
-              {selectableThemes.map((theme) => {
-                const isSelected = selectedThemeId === theme.id;
-                return (
+            <button
+              type="button"
+              aria-expanded={themeBrowserOpen}
+              aria-controls={themeBrowserId}
+              onClick={() => {
+                setThemeBrowserOpen((open) => !open);
+                setThemeNotice(null);
+              }}
+              className="pq-user-menu-option flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[#F4F7F1]"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E6F0DF] text-[#245A1F]">
+                <Palette className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-semibold text-[#0F2E12]">More</span>
+                <span className="block truncate text-[10px] text-[#606F49]">
+                  Browse presets and saved themes
+                </span>
+              </span>
+              <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#606F49]">
+                {selectableThemes.length}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-[#728359] transition-transform duration-200 ${
+                  themeBrowserOpen ? "rotate-180" : ""
+                }`}
+                strokeWidth={1.9}
+                aria-hidden="true"
+              />
+            </button>
+
+            {themeBrowserOpen && (
+              <div id={themeBrowserId} className="rounded-xl border border-[#ddead1] bg-[#F8FAF6] p-2">
+                <div className="mb-1.5">
+                  <h3 className="truncate text-xs font-bold text-[#0F2E12]">More themes</h3>
+                  <p className="text-[10px] text-[#606F49]">Presets and admin-saved themes</p>
+                </div>
+
+                {selectableThemes.length === 0 && (
+                  <div className="mb-1.5 rounded-lg border border-dashed border-[#c7ddb5] bg-white px-2.5 py-2 text-center" role="status">
+                    <p className="text-[11px] font-semibold text-[#0F2E12]">No other themes are available yet</p>
+                    <p className="mt-0.5 text-[10px] leading-relaxed text-[#606F49]">
+                      You can keep using the site default until presets or saved themes are added.
+                    </p>
+                  </div>
+                )}
+
+                <div
+                  role="radiogroup"
+                  aria-label="Choose a theme"
+                  className="pq-scroll-y max-h-56 space-y-1 overflow-y-auto rounded-lg border border-[#ddead1] bg-white p-1.5"
+                >
                   <button
-                    key={theme.id}
                     type="button"
                     role="radio"
-                    aria-checked={isSelected}
+                    aria-checked={selectedThemeId === null}
                     disabled={isSavingTheme}
-                    onClick={() => void handleThemeSelect(theme.id)}
+                    onClick={() => void handleThemeSelect(null)}
                     className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                      isSelected
+                      selectedThemeId === null
                         ? "bg-[#DCEBCA] text-[#0F2E12]"
-                        : "text-[#0F2E12] hover:bg-white"
+                        : "text-[#0F2E12] hover:bg-[#F8FAF6]"
                     }`}
                   >
                     <span
                       aria-hidden="true"
                       className="flex h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-[#c7ddb5]"
                     >
-                      <span className="h-full w-1/2" style={{ backgroundColor: theme.light.page }} />
-                      <span className="h-full w-1/2" style={{ backgroundColor: theme.light.accent }} />
+                      <span className="h-full w-1/2" style={{ backgroundColor: siteDefaultTheme.light.page }} />
+                      <span className="h-full w-1/2" style={{ backgroundColor: siteDefaultTheme.light.accent }} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-semibold">{theme.name}</span>
-                      <span className="block text-[10px] text-[#606F49]">
-                        {theme.isPreset ? "Built-in preset" : "Saved by an admin"}
+                      <span className="block truncate text-xs font-semibold">Use site default</span>
+                      <span className="block truncate text-[10px] text-[#606F49]">
+                        {siteDefaultTheme.name}
                       </span>
                     </span>
-                    {isSelected && (
+                    {selectedThemeId === null && (
                       <Check className="h-4 w-4 shrink-0 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
                     )}
                   </button>
-                );
-              })}
-            </div>
+
+                  {selectableThemes.map((theme) => {
+                    const isSelected = selectedThemeId === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={isSavingTheme}
+                        onClick={() => void handleThemeSelect(theme.id)}
+                        className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                          isSelected
+                            ? "bg-[#DCEBCA] text-[#0F2E12]"
+                            : "text-[#0F2E12] hover:bg-[#F8FAF6]"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-[#c7ddb5]"
+                        >
+                          <span className="h-full w-1/2" style={{ backgroundColor: theme.light.page }} />
+                          <span className="h-full w-1/2" style={{ backgroundColor: theme.light.accent }} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold">{theme.name}</span>
+                          <span className="block text-[10px] text-[#606F49]">
+                            {theme.isPreset ? "Built-in preset" : "Saved by an admin"}
+                          </span>
+                        </span>
+                        {isSelected && (
+                          <Check className="h-4 w-4 shrink-0 text-[#245A1F]" strokeWidth={2.2} aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {isSavingTheme && (
               <p className="flex items-center gap-2 px-2.5 py-1.5 text-[10px] font-medium text-[#606F49]" role="status">
