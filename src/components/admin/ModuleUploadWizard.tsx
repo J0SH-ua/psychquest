@@ -126,7 +126,7 @@ export function ModuleUploadWizard({
           categoryName: subjects[0]?.categoryName ?? "Imported modules",
           difficulty: "intermediate" as DifficultyLevel,
           year_levels: [1],
-          exam_periods: ["prelims"] as ExamPeriod[],
+          exam_periods: [] as ExamPeriod[],
           authors: [],
           tags: [imported.kind.toUpperCase()],
           status: "published",
@@ -218,7 +218,7 @@ export function ModuleUploadWizard({
     >
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-base font-bold text-[#0F2E12] sm:text-lg">
-          Import a document
+          Import a Document
         </h2>
         {onClose && (
           <button

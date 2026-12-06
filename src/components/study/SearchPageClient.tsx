@@ -32,20 +32,20 @@ const SEARCH_GUIDE_STEPS = [
   {
     num: "01",
     badge: "Key Terms",
-    title: "Bolded psychology concepts",
+    title: "Bolded Psychology Concepts",
     copy: "Search any bolded term or theorist to surface its exact contextual sentence across published modules.",
   },
   {
     num: "02",
     badge: "Section Jump",
-    title: "Direct section deep-links",
+    title: "Direct Section Deep-Links",
     copy: "Tap any matching passage card to open the Module Reader right at that section without losing your place.",
   },
   {
     num: "03",
-    badge: "Snap & Browse",
-    title: "Sticky search + snap groups",
-    copy: "Keep the search bar pinned while snapping smoothly between matching module groups and suggested topics.",
+    badge: "Jump & Browse",
+    title: "Sticky Search + Jump Links",
+    copy: "Keep the search bar pinned while jumping smoothly between matching module groups and suggested topics.",
   },
 ];
 
@@ -101,7 +101,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {/* PATTERN 1 (STICKY POSITIONING) + PATTERN 2 (SCROLL SNAP) SEARCH COMMAND BAR */}
+      {/* PATTERN 1 (STICKY POSITIONING) + JUMP-LINK SEARCH COMMAND BAR */}
       <div
         data-sr="up"
         className={`pq-sticky-search rounded-2xl border p-3.5 backdrop-blur-md sm:rounded-3xl sm:p-4 ${
@@ -123,7 +123,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
             aria-hidden="true"
           />
           <label htmlFor="global-study-search" className="sr-only">
-            Search modules, sections, and key terms
+            Search Modules, Sections, and Key Terms
           </label>
           <input
             id="global-study-search"
@@ -165,7 +165,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
           )}
         </form>
 
-        {/* Pattern 2 Scroll-Snap Rail: Result Group Jump Chips + Suggested Terms */}
+        {/* Scrollable Rail: Result Group Jump Chips + Suggested Terms */}
         <div className="mt-2.5 flex items-center gap-2">
           <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#4b6043]">
             <Sparkles
@@ -173,14 +173,14 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
               strokeWidth={2}
               aria-hidden="true"
             />
-            <span>{hasResults ? "Snap to:" : "Try:"}</span>
+            <span>{hasResults ? "Jump to:" : "Try:"}</span>
           </span>
 
           <div
             aria-label={
               hasResults ? "Jump to search result group" : "Suggested search terms"
             }
-            className="pq-scroll-x pq-snap-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-1"
+            className="pq-scroll-x flex max-w-full min-w-0 flex-1 items-center gap-1.5 pb-1"
           >
             {hasResults &&
               data.searchGroups.map((group, idx) => (
@@ -189,7 +189,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                   href={`#search-group-${group.slug}`}
                   data-sr-spy-link={`search-group-${group.slug}`}
                   data-active={idx === 0 ? "true" : "false"}
-                  className="pq-snap-item inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
+                  className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
                 >
                   <BookOpen className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                   <span>{group.title}</span>
@@ -201,7 +201,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
               <a
                 href="#search-matching-modules"
                 data-sr-spy-link="search-matching-modules"
-                className="pq-snap-item inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-[#c7ddb5] bg-white px-3 py-1 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#EEF3E9] data-[active=true]:border-[#0F2E12] data-[active=true]:bg-[#0F2E12] data-[active=true]:text-white"
               >
                 <Layers className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                 <span>Modules ({data.matchingModules.length})</span>
@@ -219,7 +219,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                     setQueryText(term);
                     updateUrlQuery(term);
                   }}
-                  className={`pq-snap-item shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     active
                       ? "bg-[#245A1F] text-white"
                       : "border border-[#ddead1] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
@@ -261,7 +261,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                 </span>
                 <BlurText
                   as="h2"
-                  text="Search across every published module"
+                  text="Search Across Every Published Module"
                   className="mt-3.5 text-base font-bold text-[#0F2E12] sm:text-xl"
                 />
                 <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#606F49] sm:text-sm">
@@ -352,14 +352,14 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
           </div>
         ) : (
           <div className="space-y-8">
-            {/* SECTION PASSAGE & KEY-TERM HITS (Pattern 2 Vertical Scroll-Snap Groups + Pattern 3 Staggered Reveal) */}
+            {/* SECTION PASSAGE & KEY-TERM HITS (Pattern 3 Staggered Reveal) */}
             {data.searchGroups.length > 0 && (
               <section id="search-passages" className="space-y-4">
                 <div className="flex items-baseline justify-between gap-2 border-b border-[#EEF3E9] pb-2.5">
                   <div>
                     <BlurText
                       as="h2"
-                      text="Section & key-term passages"
+                      text="Section & Key-Term Passages"
                       triggerKey={data.query}
                       className="text-lg font-bold text-[#0F2E12] sm:text-xl"
                     />
@@ -384,7 +384,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                       id={`search-group-${group.slug}`}
                       data-sr-spy-section=""
                       data-sr-item=""
-                      className={`${gIdx > 0 ? "pq-search-snap-target " : ""}overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#95bb72]`}
+                      className={`${gIdx > 0 ? "pq-search-anchor " : ""}overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-colors hover:border-[#95bb72]`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3 sm:px-5">
                         <div className="flex items-center gap-2">
@@ -401,7 +401,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                           href={`/study/${group.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[#245A1F] hover:underline"
                         >
-                          <span>Open module</span>
+                          <span>Open Module</span>
                           <ArrowRight
                             className="h-3.5 w-3.5"
                             strokeWidth={2}
@@ -422,7 +422,7 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                                 {hit.section_title ?? "Module Section"}
                               </p>
                               <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#245A1F]">
-                                <span>Read section</span>
+                                <span>Read Section</span>
                                 <ArrowRight
                                   className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                                   strokeWidth={2}
@@ -442,17 +442,17 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
               </section>
             )}
 
-            {/* MATCHING MODULES (Snap-Aligned Section + Pattern 2 Horizontal Snap Rail on Mobile) */}
+            {/* MATCHING MODULES (Horizontal Scroll Rail on Mobile) */}
             {data.matchingModules.length > 0 && (
               <section
                 id="search-matching-modules"
                 data-sr-spy-section=""
-                className={`${data.searchGroups.length > 0 ? "pq-search-snap-target " : ""}space-y-4`}
+                className={`${data.searchGroups.length > 0 ? "pq-search-anchor " : ""}space-y-4`}
               >
                 <div className="flex items-baseline justify-between gap-2 border-b border-[#EEF3E9] pb-2.5">
                   <div>
                     <h2 className="text-lg font-bold text-[#0F2E12] sm:text-xl">
-                      Matching modules
+                      Matching Modules
                     </h2>
                     <p className="mt-0.5 text-xs text-[#606F49]">
                       <CountUp value={data.matchingModules.length} />{" "}
@@ -465,12 +465,12 @@ export function SearchPageClient({ data }: { data: SearchPagePayload }) {
                   data-sr-group=""
                   data-sr="up"
                   data-sr-stagger="55"
-                  className="pq-scroll-x pq-snap-x flex gap-4 pb-2 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 xl:grid-cols-3"
+                  className="pq-scroll-x flex gap-4 pb-2 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 xl:grid-cols-3"
                 >
                   {data.matchingModules.map((mod) => (
                     <div
                       key={mod.id}
-                      className="pq-snap-item w-[84vw] max-w-[340px] shrink-0 md:w-auto md:max-w-none"
+                      className="w-[84vw] max-w-[340px] shrink-0 md:w-auto md:max-w-none"
                     >
                       <StudyModuleCard module={mod} />
                     </div>

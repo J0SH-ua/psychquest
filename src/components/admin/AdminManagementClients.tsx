@@ -55,6 +55,7 @@ import {
   restorePreviewCatalogModule,
 } from "@/lib/preview-store";
 import type { QuestionType } from "@/types/db";
+import { dialog } from "@/components/ui/Dialog";
 
 function StatusBanner({
   status,
@@ -186,6 +187,13 @@ export function AdminLabelsClient({
                   aria-label={`Delete ${c.name}`}
                   onClick={() =>
                     startTransition(async () => {
+                      const ok = await dialog.confirm({
+                        title: "Delete Category?",
+                        message: `"${c.name}" will be deleted. This can't be undone.`,
+                        confirmLabel: "Delete Category",
+                        tone: "danger",
+                      });
+                      if (!ok) return;
                       const res = await deleteLabel({
                         kind: "category",
                         id: c.id,
@@ -287,6 +295,13 @@ export function AdminLabelsClient({
                     aria-label={`Delete ${s.name}`}
                     onClick={() =>
                       startTransition(async () => {
+                        const ok = await dialog.confirm({
+                          title: "Delete Subject?",
+                          message: `"${s.name}" will be deleted. This can't be undone.`,
+                          confirmLabel: "Delete Subject",
+                          tone: "danger",
+                        });
+                        if (!ok) return;
                         const res = await deleteLabel({
                           kind: "subject",
                           id: s.id,
@@ -309,7 +324,7 @@ export function AdminLabelsClient({
 
       {/* TAGS */}
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
-        <h2 className="text-base font-bold text-[#0F2E12]">Module tags</h2>
+        <h2 className="text-base font-bold text-[#0F2E12]">Module Tags</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -345,7 +360,7 @@ export function AdminLabelsClient({
             className="inline-flex min-h-10 items-center gap-1 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Add tag</span>
+            <span>Add Tag</span>
           </button>
         </form>
 
@@ -362,6 +377,13 @@ export function AdminLabelsClient({
                 aria-label={`Delete tag ${t.name}`}
                 onClick={() =>
                   startTransition(async () => {
+                    const ok = await dialog.confirm({
+                      title: "Delete Tag?",
+                      message: `The tag "${t.name}" will be removed from every module that uses it.`,
+                      confirmLabel: "Delete Tag",
+                      tone: "danger",
+                    });
+                    if (!ok) return;
                     const res = await deleteLabel({ kind: "tag", id: t.id });
                     if (!res.ok)
                       setStatusMsg({ kind: "error", text: res.message });
@@ -426,7 +448,7 @@ export function AdminChallengesClient({
         <div className="flex items-center gap-2">
           <Clock className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Create timed challenge
+            Create Timed Challenge
           </h2>
         </div>
 
@@ -467,7 +489,7 @@ export function AdminChallengesClient({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Challenge title *
+                Challenge Title *
               </label>
               <input
                 type="text"
@@ -496,7 +518,7 @@ export function AdminChallengesClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Question count (5–100)
+                Question Count (5–100)
               </label>
               <input
                 type="number"
@@ -510,7 +532,7 @@ export function AdminChallengesClient({
 
             <div>
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Time limit (seconds, 60–3600)
+                Time Limit (Seconds, 60–3600)
               </label>
               <input
                 type="number"
@@ -526,7 +548,7 @@ export function AdminChallengesClient({
 
           <div>
             <span className="block text-xs font-semibold text-[#4b6043]">
-              Included modules *
+              Included Modules *
             </span>
             <div className="mt-2 flex flex-wrap gap-2">
               {modules.map((m) => {
@@ -568,7 +590,7 @@ export function AdminChallengesClient({
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
             )}
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Create challenge</span>
+            <span>Create Challenge</span>
           </button>
         </form>
       </section>
@@ -624,6 +646,13 @@ export function AdminChallengesClient({
                 aria-label={`Delete ${c.title}`}
                 onClick={() =>
                   startTransition(async () => {
+                    const ok = await dialog.confirm({
+                      title: "Delete Challenge?",
+                      message: `"${c.title}" and every student attempt and leaderboard entry for it will be permanently deleted. This can't be undone.`,
+                      confirmLabel: "Delete Challenge",
+                      tone: "danger",
+                    });
+                    if (!ok) return;
                     await deleteChallenge(c.id);
                     router.refresh();
                   })
@@ -684,7 +713,7 @@ export function AdminUsersClient({
       <section className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-7">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
-          <h2 className="text-lg font-bold text-[#0F2E12]">Create account</h2>
+          <h2 className="text-lg font-bold text-[#0F2E12]">Create Account</h2>
         </div>
 
         <form
@@ -765,7 +794,7 @@ export function AdminUsersClient({
             className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#245A1F] px-4 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>Create user</span>
+            <span>Create User</span>
           </button>
         </form>
       </section>
@@ -814,6 +843,22 @@ export function AdminUsersClient({
                   disabled={pending || isPreviewMode}
                   onClick={() =>
                     startTransition(async () => {
+                      const ok = await dialog.confirm(
+                        u.role === "admin"
+                          ? {
+                              title: "Remove Admin Access?",
+                              message: `@${u.username} will become a student and lose access to the admin workspace.`,
+                              confirmLabel: "Make Student",
+                              tone: "warning",
+                            }
+                          : {
+                              title: "Make This User an Admin?",
+                              message: `@${u.username} will get full admin access: editing and deleting modules, managing users and changing settings.`,
+                              confirmLabel: "Make Admin",
+                              tone: "warning",
+                            },
+                      );
+                      if (!ok) return;
                       const res = await setRole({
                         userId: u.id,
                         role: u.role === "admin" ? "student" : "admin",
@@ -827,7 +872,7 @@ export function AdminUsersClient({
                 >
                   <Shield className="h-3.5 w-3.5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
                   <span>
-                    {u.role === "admin" ? "Make student" : "Make admin"}
+                    {u.role === "admin" ? "Make Student" : "Make Admin"}
                   </span>
                 </button>
 
@@ -836,6 +881,15 @@ export function AdminUsersClient({
                   disabled={pending || isPreviewMode || u.id === currentUserId}
                   onClick={() =>
                     startTransition(async () => {
+                      if (u.is_active) {
+                        const ok = await dialog.confirm({
+                          title: "Deactivate Account?",
+                          message: `@${u.username} will be signed out and won't be able to sign in until the account is reactivated.`,
+                          confirmLabel: "Deactivate",
+                          tone: "warning",
+                        });
+                        if (!ok) return;
+                      }
                       const res = await setActive({
                         userId: u.id,
                         active: !u.is_active,
@@ -876,6 +930,13 @@ export function AdminUsersClient({
                     aria-label={`Delete ${u.username}`}
                     onClick={() =>
                       startTransition(async () => {
+                        const ok = await dialog.confirm({
+                          title: "Delete User Permanently?",
+                          message: `@${u.username}'s account, progress, quiz history and profile picture will be permanently deleted. This can't be undone.`,
+                          confirmLabel: "Delete User",
+                          tone: "danger",
+                        });
+                        if (!ok) return;
                         const res = await deleteUser(u.id);
                         if (!res.ok)
                           setStatusMsg({ kind: "error", text: res.message });
@@ -936,7 +997,14 @@ export function AdminTrashClient({
     setLocalSections(sections);
   }
 
-  function handlePurgeModule(module: { id: string; title: string }) {
+  async function handlePurgeModule(module: { id: string; title: string }) {
+    const ok = await dialog.confirm({
+      title: "Delete Module Forever?",
+      message: `"${module.title}" will be permanently deleted with its sections, questions, flashcards, pictures and original document. This can't be undone.`,
+      confirmLabel: "Delete Forever",
+      tone: "danger",
+    });
+    if (!ok) return;
     setStatusMsg(null);
     setDeletingModuleId(module.id);
     setCompletedDeleteModuleId(null);
@@ -987,7 +1055,7 @@ export function AdminTrashClient({
           <div className="flex items-center gap-2">
             <Trash2 className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
             <h2 className="text-lg font-bold text-[#0F2E12]">
-              Trashed modules &amp; sections
+              Trashed Modules &amp; Sections
             </h2>
           </div>
 
@@ -997,6 +1065,13 @@ export function AdminTrashClient({
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {
+                  const ok = await dialog.confirm({
+                    title: "Purge Expired Items?",
+                    message: "Every trashed module and section past the retention window will be permanently deleted. This can't be undone.",
+                    confirmLabel: "Purge Expired Items",
+                    tone: "danger",
+                  });
+                  if (!ok) return;
                   const res = await purgeExpired();
                   if (res.ok) {
                     setStatusMsg({
@@ -1010,7 +1085,7 @@ export function AdminTrashClient({
               }
               className="rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3.5 py-1.5 text-xs font-semibold text-[#0F2E12] hover:bg-[#EEF3E9] cursor-pointer"
             >
-              Purge expired items
+              Purge Expired Items
             </button>
           )}
         </div>
@@ -1085,10 +1160,10 @@ export function AdminTrashClient({
                           <button
                             type="button"
                             disabled={pending || isDeleting}
-                            onClick={() => handlePurgeModule(m)}
+                            onClick={() => void handlePurgeModule(m)}
                             className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                           >
-                            Delete forever
+                            Delete Forever
                           </button>
                         </div>
                         {isDeleting && (
@@ -1154,6 +1229,13 @@ export function AdminTrashClient({
                           disabled={pending}
                           onClick={() =>
                             startTransition(async () => {
+                              const ok = await dialog.confirm({
+                                title: "Delete Section Forever?",
+                                message: `${s.title ? `"${s.title}"` : "This section"} will be permanently deleted. This can't be undone.`,
+                                confirmLabel: "Delete Forever",
+                                tone: "danger",
+                              });
+                              if (!ok) return;
                               const res = await purgeSection(s.id);
                               if (!res.ok) {
                                 setStatusMsg({
@@ -1171,7 +1253,7 @@ export function AdminTrashClient({
                           }
                           className="inline-flex min-h-8 items-center rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                         >
-                          Delete forever
+                          Delete Forever
                         </button>
                       </div>
                     </li>
@@ -1226,7 +1308,7 @@ export function AdminSettingsClient({
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Platform settings
+            Platform Settings
           </h2>
         </div>
 
@@ -1256,7 +1338,7 @@ export function AdminSettingsClient({
 
         <div className="max-w-xs">
           <label className="block text-xs font-semibold text-[#4b6043] sm:text-sm">
-            Trash retention window (days)
+            Trash Retention Window (Days)
           </label>
           <input
             type="number"
@@ -1304,7 +1386,7 @@ export function AdminSettingsClient({
           }}
           className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
         >
-          Save settings
+          Save Settings
         </button>
       </section>
     </div>
@@ -1330,7 +1412,7 @@ export function AdminAuditClient({
         <div className="flex items-center gap-2">
           <ClipboardList className="h-5 w-5 text-[#245A1F]" strokeWidth={2} aria-hidden="true" />
           <h2 className="text-lg font-bold text-[#0F2E12]">
-            Security &amp; content audit log
+            Security &amp; Content Audit Log
           </h2>
         </div>
 
