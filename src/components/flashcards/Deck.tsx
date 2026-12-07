@@ -190,6 +190,9 @@ export function Deck({
   const shuffleSoundTimerRef = useRef<number | null>(null);
   const [shuffleAnimating, setShuffleAnimating] = useState(false);
   const [shuffleCardsPreview, setShuffleCardsPreview] = useState<EnrichedDeckCard[]>([]);
+  const [shuffledCardKey, setShuffledCardKey] = useState<string | null>(null);
+  const [shuffleCardMinHeight, setShuffleCardMinHeight] = useState<number | null>(null);
+  const shuffleCardRef = useRef<HTMLDivElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
@@ -452,6 +455,8 @@ export function Deck({
   const handleReview = useCallback(
     (result: "know" | "learning") => {
       if (!card || pending) return;
+      setShuffledCardKey(null);
+      setShuffleCardMinHeight(null);
       setMessage(null);
 
       startTransition(async () => {
@@ -815,6 +820,8 @@ export function Deck({
                 onClick={() => {
                   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                   const shuffled = shuffleCards(queue);
+                  setShuffleCardMinHeight(shuffleCardRef.current?.getBoundingClientRect().height ?? null);
+                  setShuffledCardKey(shuffled[0]?.key ?? null);
                   if (!reducedMotion) {
                     // The outgoing card starts on top; the new first card settles on top.
                     setShuffleCardsPreview([shuffled[1] ?? queue[1], shuffled[0], queue[0]]);
@@ -1134,7 +1141,7 @@ export function Deck({
                 </button>
               </div>
             )}
-            <div className="pq-flashcard-shuffle" data-shuffling={shuffleAnimating ? "true" : "false"}>
+            <div ref={shuffleCardRef} className="pq-flashcard-shuffle" data-shuffling={shuffleAnimating ? "true" : "false"}>
               {shuffleAnimating && (
                 <div className="pq-shuffle-scene" aria-hidden="true">
                   <div className="pq-shuffle-deck">
@@ -1165,6 +1172,12 @@ export function Deck({
                                 ))}
                               </ol>
                             )}
+                            {previewCard.card_type === "fill_blank" && (
+                              <div className="mt-5 space-y-2.5 text-left">
+                                <div className="pq-flashcard-fill-answer flex min-h-11 w-full items-center rounded-xl border border-[#c7ddb5] bg-white/75 px-3.5 py-2 text-sm font-medium text-[#606F49]">Type the missing word…</div>
+                                <div className="pq-flashcard-check-answer inline-flex min-h-9 items-center rounded-lg border border-[#87ab69] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#245A1F]">Check Answer</div>
+                              </div>
+                            )}
                             {image && (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img src={image} alt="" className="mx-auto mt-4 max-h-40 rounded-xl object-contain" />
@@ -1178,7 +1191,7 @@ export function Deck({
                 </div>
               )}
               <div inert={shuffleAnimating}>
-            <AnimatedContentSwap swapKey={card.key} direction="forward">
+            <AnimatedContentSwap swapKey={card.key} direction="forward" className={card.key === shuffledCardKey ? "pq-shuffle-no-swap" : ""}>
               <div className="pq-flip-stage">
                 <div
                   role="group"
@@ -1190,6 +1203,7 @@ export function Deck({
                   {/* FRONT PHYSICAL FACE */}
                   <div
                     aria-hidden={flipped}
+                    style={card.key === shuffledCardKey && shuffleCardMinHeight !== null ? { minHeight: shuffleCardMinHeight } : undefined}
                     className="pq-flip-card-face pq-flip-card-front flex min-h-[320px] w-full flex-col items-center justify-between rounded-3xl border border-[#95bb72]/75 p-6 shadow-card sm:min-h-[370px] sm:p-10"
                   >
                     <div className="pq-flashcard-front-heading flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
@@ -1341,6 +1355,7 @@ export function Deck({
                   {/* BACK PHYSICAL FACE */}
                   <div
                     aria-hidden={!flipped}
+                    style={card.key === shuffledCardKey && shuffleCardMinHeight !== null ? { minHeight: shuffleCardMinHeight } : undefined}
                     className="pq-flip-card-face pq-flip-card-back flex min-h-[320px] w-full flex-col items-center justify-between rounded-3xl border border-[#b3cf99] p-6 shadow-card sm:min-h-[370px] sm:p-10"
                   >
                     <div className="flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#245A1F] sm:text-xs">
