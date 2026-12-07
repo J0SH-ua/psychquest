@@ -255,9 +255,9 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
       {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
       <aside
         data-sr="left" suppressHydrationWarning
-        className="hidden overflow-x-clip rounded-2xl border border-[#ddead1] bg-white shadow-card lg:block"
+        className="hidden max-h-[calc(100dvh-6.5rem)] min-h-0 overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:flex lg:flex-col"
       >
-        <div className="sticky top-0 z-20 flex items-center gap-2.5 rounded-t-[15px] bg-[#0F2E12] px-5 py-4 text-white">
+        <div className="z-20 flex shrink-0 items-center gap-2.5 bg-[#0F2E12] px-5 py-4 text-white">
           <SlidersHorizontal
             className="h-4 w-4 text-[#A9C78B]"
             strokeWidth={2}
@@ -268,7 +268,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
 
         <ul
           onMouseLeave={handleListLeave}
-          className="relative space-y-0.5 p-2"
+          className="pq-subtle-panel-scrollbar relative min-h-0 space-y-0.5 overflow-y-auto overscroll-contain p-2"
         >
           {/* Hover preview pill */}
           <span
@@ -361,7 +361,7 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
           })}
         </ul>
 
-        <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3">
+        <div className="shrink-0 border-t border-[#EEF3E9] bg-[#F8FAF6] px-4 py-3">
           <Link
             href="/"
             className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:text-[#3F7A2E] cursor-pointer"
