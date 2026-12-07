@@ -22,6 +22,8 @@ async function ChallengeResultsContent({
       expectedMode="challenge"
       serverResults={data.serverResults}
       isPreviewMode={data.isPreviewMode}
+      isGuestAttempt={data.isGuestAttempt}
+      isGuest={data.isGuest}
       previewTerms={data.previewTerms}
     />
   );
@@ -37,7 +39,7 @@ export default function ChallengeResultsPage({
       fallback={
         <CompactStatusSkeleton
           fullScreen
-          label="Loading challenge results"
+          label="Loading Challenge Results"
           sublabel="Gathering your answers and score."
         />
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useGuestAwareProgress } from "@/components/guest/GuestProgressViews";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2 } from "lucide-react";
 import type { StudyLibraryItem } from "@/lib/data/study";
@@ -12,13 +13,14 @@ function formatDifficulty(level: string | null) {
 }
 
 export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
-  const percent = module.progress?.percent ?? 0;
+  const progress = useGuestAwareProgress(module.id, module.progress);
+  const percent = progress?.percent ?? 0;
   const isResuming = percent > 0 && percent < 100;
   const isCompleted = percent >= 100;
   const coverUrl = moduleImageUrl(module.cover_path);
   const [coverFailed, setCoverFailed] = useState(false);
-  const resumeHref = module.progress?.last_section_id
-    ? `/study/${module.slug}?s=${module.progress.last_section_id}`
+  const resumeHref = progress?.last_section_id
+    ? `/study/${module.slug}?s=${progress.last_section_id}`
     : `/study/${module.slug}`;
 
   const subjectLabel =
@@ -29,7 +31,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
 
   return (
     <article
-      data-sr-item=""
+      data-sr-item="" suppressHydrationWarning
       className="group flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-[#ddead1] bg-white shadow-news transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#87ab69] hover:shadow-card motion-reduce:transform-none motion-reduce:transition-none"
     >
       <div>
@@ -47,14 +49,14 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
               loading="lazy"
               decoding="async"
               onError={() => setCoverFailed(true)}
-              data-sr-zoom=""
+              data-sr-zoom="" suppressHydrationWarning
               data-sr-zoom-min="0.96"
               data-sr-zoom-max="1.05"
               className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
             />
           ) : (
             <div
-              data-sr-zoom=""
+              data-sr-zoom="" suppressHydrationWarning
               data-sr-zoom-min="0.96"
               data-sr-zoom-max="1.05"
               data-pq-theme-gradient="accent"

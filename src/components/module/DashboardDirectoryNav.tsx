@@ -19,6 +19,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { notifyWorking } from "@/components/ui/NavigationFeedback";
+import { useIsGuest } from "@/components/guest/GuestMode";
 import { getPreferredScrollBehavior } from "@/lib/scroll-behavior";
 
 export type DashboardDirectoryItem = {
@@ -83,7 +84,10 @@ export function DashboardDirectoryNav({
   items: DashboardDirectoryItem[];
   overallProgress: number;
 }) {
+  const isGuest = useIsGuest();
   const [entered, setEntered] = useState(false);
+  // Stagger only during the entrance; afterwards color/hover respond immediately.
+  const [staggerDone, setStaggerDone] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [jumpingIdx, setJumpingIdx] = useState<number | null>(null);
@@ -97,7 +101,11 @@ export function DashboardDirectoryNav({
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(raf);
+    const staggerTimer = window.setTimeout(() => setStaggerDone(true), 1200);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(staggerTimer);
+    };
   }, []);
 
   // Sync mobile jump-rail pills (`[data-sr-spy-link]`) whenever activeIdx changes
@@ -324,7 +332,8 @@ export function DashboardDirectoryNav({
                 onFocus={() => setHoverIdx(idx)}
                 onBlur={handleListLeave}
                 style={{
-                  transitionDelay: entered ? `${20 + idx * 24}ms` : "0ms",
+                  transitionDelay:
+                    entered && !staggerDone ? `0ms, ${20 + idx * 24}ms, ${20 + idx * 24}ms` : "0ms",
                 }}
                 className={`cursor-pointer pq-sidenav-item group flex min-h-10 items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm ${
                   entered
@@ -393,12 +402,15 @@ export function DashboardDirectoryNav({
       <div className="border-t border-[#EEF3E9] bg-[#F8FAF6] px-5 py-4">
         <div className="flex items-center justify-between text-xs font-medium text-[#606F49]">
           <span className="font-semibold text-[#0F2E12]">Your Progress</span>
-          <Link
-            href="/account/progress"
-            className="font-semibold text-[#245A1F] hover:underline cursor-pointer"
-          >
-            View History
-          </Link>
+          {/* My Progress is an account page: hidden for guests. */}
+          {!isGuest && (
+            <Link
+              href="/account/progress"
+              className="font-semibold text-[#245A1F] hover:underline cursor-pointer"
+            >
+              View History
+            </Link>
+          )}
         </div>
         <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ddead1]">
           <div

@@ -10,6 +10,7 @@ import React, {
   useTransition,
 } from "react";
 import Link from "next/link";
+import { ModuleWorkspaceTabs } from "@/components/admin/ModuleWorkspaceTabs";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -552,14 +553,14 @@ function SectionBodyEditor({
       : selectedSectionLabel
         ? `Swap ${selectedSectionLabel} with ${numLabel}`
         : `Select ${numLabel} to swap with another section`
-    : `Drag ${numLabel} to reorder`;
+    : `Reorder ${numLabel}`;
   const reorderControlTitle = mobileZoomMode
     ? isSelectedForSwap
       ? "Tap this section again to unselect it."
       : selectedSectionLabel
         ? `Tap to swap positions with ${selectedSectionLabel}.`
         : "Tap anywhere on this section to select it, then tap another section to swap."
-    : "Drag anywhere on this section to reorder; use the arrow buttons for keyboard reordering";
+    : "Drag anywhere on this section to reorder; use the arrow keys for keyboard reordering";
 
   return (
     <article
@@ -614,28 +615,26 @@ function SectionBodyEditor({
 
         <div className="flex items-center gap-1.5">
           {!mobileZoomMode && (
-            <button
-              type="button"
-              disabled={!canManageSection}
-              data-pq-section-reorder-control=""
-              aria-label={`Reorder ${numLabel} with the arrow keys, or drag anywhere on the section`}
-              title="Drag anywhere on the section to reorder; use the arrow keys for keyboard reordering"
-              onKeyDown={(event) => {
-                if (event.key === "ArrowUp") {
-                  event.preventDefault();
-                  onMoveUp();
-                } else if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  onMoveDown();
-                }
-              }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 enabled:cursor-grab enabled:active:cursor-grabbing cursor-pointer"
-            >
-              <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
-          {!mobileZoomMode && (
             <>
+              <button
+                type="button"
+                disabled={!canManageSection}
+                data-pq-section-reorder-control=""
+                aria-label={`Reorder ${numLabel} with the arrow keys, or drag anywhere on the section`}
+                title="Drag anywhere on the section to reorder; use the arrow keys for keyboard reordering"
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    onMoveUp();
+                  } else if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    onMoveDown();
+                  }
+                }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              >
+                <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
               <button
                 type="button"
                 disabled={!canManageSection || !canMoveUp}
@@ -977,7 +976,7 @@ function SectionBodyEditor({
           {suggestions.length > 0 && (
             <div>
               <p className="text-xs font-medium text-[#606F49]">
-                Possible terms to add
+                Possible Terms to Add
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {suggestions.map((sug) => (
@@ -1341,13 +1340,6 @@ export function ModuleEditor({
   const [sectionDrafts, setSectionDrafts] = useState<EditorSectionDraft[]>(() =>
     parseInitialSections(initialDoc),
   );
-  const draggedSectionIndex = draggedSectionId
-    ? sectionDrafts.findIndex((section) => section.id === draggedSectionId)
-    : -1;
-  const draggedSectionLabel =
-    draggedSectionIndex >= 0
-      ? `Section ${String(draggedSectionIndex + 1).padStart(2, "0")}`
-      : "section";
   const sectionToSwapIndex = sectionToSwapId
     ? sectionDrafts.findIndex((section) => section.id === sectionToSwapId)
     : -1;
@@ -1733,11 +1725,13 @@ export function ModuleEditor({
     ]);
   }
 
+
   function reorderSection(
     sourceId: string,
     targetId: string,
     insertAfter: boolean,
   ) {
+    if (!lock.held) return;
     const sourceIndex = sectionDrafts.findIndex((section) => section.id === sourceId);
     const targetIndex = sectionDrafts.findIndex((section) => section.id === targetId);
     if (sourceIndex < 0 || targetIndex < 0 || sourceId === targetId) return;
@@ -1968,6 +1962,7 @@ export function ModuleEditor({
     mobileZoomTapCandidateRef.current = null;
     mobileZoomSuppressCardClickRef.current = false;
     desktopSectionPointerDragRef.current = null;
+    setDraggedSectionId(null);
     setDropTargetSectionId(null);
     mobileZoomScaleRef.current = 1;
     mobileZoomPanRef.current = { x: 0, y: 0 };
@@ -1975,7 +1970,6 @@ export function ModuleEditor({
       mobileZoomCanvasRef.current.style.removeProperty("transform");
       mobileZoomCanvasRef.current.style.removeProperty("width");
     }
-    setDraggedSectionId(null);
     setSectionToSwapId(null);
     setMobileZoomPercent(100);
     setMobileZoomMode(false);
@@ -2327,32 +2321,7 @@ export function ModuleEditor({
         </div>
 
         {/* Sub-navigation Tabs (Module Editor.png) */}
-        <nav
-          aria-label="Module editor tabs"
-          className="pq-scroll-x mt-6 flex items-center gap-5 border-t border-[#245A1F]/70 pt-3"
-        >
-          <span className="border-b-2 border-[#87ab69] pb-1.5 text-xs font-semibold text-white sm:text-sm">
-            Module Content
-          </span>
-          <Link
-            href={`/admin/modules/${moduleId}/questions`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm cursor-pointer"
-          >
-            Questions &amp; Flashcards
-          </Link>
-          <Link
-            href={`/admin/modules/${moduleId}/preview`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm cursor-pointer"
-          >
-            Student Preview
-          </Link>
-          <Link
-            href={`/admin/modules/${moduleId}/report`}
-            className="border-b-2 border-transparent pb-1.5 text-xs font-medium text-[#A9C78B] transition-colors hover:text-white sm:text-sm cursor-pointer"
-          >
-            Missed Terms
-          </Link>
-        </nav>
+        <ModuleWorkspaceTabs moduleId={moduleId} active="content" />
       </section>
 
       {/* LOCK OR RESTORE BANNERS */}
@@ -2864,7 +2833,7 @@ export function ModuleEditor({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 id="mobile-section-zoom-heading" className="text-sm font-bold text-white">
-                  Zoom and reorder sections
+                  Zoom and Reorder Sections
                 </h2>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#CFE1B9]">
                   Content is read-only here. Pinch to zoom and drag open space to pan. Tap anywhere on a section to select it, another to swap, or the selected section again to unselect.
@@ -2878,7 +2847,7 @@ export function ModuleEditor({
                 className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/20 bg-[#163B19] px-3 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
               >
                 <Minimize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                <span>Exit zoom</span>
+                <span>Exit Zoom</span>
               </button>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -2923,22 +2892,18 @@ export function ModuleEditor({
               role="status"
               aria-live="polite"
               className={`mt-2 flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] leading-relaxed ${
-                sectionToSwapId || draggedSectionId
+                sectionToSwapId
                   ? "bg-[#DCEBCA] font-bold text-[#0F2E12] shadow-sm"
                   : "text-[#A9C78B]"
               }`}
             >
               {sectionToSwapId ? (
                 <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-              ) : draggedSectionId ? (
-                <GripVertical className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
               ) : null}
               <span>
                 {sectionToSwapId
                   ? `${selectedSectionLabel ?? "Selected section"} selected. Tap another section to swap positions, or tap this one again to unselect it.`
-                  : draggedSectionId
-                    ? `Dragging ${draggedSectionLabel}. Release over another section to reorder.`
-                    : mobileZoomNotice ??
+                  : mobileZoomNotice ??
                       "Tap anywhere on a section to select it, then another section to swap. Tap the selected section again to unselect it."}
               </span>
             </p>
@@ -2962,7 +2927,7 @@ export function ModuleEditor({
               className="pq-mobile-zoom-entry inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#A9C78B]/45 bg-[#163B19] px-3.5 py-2 text-xs font-semibold text-[#DCEBCA] transition-colors hover:bg-[#245A1F] cursor-pointer"
             >
               <Maximize2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              <span>Zoom and reorder</span>
+              <span>Zoom and Reorder</span>
             </button>
           </div>
         )}
@@ -2990,12 +2955,6 @@ export function ModuleEditor({
                 ref={(element) => {
                   if (element) sectionRefs.current.set(sec.id, element);
                   else sectionRefs.current.delete(sec.id);
-                }}
-                onDragOver={(event) => {
-                  if (event.dataTransfer.types.includes("Files")) event.preventDefault();
-                }}
-                onDrop={(event) => {
-                  if (event.dataTransfer.files.length > 0) event.preventDefault();
                 }}
                 data-pq-section-id={sec.id}
                 className="min-w-0 scroll-mt-24"
@@ -3072,7 +3031,7 @@ export function ModuleEditor({
         ? createPortal(
             <section
               aria-label="Module editor actions"
-              className="rounded-2xl border border-[#ddead1] bg-white p-3 shadow-card sm:p-4"
+              className="w-full rounded-2xl border border-[#ddead1] bg-white p-3 shadow-card sm:p-4"
             >
               <div className="mb-3 flex items-start justify-between gap-2">
                 <div>
@@ -3091,7 +3050,7 @@ export function ModuleEditor({
                 )}
               </div>
 
-              <div className="grid gap-2">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
                 <button
                   type="button"
                   disabled={pending || !lock.held || !dirty}
@@ -3130,7 +3089,7 @@ export function ModuleEditor({
                   </span>
                 </button>
 
-                <div className="border-t border-[#EEF3E9] pt-2">
+                <div className="border-t border-[#EEF3E9] pt-2 sm:col-span-2 lg:col-span-1">
                   <button
                     type="button"
                     disabled={!lock.held}
@@ -3138,7 +3097,7 @@ export function ModuleEditor({
                     className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#F4F7F1] px-3 py-2 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-[#E4EFE0] disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer"
                   >
                     <Plus className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                    <span>Add section</span>
+                    <span>Add Section</span>
                   </button>
                 </div>
               </div>
