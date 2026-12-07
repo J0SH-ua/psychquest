@@ -185,6 +185,9 @@ export function Deck({
   const [flipSoundEnabled, setFlipSoundEnabled] = useState(true);
   const flipSoundRef = useRef<HTMLAudioElement | null>(null);
   const slideSoundRef = useRef<HTMLAudioElement | null>(null);
+  const shuffleSoundRef = useRef<HTMLAudioElement | null>(null);
+  const shuffleTimerRef = useRef<number | null>(null);
+  const [shuffleAnimating, setShuffleAnimating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
@@ -337,7 +340,7 @@ export function Deck({
   useEffect(() => {
     const previousKey = previousCardKeyRef.current;
     previousCardKeyRef.current = card?.key ?? null;
-    if (!previousKey || !card || previousKey === card.key || !flipSoundEnabled) return;
+    if (!previousKey || !card || previousKey === card.key || !flipSoundEnabled || shuffleAnimating) return;
     const player = slideSoundRef.current ?? new Audio("/sounds/challenge/card-slide.ogg");
     slideSoundRef.current = player;
     player.volume = 0.2;
@@ -349,7 +352,7 @@ export function Deck({
     void player.play().catch(() => {
       // Sound is optional, including when the browser blocks autoplay.
     });
-  }, [card, flipSoundEnabled]);
+  }, [card, flipSoundEnabled, shuffleAnimating]);
   const sessionTotal = reviewedCount + queue.length;
   const sessionProgress = sessionTotal > 0 ? Math.round((reviewedCount / sessionTotal) * 100) : 0;
   const currentAnswerState =
@@ -394,6 +397,15 @@ export function Deck({
     });
   }, [flipSoundEnabled]);
 
+  const playShuffleSound = useCallback(() => {
+    if (!flipSoundEnabled) return;
+    const player = shuffleSoundRef.current ?? new Audio("/sounds/challenge/card-shuffle.ogg");
+    shuffleSoundRef.current = player;
+    player.volume = 0.2;
+    try { player.currentTime = 0; } catch { /* The clip can start when loaded. */ }
+    void player.play().catch(() => { /* Audio is optional. */ });
+  }, [flipSoundEnabled]);
+
   const triggerPhysicalFlip = useCallback(() => {
     playCardFlipSound();
     // A new tap restarts the lift cleanly instead of letting the previous tap's
@@ -414,6 +426,8 @@ export function Deck({
       if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
       flipSoundRef.current?.pause();
       slideSoundRef.current?.pause();
+      shuffleSoundRef.current?.pause();
+      if (shuffleTimerRef.current) window.clearTimeout(shuffleTimerRef.current);
     },
     [],
   );
@@ -756,7 +770,14 @@ export function Deck({
               </div>
               <button
                 type="button"
-                onClick={() => setFlipSoundEnabled((enabled) => !enabled)}
+                onClick={() => {
+                  if (flipSoundEnabled) {
+                    flipSoundRef.current?.pause();
+                    slideSoundRef.current?.pause();
+                    shuffleSoundRef.current?.pause();
+                  }
+                  setFlipSoundEnabled((enabled) => !enabled);
+                }}
                 aria-label={`${flipSoundEnabled ? "Mute" : "Enable"} card sounds`}
                 aria-pressed={flipSoundEnabled}
                 title={`${flipSoundEnabled ? "Mute" : "Enable"} card sounds`}
@@ -771,8 +792,11 @@ export function Deck({
               </button>
               <button
                 type="button"
-                disabled={queue.length < 2 || pending}
+                disabled={queue.length < 2 || pending || shuffleAnimating}
                 onClick={() => {
+                  setShuffleAnimating(true);
+                  shuffleTimerRef.current = window.setTimeout(() => setShuffleAnimating(false), 700);
+                  playShuffleSound();
                   setQueue((current) => shuffleCards(current));
                   setFlipped(false);
                   setFlipAnimating(false);
@@ -1084,6 +1108,7 @@ export function Deck({
                 </button>
               </div>
             )}
+            <div className="pq-flashcard-shuffle" data-shuffling={shuffleAnimating ? "true" : "false"}>
             <AnimatedContentSwap swapKey={card.key} direction="forward">
               <div className="pq-flip-stage">
                 <div
@@ -1291,6 +1316,7 @@ export function Deck({
                 </div>
               </div>
             </AnimatedContentSwap>
+            </div>
 
             {/* DUAL ACTION ROW: "Still learning" | "I know this" */}
             <div className="grid grid-cols-2 gap-3 pt-1">

@@ -4594,3 +4594,51 @@ html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-
 html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-thumb:is(:hover, :active) {
   background: var(--pq-scrollbar-thumb-active) !important;
 }
+
+/* A small stack fans out and settles when the remaining deck is shuffled. */
+.pq-flashcard-shuffle {
+  position: relative;
+  isolation: isolate;
+}
+
+.pq-flashcard-shuffle[data-shuffling="true"]::before,
+.pq-flashcard-shuffle[data-shuffling="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0.5rem 0.75rem;
+  z-index: -1;
+  border: 1px solid var(--pq-theme-border, #b3cf99);
+  border-radius: 1.5rem;
+  background: var(--pq-theme-accent-soft, #dcebca);
+  pointer-events: none;
+  animation: pq-shuffle-stack 700ms ease-in-out both;
+}
+
+.pq-flashcard-shuffle[data-shuffling="true"]::after {
+  animation-name: pq-shuffle-stack-reverse;
+}
+
+.pq-flashcard-shuffle[data-shuffling="true"] > * {
+  animation: pq-shuffle-card 700ms ease-in-out both;
+}
+
+@keyframes pq-shuffle-stack {
+  0%, 100% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  35%, 65% { transform: translate(-1rem, 0.35rem) rotate(-4deg); opacity: 0.8; }
+}
+@keyframes pq-shuffle-stack-reverse {
+  0%, 100% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  35%, 65% { transform: translate(1rem, 0.35rem) rotate(4deg); opacity: 0.8; }
+}
+@keyframes pq-shuffle-card {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(0.5rem) rotate(1deg); }
+  55% { transform: translateX(-0.5rem) rotate(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pq-flashcard-shuffle[data-shuffling="true"]::before,
+  .pq-flashcard-shuffle[data-shuffling="true"]::after,
+  .pq-flashcard-shuffle[data-shuffling="true"] > * {
+    animation: none;
+  }
+}
