@@ -217,7 +217,12 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMobileSectionsExpanded(false)}
-                    className={`cursor-pointer inline-flex min-h-10 w-full min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,transform,border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
+                    data-pq-admin-unpaired={
+                      idx === ADMIN_SIDEBAR_LINKS.length - 1 && ADMIN_SIDEBAR_LINKS.length % 2 === 1
+                        ? "true"
+                        : undefined
+                    }
+                    className={`pq-admin-mobile-section-link cursor-pointer inline-flex min-h-10 w-full min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-[color,background-color,transform,border-color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E] hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
                       active
                         ? "pq-nav-active-pill pq-nav-active-text border-transparent bg-[#DCEBCA] text-[#0F2E12] shadow-2xs"
                         : "border-[#ddead1] bg-[#F4F7F1] text-[#245A1F] hover:bg-[#DCEBCA] hover:text-[#0F2E12] active:bg-[#ddead1]"

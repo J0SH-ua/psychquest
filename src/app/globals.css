@@ -1123,14 +1123,14 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 }
 
 .pq-skeleton-runner {
-  animation: pqSkeletonRunner 2.8s var(--pq-ease-in-out) infinite;
-  animation-delay: var(--sk-delay, 0ms);
-  will-change: transform;
+  animation: none;
+  transform: none;
 }
 
 .pq-skeleton-dot {
-  animation: pqSkeletonDotWave 1.25s var(--pq-ease-in-out) infinite;
-  animation-delay: var(--sk-delay, 0ms);
+  animation: none;
+  opacity: 0.8;
+  transform: none;
 }
 
 /* ==========================================================================
@@ -4250,4 +4250,122 @@ html[data-pq-site-theme="active"] .pq-flashcard-explanation {
 html.dark[data-pq-site-theme="active"] .pq-flashcard-explanation {
   background-color: color-mix(in srgb, var(--pq-site-soft-surface-dark) 78%, transparent) !important;
   color: var(--pq-site-muted-dark) !important;
+}
+
+/* Text selection and the available-question callout use the active accent. */
+html[data-pq-site-theme="active"] ::selection {
+  background-color: var(--pq-theme-accent-soft) !important;
+  color: var(--pq-theme-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-card {
+  border-color: color-mix(in srgb, var(--pq-theme-accent) 32%, var(--pq-theme-border)) !important;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--pq-theme-accent) 10%, var(--pq-theme-surface)) 0%,
+    var(--pq-theme-surface) 78%
+  ) !important;
+  color: var(--pq-theme-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-icon {
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pq-theme-accent) 12%, transparent) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-count,
+html[data-pq-site-theme="active"] .pq-question-availability-label {
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-availability-note {
+  color: var(--pq-theme-muted) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset[aria-pressed="true"] {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset[aria-pressed="false"] {
+  border-color: var(--pq-theme-border) !important;
+  background-color: var(--pq-theme-surface) !important;
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset[aria-pressed="false"]:hover {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 10%, var(--pq-theme-surface)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-question-count-preset:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 2px;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link {
+  border-color: var(--pq-theme-border) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 4%, var(--pq-theme-surface)) !important;
+  color: var(--pq-theme-accent-foreground) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link:hover:not([aria-current="page"]),
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link:focus-visible:not([aria-current="page"]) {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 12%, var(--pq-theme-surface)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link[aria-current="page"] {
+  border-color: transparent !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-sections .pq-admin-mobile-section-link[aria-current="page"] svg {
+  color: var(--pq-theme-accent-text) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-admin-mobile-section-link:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 2px;
+}
+
+html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] .pq-section-drop-target {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: color-mix(in srgb, var(--pq-theme-accent) 7%, var(--pq-theme-surface)) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pq-theme-accent) 24%, transparent) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-scrolly-panel .pq-panel-cta:focus-visible {
+  outline: 2px solid var(--pq-theme-accent) !important;
+  outline-offset: 3px;
+}
+
+html[data-pq-site-theme="active"] .pq-scrolly-panel .pq-panel-cta:active {
+  border-color: var(--pq-theme-accent) !important;
+  background-color: var(--pq-theme-accent) !important;
+  color: var(--pq-theme-accent-text) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pq-theme-accent) 18%, transparent) !important;
+}
+
+@media (max-width: 39.999rem) {
+  .pq-admin-mobile-sections > [data-pq-admin-unpaired="true"] {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - 0.5rem) / 2);
+  }
+
+  .pq-site-theme-save-panel {
+    position: sticky;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 30;
+    margin-inline: -0.25rem;
+    border-color: color-mix(in srgb, var(--pq-theme-accent, #245a1f) 30%, var(--pq-theme-border, #ddead1));
+    background-color: color-mix(in srgb, var(--pq-theme-surface, #fff) 88%, transparent);
+    box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--pq-theme-header, #0f2e12) 35%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
 }

@@ -639,7 +639,7 @@ export function PracticeCenterClient({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setCount(n)}
-                        className={`min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`pq-question-count-preset min-h-9 min-w-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                           selected
                             ? "border-[#245A1F] bg-[#245A1F] text-white"
                             : "border-[#c7ddb5] bg-white text-[#245A1F] hover:bg-[#EEF3E9]"
@@ -663,14 +663,28 @@ export function PracticeCenterClient({
                     : ""}
                 </p>
               )}
-              <p className="mt-2 text-xs text-[#606F49]">
-                <CountUp
-                  value={availableQuestionsCount}
-                  className="font-semibold text-[#0F2E12]"
-                />{" "}
-                {availableQuestionsCount === 1 ? "question" : "questions"}{" "}
-                available with these selections.
-              </p>
+              <div
+                className="pq-question-availability-card mt-3 flex min-w-0 items-center gap-3 rounded-2xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-3 sm:gap-4 sm:px-4"
+                aria-live="polite"
+              >
+                <span className="pq-question-availability-icon grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#245A1F] text-white shadow-sm">
+                  <Sparkles className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-semibold leading-tight">
+                    <CountUp
+                      value={availableQuestionsCount}
+                      className="pq-question-availability-count text-2xl font-bold tabular-nums text-[#0F2E12]"
+                    />
+                    <span className="pq-question-availability-label text-[#245A1F]">
+                      {availableQuestionsCount === 1 ? "question available" : "questions available"}
+                    </span>
+                  </p>
+                  <p className="pq-question-availability-note mt-1 text-xs leading-snug text-[#606F49]">
+                    with these selections
+                  </p>
+                </div>
+              </div>
             </div>
 
             {/* Start quiz CTA */}
