@@ -107,7 +107,7 @@ function ModuleContentImage({
       data-sr-zoom-min="0.96"
       data-sr-zoom-max="1.03"
       onError={() => setFailedSrc(src)}
-      className="pq-theme-image mx-auto h-auto max-h-[min(72dvh,900px)] w-full object-contain"
+      className="mx-auto h-auto max-h-[min(72dvh,900px)] w-full object-contain"
     />
   );
 }
