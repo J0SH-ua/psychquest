@@ -189,6 +189,7 @@ export function Deck({
   const shuffleTimerRef = useRef<number | null>(null);
   const shuffleSoundTimerRef = useRef<number | null>(null);
   const [shuffleAnimating, setShuffleAnimating] = useState(false);
+  const [shuffleCardsPreview, setShuffleCardsPreview] = useState<EnrichedDeckCard[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
@@ -813,12 +814,14 @@ export function Deck({
                 disabled={queue.length < 2 || pending || shuffleAnimating}
                 onClick={() => {
                   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  const shuffled = shuffleCards(queue);
                   if (!reducedMotion) {
+                    // The outgoing card starts on top; the new first card settles on top.
+                    setShuffleCardsPreview([shuffled[1] ?? queue[1], shuffled[0], queue[0]]);
                     setShuffleAnimating(true);
                     shuffleTimerRef.current = window.setTimeout(() => setShuffleAnimating(false), 1100);
                   }
                   playShuffleSound();
-                  const shuffled = shuffleCards(queue);
                   suppressNextSlideRef.current = shuffled[0]?.key !== queue[0]?.key;
                   setQueue(shuffled);
                   setFlipped(false);
@@ -1135,9 +1138,42 @@ export function Deck({
               {shuffleAnimating && (
                 <div className="pq-shuffle-scene" aria-hidden="true">
                   <div className="pq-shuffle-deck">
-                    <span className="pq-shuffle-layer pq-shuffle-layer-back" />
-                    <span className="pq-shuffle-layer pq-shuffle-layer-middle" />
-                    <span className="pq-shuffle-layer pq-shuffle-layer-front" />
+                    {shuffleCardsPreview.map((previewCard, index) => {
+                      const image = moduleImageUrl(previewCard.front_image_path);
+                      return (
+                        <div
+                          key={`${index}-${previewCard.key}`}
+                          className={`pq-shuffle-layer pq-flip-card-face pq-flip-card-front pq-shuffle-layer-${["back", "middle", "front"][index]} flex flex-col items-center justify-between rounded-3xl border border-[#95bb72]/75 p-6 text-center sm:p-10`}
+                        >
+                          <div className="pq-flashcard-front-heading flex w-full items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1E4D1B] sm:text-xs">
+                            <span>{formatCardType(previewCard.card_type).toUpperCase()} · FRONT</span>
+                            {previewCard.box ? (
+                              <span className="pq-flashcard-front-badge rounded-full bg-[#0F2E12]/12 px-2.5 py-0.5 text-[10.5px] font-semibold tracking-normal text-[#0F2E12]">Box {previewCard.box}</span>
+                            ) : <Sparkles className="pq-flashcard-front-icon h-3.5 w-3.5 text-[#245A1F]" aria-hidden="true" />}
+                          </div>
+                          <div className="my-auto w-full max-w-md overflow-hidden py-4">
+                            <p className="pq-flashcard-front-prompt break-words text-2xl font-bold leading-snug text-[#0F2E12] sm:text-3xl">
+                              {previewCard.card_type === "fill_blank" ? renderFillBlankPrompt(previewCard.front) : previewCard.front}
+                            </p>
+                            {previewCard.card_type === "multiple_choice" && previewCard.choices.length > 0 && (
+                              <ol className="mt-5 space-y-2 text-left">
+                                {previewCard.choices.map((choice, choiceIndex) => (
+                                  <li key={`${choiceIndex}-${choice}`} className="pq-flashcard-choice flex min-h-11 items-start gap-2.5 rounded-xl border border-[#c7ddb5]/80 bg-white/70 px-3 py-2 text-sm font-medium text-[#274326]">
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#245A1F] text-[10px] font-bold text-white">{String.fromCharCode(65 + choiceIndex)}</span>
+                                    <span className="pq-flashcard-choice-label flex-1 break-words">{choice}</span>
+                                  </li>
+                                ))}
+                              </ol>
+                            )}
+                            {image && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={image} alt="" className="mx-auto mt-4 max-h-40 rounded-xl object-contain" />
+                            )}
+                          </div>
+                          <span className="pq-flashcard-face-secondary-action inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[#2F4B28] underline decoration-dotted underline-offset-4 sm:text-sm">Reveal Answer</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
