@@ -4598,8 +4598,10 @@ html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-
 /* A short, layered card shuffle: separate the pack, exchange layers, and settle. */
 .pq-flashcard-shuffle { position: relative; }
 
-.pq-flashcard-shuffle[data-shuffling="true"] > div:not(.pq-shuffle-scene) {
-  visibility: hidden;
+/* The incoming card is already in place under the animation, so it can be
+   revealed without restarting the normal card-change transition. */
+.pq-flashcard-shuffle .pq-shuffle-no-swap {
+  animation: none;
 }
 
 .pq-shuffle-scene {
@@ -4609,7 +4611,6 @@ html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-
   display: grid;
   place-items: center;
   overflow: hidden;
-  border: 1px solid var(--pq-theme-border, #b3cf99);
   border-radius: 1.5rem;
   background: var(--pq-theme-surface, #f5f9f1);
   animation: pq-shuffle-scene-in 1100ms ease both;
@@ -4634,8 +4635,7 @@ html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-
 .pq-shuffle-layer-front { animation: pq-shuffle-front 1100ms cubic-bezier(.45, 0, .25, 1) both; }
 
 @keyframes pq-shuffle-scene-in {
-  0% { opacity: 0; }
-  10%, 87% { opacity: 1; }
+  0%, 82% { opacity: 1; }
   100% { opacity: 0; }
 }
 @keyframes pq-shuffle-front {
