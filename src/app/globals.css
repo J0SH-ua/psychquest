@@ -4557,3 +4557,40 @@ html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-
 .pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb:is(:hover, :active) {
   background: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 50%, transparent) !important;
 }
+
+/* Keep scrollbars understated throughout the site, including fullscreen readers
+   and editors. Use translucent theme colors rather than fading the content. */
+html {
+  --pq-scrollbar-thumb: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 32%, transparent);
+  --pq-scrollbar-thumb-active: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 50%, transparent);
+}
+
+html.dark {
+  --pq-scrollbar-thumb: color-mix(in srgb, var(--pq-theme-accent, #4ca644) 32%, transparent);
+  --pq-scrollbar-thumb-active: color-mix(in srgb, var(--pq-theme-accent, #4ca644) 50%, transparent);
+}
+
+html, html *,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback),
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main {
+  scrollbar-color: var(--pq-scrollbar-thumb) transparent !important;
+}
+
+html::-webkit-scrollbar-track, html *::-webkit-scrollbar-track,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-track,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+html::-webkit-scrollbar-thumb, html *::-webkit-scrollbar-thumb,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb,
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-thumb {
+  background: var(--pq-scrollbar-thumb) !important;
+  border-color: transparent !important;
+}
+
+html::-webkit-scrollbar-thumb:is(:hover, :active), html *::-webkit-scrollbar-thumb:is(:hover, :active),
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback, .pq-editor-fullscreen-root:fullscreen, .pq-editor-fullscreen-root.pq-fullscreen-fallback)::-webkit-scrollbar-thumb:is(:hover, :active),
+html[data-pq-site-theme="active"] :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fallback) .pq-reader-fullscreen-main::-webkit-scrollbar-thumb:is(:hover, :active) {
+  background: var(--pq-scrollbar-thumb-active) !important;
+}
