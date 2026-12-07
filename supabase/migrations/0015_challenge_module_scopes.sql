@@ -30,7 +30,7 @@ create or replace function public.get_module_leaderboard(
   p_module_id uuid,
   p_limit     int default 50
 )
-returns table (rank bigint, user_id uuid, name text, avatar_url text,
+returns table (rank bigint, user_id uuid, name text, username text, avatar_url text,
                score int, duration_ms int, is_me boolean)
 language sql stable security definer set search_path = public as $$
   with params as (
@@ -75,11 +75,13 @@ language sql stable security definer set search_path = public as $$
          case when coalesce((select value::boolean from app_settings
                              where key = 'leaderboard_show_real_names'), false)
               then p.display_name else p.username::text end,
+         p.username::text,
          p.avatar_url, r.score, least(r.module_ms, 2147483647)::int, r.user_id = auth.uid()
   from ranked r
   join profiles p on p.id = r.user_id
   cross join params
-  where public.is_active_user()
+  -- Active users, or the server (service role: auth.uid() is null) showing guests the board.
+  where (public.is_active_user() or auth.uid() is null)
     and (r.rnk <= params.lim or r.user_id = auth.uid())
   order by r.rnk;
 $$;

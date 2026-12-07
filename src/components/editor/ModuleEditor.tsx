@@ -25,6 +25,7 @@ import {
   BookOpen,
   Check,
   Eye,
+  GripVertical,
   Image as ImageIcon,
   Italic,
   List,
@@ -248,7 +249,11 @@ function SectionBodyEditor({
   onMoveUp,
   onMoveDown,
   onDelete,
+  onSectionPointerDown,
   onSelectForSwapSurface,
+  isDragging,
+  isDropTarget,
+  reorderInProgress,
   isSelectedForSwap,
   selectedSectionLabel,
   canMoveUp,
@@ -267,7 +272,11 @@ function SectionBodyEditor({
   onMoveUp: () => void;
   onMoveDown: () => void;
   onDelete: () => void;
+  onSectionPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
   onSelectForSwapSurface: (event?: React.MouseEvent<HTMLElement>) => void;
+  isDragging: boolean;
+  isDropTarget: boolean;
+  reorderInProgress: boolean;
   isSelectedForSwap: boolean;
   selectedSectionLabel: string | null;
   canMoveUp: boolean;
@@ -283,7 +292,8 @@ function SectionBodyEditor({
   const [showAddGlossary, setShowAddGlossary] = useState(false);
   const [localMsg, setLocalMsg] = useState<string | null>(null);
   const [pendingTermOp, startTermTransition] = useTransition();
-  const canEditContent = editable && !mobileZoomMode;
+  const canEditContent = editable && !mobileZoomMode && !reorderInProgress;
+  const canManageSection = editable && !reorderInProgress;
 
   // Keep latest callback ref so TipTap's onUpdate doesn't capture stale section state
   const latestSectionRef = useRef(section);
@@ -550,10 +560,11 @@ function SectionBodyEditor({
       : selectedSectionLabel
         ? `Tap to swap positions with ${selectedSectionLabel}.`
         : "Tap anywhere on this section to select it, then tap another section to swap."
-    : "Use the arrow buttons to reorder sections";
+    : "Drag anywhere on this section to reorder; use the arrow keys for keyboard reordering";
 
   return (
     <article
+      onPointerDown={onSectionPointerDown}
       onClick={(event) => {
         if (!mobileZoomMode || !editable) return;
         const target = event.target instanceof Element ? event.target : null;
@@ -561,11 +572,17 @@ function SectionBodyEditor({
         onSelectForSwapSurface(event);
       }}
       className={`relative rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-[opacity,border-color,box-shadow,transform] duration-150 motion-reduce:transition-none sm:p-7 ${
-        mobileZoomMode ? "cursor-pointer" : ""
+        mobileZoomMode ? "cursor-pointer" : editable ? "cursor-grab active:cursor-grabbing" : ""
       } ${
-        isSelectedForSwap
-          ? "z-20 scale-[1.015] border-2 border-[#245A1F] bg-[#F8FAF6] shadow-2xl ring-4 ring-[#A9C78B]/80 pq-section-drag-highlight"
-          : ""
+        isDragging
+          ? mobileZoomMode
+            ? "z-20 scale-[1.015] border-2 border-[#245A1F] bg-[#F8FAF6] opacity-100 shadow-2xl ring-4 ring-[#A9C78B]/80 pq-section-drag-highlight"
+            : "z-10 border-[#3F7A2E] opacity-70 shadow-lg pq-section-drag-highlight"
+          : isSelectedForSwap
+            ? "z-20 scale-[1.015] border-2 border-[#245A1F] bg-[#F8FAF6] shadow-2xl ring-4 ring-[#A9C78B]/80 pq-section-drag-highlight"
+            : isDropTarget
+              ? "z-10 border-2 border-dashed border-[#245A1F] bg-[#F8FAF6] shadow-lg pq-section-drop-target"
+              : ""
       }`}
     >
       {/* SECTION HEADER + REORDER / DELETE CONTROLS (Module Editor.png) */}
@@ -601,7 +618,26 @@ function SectionBodyEditor({
             <>
               <button
                 type="button"
-                disabled={!editable || !canMoveUp}
+                disabled={!canManageSection}
+                data-pq-section-reorder-control=""
+                aria-label={`Reorder ${numLabel} with the arrow keys, or drag anywhere on the section`}
+                title="Drag anywhere on the section to reorder; use the arrow keys for keyboard reordering"
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    onMoveUp();
+                  } else if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    onMoveDown();
+                  }
+                }}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#ddead1] bg-[#F8FAF6] text-[#4b6043] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+              >
+                <GripVertical className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={!canManageSection || !canMoveUp}
                 aria-label={`Move ${numLabel} up`}
                 onClick={onMoveUp}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ddead1] bg-white text-[#4b6043] transition-colors hover:bg-[#EEF3E9] disabled:opacity-35 cursor-pointer"
@@ -611,7 +647,7 @@ function SectionBodyEditor({
 
               <button
                 type="button"
-                disabled={!editable || !canMoveDown}
+                disabled={!canManageSection || !canMoveDown}
                 aria-label={`Move ${numLabel} down`}
                 onClick={onMoveDown}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ddead1] bg-white text-[#4b6043] transition-colors hover:bg-[#EEF3E9] disabled:opacity-35 cursor-pointer"
@@ -621,7 +657,7 @@ function SectionBodyEditor({
 
               <button
                 type="button"
-                disabled={!editable || !canDelete}
+                disabled={!canManageSection || !canDelete}
                 aria-label={`Delete ${numLabel}`}
                 onClick={onDelete}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8F1E3] text-[#245A1F] transition-colors hover:bg-red-100 hover:text-red-700 disabled:opacity-35 cursor-pointer"
@@ -636,7 +672,7 @@ function SectionBodyEditor({
       <fieldset
         disabled={!canEditContent}
         className={`m-0 w-full min-w-0 border-0 p-0 ${
-          mobileZoomMode ? "pointer-events-none select-none" : ""
+          mobileZoomMode || reorderInProgress ? "pointer-events-none select-none" : ""
         }`}
       >
       {/* HEADING * */}
@@ -1106,6 +1142,56 @@ type MobileSectionGesture =
       anchorY: number;
     };
 
+type DesktopSectionPointerDrag = {
+  pointerId: number;
+  sectionId: string;
+  startTarget: Node;
+  startX: number;
+  startY: number;
+  started: boolean;
+};
+
+function hasTextSelectionAtTarget(target: EventTarget | null, section: HTMLElement) {
+  if (!(target instanceof Element) || !section.contains(target)) return false;
+
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    try {
+      const selectionStart = target.selectionStart;
+      const selectionEnd = target.selectionEnd;
+      if (selectionStart !== null && selectionEnd !== null && selectionStart !== selectionEnd) {
+        return true;
+      }
+    } catch {
+      // Non-text input types do not expose a selection range.
+    }
+  }
+
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
+  try {
+    return selection.getRangeAt(0).intersectsNode(target);
+  } catch {
+    return false;
+  }
+}
+
+function shouldInsertSectionAfter(
+  target: HTMLElement,
+  clientX: number,
+  clientY: number,
+) {
+  const bounds = target.getBoundingClientRect();
+  const hasRowSibling = Array.from(target.parentElement?.children ?? []).some(
+    (sibling) =>
+      sibling !== target &&
+      sibling instanceof HTMLElement &&
+      Math.abs(sibling.getBoundingClientRect().top - bounds.top) < 2,
+  );
+
+  return hasRowSibling
+    ? clientX >= bounds.left + bounds.width / 2
+    : clientY >= bounds.top + bounds.height / 2;
+}
 
 export function ModuleEditor({
   moduleId,
@@ -1197,6 +1283,10 @@ export function ModuleEditor({
     sectionId: string;
   } | null>(null);
   const mobileZoomSuppressCardClickRef = useRef(false);
+  const [draggedSectionId, setDraggedSectionId] = useState<string | null>(null);
+  const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(null);
+  const desktopSectionPointerDragRef = useRef<DesktopSectionPointerDrag | null>(null);
+  const suppressSectionClickRef = useRef(false);
   const [sectionToSwapId, setSectionToSwapId] = useState<string | null>(null);
   const [sectionToScrollTo, setSectionToScrollTo] = useState<string | null>(null);
   const sectionRefs = useRef(new Map<string, HTMLDivElement>());
@@ -1636,6 +1726,140 @@ export function ModuleEditor({
   }
 
 
+  function reorderSection(
+    sourceId: string,
+    targetId: string,
+    insertAfter: boolean,
+  ) {
+    if (!lock.held) return;
+    const sourceIndex = sectionDrafts.findIndex((section) => section.id === sourceId);
+    const targetIndex = sectionDrafts.findIndex((section) => section.id === targetId);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceId === targetId) return;
+
+    const rawInsertionIndex = targetIndex + (insertAfter ? 1 : 0);
+    const insertionIndex =
+      sourceIndex < rawInsertionIndex ? rawInsertionIndex - 1 : rawInsertionIndex;
+    if (sourceIndex === insertionIndex) return;
+
+    setDirty(true);
+    setSectionDrafts((prev) => {
+      const fromIndex = prev.findIndex((section) => section.id === sourceId);
+      const toIndex = prev.findIndex((section) => section.id === targetId);
+      if (fromIndex < 0 || toIndex < 0) return prev;
+
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return prev;
+      let nextInsertionIndex = toIndex + (insertAfter ? 1 : 0);
+      if (fromIndex < nextInsertionIndex) nextInsertionIndex -= 1;
+      if (fromIndex === nextInsertionIndex) return prev;
+      next.splice(nextInsertionIndex, 0, moved);
+      return next;
+    });
+  }
+
+  function handleSectionPointerDown(
+    sectionId: string,
+    event: React.PointerEvent<HTMLElement>,
+  ) {
+    if (!lock.held || mobileZoomMode || event.pointerType === "touch" || event.button !== 0) return;
+    desktopSectionPointerDragRef.current = {
+      pointerId: event.pointerId,
+      sectionId,
+      startTarget: event.target as Node,
+      startX: event.clientX,
+      startY: event.clientY,
+      started: false,
+    };
+  }
+
+  function handleSectionPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = desktopSectionPointerDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || mobileZoomMode) return;
+
+    if (!drag.started) {
+      const sourceSection = sectionRefs.current.get(drag.sectionId);
+      if (!sourceSection || hasTextSelectionAtTarget(drag.startTarget, sourceSection)) {
+        desktopSectionPointerDragRef.current = null;
+        return;
+      }
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
+
+      drag.started = true;
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+      setDraggedSectionId(drag.sectionId);
+    }
+
+    event.preventDefault();
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const dropTarget = hit instanceof Element
+      ? hit.closest<HTMLElement>("[data-pq-section-id]")
+      : null;
+    const nextDropTargetId = dropTarget?.dataset.pqSectionId ?? null;
+    setDropTargetSectionId(nextDropTargetId === drag.sectionId ? null : nextDropTargetId);
+  }
+
+  function handleSectionPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = desktopSectionPointerDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    desktopSectionPointerDragRef.current = null;
+
+    if (!drag.started) return;
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const dropTarget = hit instanceof Element
+      ? hit.closest<HTMLElement>("[data-pq-section-id]")
+      : null;
+    const targetId = dropTarget?.dataset.pqSectionId;
+    if (lock.held && dropTarget && targetId && targetId !== drag.sectionId) {
+      reorderSection(
+        drag.sectionId,
+        targetId,
+        shouldInsertSectionAfter(dropTarget, event.clientX, event.clientY),
+      );
+    }
+
+    setDraggedSectionId(null);
+    setDropTargetSectionId(null);
+    suppressSectionClickRef.current = true;
+    window.setTimeout(() => {
+      suppressSectionClickRef.current = false;
+    }, 0);
+  }
+
+  function handleSectionPointerCancel(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = desktopSectionPointerDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    desktopSectionPointerDragRef.current = null;
+    if (!drag.started) return;
+
+    setDraggedSectionId(null);
+    setDropTargetSectionId(null);
+    suppressSectionClickRef.current = true;
+    window.setTimeout(() => {
+      suppressSectionClickRef.current = false;
+    }, 0);
+  }
+
+  function handleSectionPointerLeave(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = desktopSectionPointerDragRef.current;
+    if (drag && drag.pointerId === event.pointerId && !drag.started) {
+      desktopSectionPointerDragRef.current = null;
+    }
+  }
+
+  function handleSectionClickCapture(event: React.MouseEvent<HTMLDivElement>) {
+    if (!suppressSectionClickRef.current) return;
+    suppressSectionClickRef.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   function handleSectionSwapTap(sectionId: string) {
     if (!lock.held) return;
 
@@ -1717,6 +1941,9 @@ export function ModuleEditor({
     mobileZoomPanMovedRef.current = false;
     mobileZoomTapCandidateRef.current = null;
     mobileZoomSuppressCardClickRef.current = false;
+    desktopSectionPointerDragRef.current = null;
+    setDraggedSectionId(null);
+    setDropTargetSectionId(null);
     setSectionToSwapId(null);
     applyMobileZoomTransform(1, { x: 0, y: 0 });
     setMobileZoomPercent(100);
@@ -1734,6 +1961,9 @@ export function ModuleEditor({
     mobileZoomPanMovedRef.current = false;
     mobileZoomTapCandidateRef.current = null;
     mobileZoomSuppressCardClickRef.current = false;
+    desktopSectionPointerDragRef.current = null;
+    setDraggedSectionId(null);
+    setDropTargetSectionId(null);
     mobileZoomScaleRef.current = 1;
     mobileZoomPanRef.current = { x: 0, y: 0 };
     if (mobileZoomCanvasRef.current) {
@@ -2047,6 +2277,11 @@ export function ModuleEditor({
   return (
     <div
       ref={editorRootRef}
+      onPointerMove={handleSectionPointerMove}
+      onPointerUp={handleSectionPointerUp}
+      onPointerCancel={handleSectionPointerCancel}
+      onPointerLeave={handleSectionPointerLeave}
+      onClickCapture={handleSectionClickCapture}
       className={`pq-editor-fullscreen-root space-y-5 ${isFallbackFullscreen ? "pq-fullscreen-fallback" : ""}`}
     >
       {/* TOP DARK MOSS MODULE AUTHORING HEADER (Module Editor.png) */}
@@ -2730,16 +2965,20 @@ export function ModuleEditor({
                   moduleId={moduleId}
                   editable={lock.held}
                   mobileZoomMode={mobileZoomMode}
+                  reorderInProgress={draggedSectionId !== null}
                   savedTerms={terms.map((t) => ({
                     ...t,
                     normalized: t.normalized || normalizeTerm(t.term),
                   }))}
                   isPreviewMode={isPreviewMode}
+                  isDragging={draggedSectionId === sec.id}
+                  isDropTarget={dropTargetSectionId === sec.id}
                   isSelectedForSwap={sectionToSwapId === sec.id}
                   selectedSectionLabel={selectedSectionLabel}
                   onSelectForSwapSurface={(event) =>
                     handleSectionSwapSurfaceTap(sec.id, event)
                   }
+                  onSectionPointerDown={(event) => handleSectionPointerDown(sec.id, event)}
                   canMoveUp={idx > 0}
                   canMoveDown={idx < sectionDrafts.length - 1}
                   canDelete={sectionDrafts.length > 1}

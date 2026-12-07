@@ -1,7 +1,10 @@
 -- 0008 -- functions
 
 -- Leaderboard: per challenge (p_challenge_id) or overall (null); all-time best or weekly first attempt.
-create or replace function public.get_leaderboard(
+-- Drop the current signature first so this migration is idempotent even after a later migration
+-- has widened its OUT columns; CREATE OR REPLACE cannot change a function's return type.
+drop function if exists public.get_leaderboard(uuid, text, integer);
+create function public.get_leaderboard(
   p_challenge_id uuid default null,
   p_period       text default 'all', -- 'all' | 'weekly'
   p_limit        int  default 50
