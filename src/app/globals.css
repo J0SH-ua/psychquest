@@ -3039,6 +3039,21 @@ html.dark[data-pq-site-theme="active"] .pq-user-menu-option:not([aria-current="p
   background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
 }
 
+/* The reader's gliding contents hover uses the same palette as its active item. */
+html[data-pq-site-theme="active"] .pq-reader-toc-hover-pill {
+  border-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 52%, var(--pq-site-border-light, #ddead1)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 22%, var(--pq-site-surface-light, #fff)) !important;
+}
+
+html.dark[data-pq-site-theme="active"] .pq-reader-toc-hover-pill {
+  border-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 60%, var(--pq-site-border-dark, #28462d)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-reader-toc-item:not([aria-current="location"]):is(:hover, :focus-visible) {
+  color: var(--pq-theme-text) !important;
+}
+
 /* Map the legacy fixed botanical utilities through the active palette once. */
 html[data-pq-site-theme="active"] {
   --pq-theme-page: var(--pq-site-page-light);
@@ -4506,4 +4521,26 @@ html[data-pq-site-theme="active"] .pq-scrolly-panel .pq-panel-cta:active {
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
+}
+
+/* Subtle, theme-aware scrollbars for the sticky side panels. */
+.pq-subtle-panel-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 32%, transparent) transparent !important;
+}
+
+html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-track,
+.pq-subtle-panel-scrollbar::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb,
+.pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 32%, transparent) !important;
+  border-color: transparent !important;
+}
+
+html[data-pq-site-theme="active"] .pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb:is(:hover, :active),
+.pq-subtle-panel-scrollbar::-webkit-scrollbar-thumb:is(:hover, :active) {
+  background: color-mix(in srgb, var(--pq-theme-accent, #3f7a2e) 50%, transparent) !important;
 }
