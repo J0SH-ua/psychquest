@@ -187,6 +187,7 @@ export function Deck({
   const slideSoundRef = useRef<HTMLAudioElement | null>(null);
   const shuffleSoundRef = useRef<HTMLAudioElement | null>(null);
   const shuffleTimerRef = useRef<number | null>(null);
+  const shuffleSoundTimerRef = useRef<number | null>(null);
   const [shuffleAnimating, setShuffleAnimating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -404,6 +405,14 @@ export function Deck({
     if (!flipSoundEnabled) return;
     const player = shuffleSoundRef.current ?? new Audio("/sounds/challenge/card-shuffle.ogg");
     shuffleSoundRef.current = player;
+    if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
+    player.onplaying = () => {
+      if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
+      shuffleSoundTimerRef.current = window.setTimeout(() => {
+        player.pause();
+        shuffleSoundTimerRef.current = null;
+      }, 800);
+    };
     player.volume = 0.2;
     try { player.currentTime = 0; } catch { /* The clip can start when loaded. */ }
     void player.play().catch(() => { /* Audio is optional. */ });
@@ -429,7 +438,11 @@ export function Deck({
       if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
       flipSoundRef.current?.pause();
       slideSoundRef.current?.pause();
-      shuffleSoundRef.current?.pause();
+      if (shuffleSoundRef.current) {
+        shuffleSoundRef.current.onplaying = null;
+        shuffleSoundRef.current.pause();
+      }
+      if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
       if (shuffleTimerRef.current) window.clearTimeout(shuffleTimerRef.current);
     },
     [],
@@ -779,6 +792,7 @@ export function Deck({
                     flipSoundRef.current?.pause();
                     slideSoundRef.current?.pause();
                     shuffleSoundRef.current?.pause();
+                    if (shuffleSoundTimerRef.current !== null) window.clearTimeout(shuffleSoundTimerRef.current);
                   }
                   setFlipSoundEnabled((enabled) => !enabled);
                 }}
