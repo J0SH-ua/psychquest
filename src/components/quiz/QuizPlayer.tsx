@@ -707,7 +707,7 @@ export function QuizPlayer({
                 src={img}
                 alt="Question figure"
                 loading="lazy"
-                className="pq-theme-image mx-auto max-h-72 w-auto object-contain"
+                className="mx-auto max-h-72 w-auto object-contain"
               />
             </div>
           )}

@@ -1209,7 +1209,7 @@ export function Deck({
                           src={frontImg}
                           alt=""
                           loading="lazy"
-                          className="pq-theme-image mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                          className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
                         />
                       )}
                     </div>
@@ -1254,7 +1254,7 @@ export function Deck({
                           src={backImg}
                           alt=""
                           loading="lazy"
-                          className="pq-theme-image mx-auto mt-4 max-h-40 rounded-xl object-contain"
+                          className="mx-auto mt-4 max-h-40 rounded-xl object-contain"
                         />
                       )}
                     </div>

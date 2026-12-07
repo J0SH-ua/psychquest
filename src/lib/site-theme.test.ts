@@ -28,7 +28,7 @@ describe("site theme utilities", () => {
     expect(SITE_THEME_PRESETS.every((theme) => theme.isPreset)).toBe(true);
   });
 
-  it("creates CSS variables for both modes, including tint filters derived from each theme", () => {
+  it("creates CSS variables for both modes", () => {
     const variables = siteThemeCssVariables(DEFAULT_SITE_THEME) as unknown as Record<string, string>;
     expect(variables["--pq-site-page-light"]).toBe("#F3F6F0");
     expect(variables["--pq-site-soft-surface-dark"]).toBe("#102013");
@@ -48,9 +48,6 @@ describe("site theme utilities", () => {
     expect(variables["--pq-site-accent-track-dark"]).toContain(
       DEFAULT_SITE_THEME.dark.accent,
     );
-    expect(variables["--pq-site-image-filter-light"]).toContain("hue-rotate(");
-    expect(variables["--pq-site-image-filter-dark"]).toContain("hue-rotate(");
-
     const blue = SITE_THEME_PRESETS.find((theme) => theme.presetKey === "blue");
     expect(blue).toBeDefined();
     if (blue) {
@@ -61,16 +58,6 @@ describe("site theme utilities", () => {
       expect(blueVariables["--pq-site-accent-soft-light"]).toContain(blue.light.accent);
       expect(blueVariables["--pq-site-accent-track-dark"]).toContain(blue.dark.accent);
       expect(blueVariables["--pq-site-header-gradient-light"]).not.toContain("#0F2E12");
-      expect(blueVariables["--pq-site-image-filter-light"]).not.toBe(
-        variables["--pq-site-image-filter-light"],
-      );
-    }
-
-    const grayscale = SITE_THEME_PRESETS.find((theme) => theme.presetKey === "grayscale");
-    expect(grayscale).toBeDefined();
-    if (grayscale) {
-      const grayscaleVariables = siteThemeCssVariables(grayscale) as unknown as Record<string, string>;
-      expect(grayscaleVariables["--pq-site-image-filter-light"]).toBe("grayscale(100%)");
     }
 
     expect("imageUrl" in DEFAULT_SITE_THEME.light).toBe(false);

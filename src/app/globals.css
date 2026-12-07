@@ -2256,12 +2256,16 @@ html.dark :is(.pq-reader-surface:fullscreen, .pq-reader-surface.pq-fullscreen-fa
   scrollbar-color: #4ca644 #102013;
 }
 
-.pq-mobile-zoom-entry {
+.pq-zoom-pan-entry {
+  display: inline-flex;
+}
+
+.pq-zoom-pan-orientation-control {
   display: none;
 }
 
 @media (pointer: coarse) and (max-width: 1024px) {
-  .pq-mobile-zoom-entry {
+  .pq-zoom-pan-orientation-control {
     display: inline-flex;
   }
 }
@@ -3047,7 +3051,6 @@ html[data-pq-site-theme="active"] {
   --pq-theme-accent-foreground: var(--pq-site-accent-foreground-light);
   --pq-theme-accent-text: var(--pq-site-accent-text-light);
   --pq-theme-accent-track: var(--pq-site-accent-track-light);
-  --pq-theme-image-filter: var(--pq-site-image-filter-light, none);
   --pq-theme-border: var(--pq-site-border-light);
   --pq-theme-header: var(--pq-site-header-light);
   --pq-theme-header-text: var(--pq-site-header-text-light);
@@ -3064,17 +3067,18 @@ html.dark[data-pq-site-theme="active"] {
   --pq-theme-accent-foreground: var(--pq-site-accent-foreground-dark);
   --pq-theme-accent-text: var(--pq-site-accent-text-dark);
   --pq-theme-accent-track: var(--pq-site-accent-track-dark);
-  --pq-theme-image-filter: var(--pq-site-image-filter-dark, none);
   --pq-theme-border: var(--pq-site-border-dark);
   --pq-theme-header: var(--pq-site-header-dark);
   --pq-theme-header-text: var(--pq-site-header-text-dark);
 }
 
-/* Module-linked images are softly recolored by the active accent filter.
-   `filter` preserves each source file and its transparency. */
-html[data-pq-site-theme="active"] .pq-theme-image,
-html[data-pq-site-theme="active"] .ProseMirror img[data-path] {
-  filter: var(--pq-theme-image-filter, none);
+html[data-pq-site-theme="active"] .pq-module-workspace-tabs {
+  border-top-color: color-mix(in srgb, var(--pq-theme-accent) 70%, transparent) !important;
+}
+
+html[data-pq-site-theme="active"] .pq-module-workspace-tab[aria-current="page"] {
+  border-color: var(--pq-theme-accent) !important;
+  --tw-ring-color: var(--pq-theme-accent) !important;
 }
 
 /* The inline PSY E4 mark keeps its white tile, while its botanical vector layers
@@ -3659,27 +3663,27 @@ html[data-pq-site-theme="active"] [class~="ring-[#A9C78B]/45"] {
 }
 
 /* Keep the module section workspace's drag and keyboard-focus indicators in
-   the selected site palette, including the dark mobile zoom controls. */
-[data-pq-mobile-section-workspace] button:focus-visible {
+   the selected site palette, including the dark zoom and pan controls. */
+[data-pq-section-workspace] button:focus-visible {
   outline: 2px solid #6e9a47;
   outline-offset: 2px;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] button:focus-visible {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] button:focus-visible {
   outline-color: var(--pq-theme-accent) !important;
   border-color: var(--pq-theme-accent) !important;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] .pq-section-drag-highlight {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] .pq-section-drag-highlight {
   border-color: var(--pq-theme-accent) !important;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="border-white/15"],
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="border-white/20"] {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] [class~="border-white/15"],
+html[data-pq-site-theme="active"] [data-pq-section-workspace] [class~="border-white/20"] {
   border-color: color-mix(in srgb, var(--pq-theme-accent) 54%, var(--pq-theme-border)) !important;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] [class~="hover:bg-white/10"]:hover {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] [class~="hover:bg-white/10"]:hover {
   background-color: color-mix(in srgb, var(--pq-theme-accent) 18%, var(--pq-theme-header)) !important;
 }
 
@@ -4466,7 +4470,7 @@ html[data-pq-site-theme="active"] .pq-admin-mobile-section-link:focus-visible {
   outline-offset: 2px;
 }
 
-html[data-pq-site-theme="active"] [data-pq-mobile-section-workspace] .pq-section-drop-target {
+html[data-pq-site-theme="active"] [data-pq-section-workspace] .pq-section-drop-target {
   border-color: var(--pq-theme-accent) !important;
   background-color: color-mix(in srgb, var(--pq-theme-accent) 7%, var(--pq-theme-surface)) !important;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--pq-theme-accent) 24%, transparent) !important;
