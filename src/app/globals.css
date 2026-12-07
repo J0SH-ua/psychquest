@@ -1241,10 +1241,10 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
    ========================================================================== */
 @keyframes pqClickedRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(76, 166, 68, 0.48);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pq-theme-accent, #4ca644) 48%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 7px rgba(76, 166, 68, 0);
+    box-shadow: 0 0 0 7px transparent;
   }
 }
 
@@ -1260,7 +1260,7 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
 
 [data-pq-loading="true"] {
   position: relative;
-  box-shadow: 0 0 0 2px rgba(76, 166, 68, 0.55) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pq-theme-accent, #4ca644) 55%, transparent) !important;
   transition: box-shadow 160ms var(--pq-ease-out), opacity 160ms var(--pq-ease-out);
 }
 
@@ -3047,6 +3047,7 @@ html[data-pq-site-theme="active"] {
   --pq-theme-accent-foreground: var(--pq-site-accent-foreground-light);
   --pq-theme-accent-text: var(--pq-site-accent-text-light);
   --pq-theme-accent-track: var(--pq-site-accent-track-light);
+  --pq-theme-image-filter: var(--pq-site-image-filter-light, none);
   --pq-theme-border: var(--pq-site-border-light);
   --pq-theme-header: var(--pq-site-header-light);
   --pq-theme-header-text: var(--pq-site-header-text-light);
@@ -3063,9 +3064,17 @@ html.dark[data-pq-site-theme="active"] {
   --pq-theme-accent-foreground: var(--pq-site-accent-foreground-dark);
   --pq-theme-accent-text: var(--pq-site-accent-text-dark);
   --pq-theme-accent-track: var(--pq-site-accent-track-dark);
+  --pq-theme-image-filter: var(--pq-site-image-filter-dark, none);
   --pq-theme-border: var(--pq-site-border-dark);
   --pq-theme-header: var(--pq-site-header-dark);
   --pq-theme-header-text: var(--pq-site-header-text-dark);
+}
+
+/* Module-linked images are softly recolored by the active accent filter.
+   `filter` preserves each source file and its transparency. */
+html[data-pq-site-theme="active"] .pq-theme-image,
+html[data-pq-site-theme="active"] .ProseMirror img[data-path] {
+  filter: var(--pq-theme-image-filter, none);
 }
 
 /* The inline PSY E4 mark keeps its white tile, while its botanical vector layers

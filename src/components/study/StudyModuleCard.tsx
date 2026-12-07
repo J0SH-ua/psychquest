@@ -52,7 +52,7 @@ export function StudyModuleCard({ module }: { module: StudyLibraryItem }) {
               data-sr-zoom="" suppressHydrationWarning
               data-sr-zoom-min="0.96"
               data-sr-zoom-max="1.05"
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
+              className="pq-theme-image h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none"
             />
           ) : (
             <div
