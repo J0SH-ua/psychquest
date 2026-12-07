@@ -255,6 +255,35 @@ function mixHexColors(color: string, target: string, amount: number): string {
   return `#${channels.join("")}`.toUpperCase();
 }
 
+function imageTintFilter(accent: string): string {
+  const color = isThemeHexColor(accent) ? accent : DEFAULT_LIGHT_PALETTE.accent;
+  const red = Number.parseInt(color.slice(1, 3), 16) / 255;
+  const green = Number.parseInt(color.slice(3, 5), 16) / 255;
+  const blue = Number.parseInt(color.slice(5, 7), 16) / 255;
+  const maximum = Math.max(red, green, blue);
+  const minimum = Math.min(red, green, blue);
+  const chroma = maximum - minimum;
+  const lightness = (maximum + minimum) / 2;
+  const saturation = chroma === 0
+    ? 0
+    : chroma / (1 - Math.abs(2 * lightness - 1));
+
+  // Neutral themes intentionally make module imagery monochrome. Otherwise,
+  // soften the original colors and rotate the sepia base toward the theme accent.
+  if (saturation < 0.18) return "grayscale(100%)";
+
+  let hue = 0;
+  if (chroma > 0) {
+    if (maximum === red) hue = 60 * (((green - blue) / chroma) % 6);
+    else if (maximum === green) hue = 60 * ((blue - red) / chroma + 2);
+    else hue = 60 * ((red - green) / chroma + 4);
+  }
+  hue = ((Math.round(hue) % 360) + 360) % 360;
+  const sepiaBaseHue = 35;
+  const rotation = (hue - sepiaBaseHue + 360) % 360;
+  return `grayscale(64%) sepia(42%) saturate(1.15) hue-rotate(${rotation}deg)`;
+}
+
 export function siteThemeAccentForeground(palette: SiteThemePaletteColors): string {
   const backgrounds = [palette.page, palette.surface, palette.softSurface];
   const passesEverySurface = (color: string) =>
@@ -348,6 +377,7 @@ export function siteThemeCssVariables(theme: SiteThemeRecord): CSSProperties {
       `color-mix(in srgb, ${palette.accent} 16%, ${palette.surface})`;
     variables[`--pq-site-accent-soft-${mode}`] =
       `color-mix(in srgb, ${palette.accent} 54%, ${palette.surface})`;
+    variables[`--pq-site-image-filter-${mode}`] = imageTintFilter(palette.accent);
     variables[`--pq-site-header-gradient-${mode}`] = [
       `radial-gradient(circle at 82% 28%, color-mix(in srgb, ${palette.headerText} 16%, transparent) 0%, transparent 45%)`,
       `linear-gradient(135deg, ${palette.header} 0%, ${mixHexColors(palette.header, palette.accent, 0.45)} 58%, ${palette.accent} 100%)`,
