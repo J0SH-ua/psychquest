@@ -255,9 +255,9 @@ function AdminSidebarInner({ pathname }: { pathname: string }) {
       {/* Desktop (lg+) floating "Admin Console" left panel with unmistakable gliding active highlight */}
       <aside
         data-sr="left" suppressHydrationWarning
-        className="hidden overflow-hidden rounded-2xl border border-[#ddead1] bg-white shadow-card lg:block"
+        className="hidden overflow-x-clip rounded-2xl border border-[#ddead1] bg-white shadow-card lg:block"
       >
-        <div className="flex items-center gap-2.5 bg-[#0F2E12] px-5 py-4 text-white">
+        <div className="sticky top-0 z-20 flex items-center gap-2.5 rounded-t-[15px] bg-[#0F2E12] px-5 py-4 text-white">
           <SlidersHorizontal
             className="h-4 w-4 text-[#A9C78B]"
             strokeWidth={2}
