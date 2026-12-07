@@ -1034,31 +1034,6 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   }
 }
 
-@keyframes pqSkeletonRunner {
-  0% {
-    transform: translate3d(-110%, 0, 0);
-  }
-  50% {
-    transform: translate3d(190%, 0, 0);
-  }
-  100% {
-    transform: translate3d(-110%, 0, 0);
-  }
-}
-
-@keyframes pqSkeletonDotWave {
-  0%,
-  80%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(0.85);
-    opacity: 0.55;
-  }
-  40% {
-    transform: translate3d(0, -3.5px, 0) scale(1.15);
-    opacity: 1;
-  }
-}
-
 .pq-skeleton {
   position: relative;
   overflow: hidden;
@@ -1129,17 +1104,6 @@ html[data-pq-logo-gate="1"] .pq-route-enter {
   animation: pqSkeletonStretch 2.9s var(--pq-ease-in-out) infinite;
   animation-delay: var(--sk-delay, 0ms);
   will-change: transform;
-}
-
-.pq-skeleton-runner {
-  animation: pqSkeletonRunner 2.8s var(--pq-ease-in-out) infinite;
-  animation-delay: var(--sk-delay, 0ms);
-  will-change: transform;
-}
-
-.pq-skeleton-dot {
-  animation: pqSkeletonDotWave 1.25s var(--pq-ease-in-out) infinite;
-  animation-delay: var(--sk-delay, 0ms);
 }
 
 /* ==========================================================================
@@ -2015,8 +1979,6 @@ html.dark .pq-flip-card-face p {
   .pq-skeleton-sway,
   .pq-skeleton-move-x,
   .pq-skeleton-stretch,
-  .pq-skeleton-runner,
-  .pq-skeleton-dot,
   .pq-struct-trace,
   .pq-svg-wipe-out,
   .pq-svg-wipe-up,
@@ -4531,13 +4493,4 @@ html[data-pq-site-theme="active"] .pq-scrolly-panel .pq-panel-cta:active {
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
   }
-}
-
-/* The idle status ellipsis and horizontal progress runners remain still. */
-.pq-skeleton-runner,
-.pq-skeleton-dot {
-  animation: none !important;
-  animation-delay: 0ms !important;
-  transform: none !important;
-  will-change: auto !important;
 }
