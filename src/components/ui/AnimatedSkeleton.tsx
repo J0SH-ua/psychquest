@@ -84,36 +84,6 @@ export function SkeletonBlock({
   );
 }
 
-/**
- * Kinetic gliding bar inside idle skeleton progress/tab tracks so
- * loading states have purposeful horizontal motion alongside shimmer.
- */
-export function SkeletonTrackRunner({
-  dark = false,
-  delayMs = 0,
-  className = "h-1.5 w-full",
-}: {
-  dark?: boolean;
-  delayMs?: number;
-  className?: string;
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`relative overflow-hidden rounded-full ${
-        dark ? "bg-white/10" : "bg-[#E7F0E1]"
-      } ${className}`}
-    >
-      <span
-        style={{ "--sk-delay": `${delayMs}ms` } as React.CSSProperties}
-        className={`pq-skeleton-runner block h-full w-1/3 rounded-full ${
-          dark ? "bg-[#9BE086]/65" : "bg-[#6E9A47]/55"
-        }`}
-      />
-    </div>
-  );
-}
-
 export function SkeletonIdleStatusPill({
   label = "Preparing Workspace",
   dark = true,
@@ -123,23 +93,12 @@ export function SkeletonIdleStatusPill({
 }) {
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+      className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold ${
         dark
           ? "border-white/12 bg-[#163B19]/85 text-[#DCEBCA]"
           : "border-[#c7ddb5] bg-[#EEF3E9] text-[#245A1F]"
       }`}
     >
-      <span aria-hidden="true" className="inline-flex items-center gap-1">
-        {[0, 140, 280].map((delay) => (
-          <span
-            key={delay}
-            style={{ "--sk-delay": `${delay}ms` } as React.CSSProperties}
-            className={`pq-skeleton-dot h-1.5 w-1.5 rounded-full ${
-              dark ? "bg-[#9BE086]" : "bg-[#3F7A2E]"
-            }`}
-          />
-        ))}
-      </span>
       <span>{label}</span>
     </div>
   );
@@ -179,7 +138,6 @@ export function DashboardPageSkeleton() {
             <div data-sr="up" suppressHydrationWarning className="space-y-4 md:col-span-7">
               <SkeletonBlock delayMs={40} motion="stretch" className="h-7 w-3/4 rounded-xl" />
               <SkeletonBlock delayMs={90} className="h-4 w-full rounded-lg" />
-              <SkeletonTrackRunner delayMs={110} />
               <div
                 data-sr-group="" suppressHydrationWarning
                 data-sr="up"
@@ -246,7 +204,6 @@ export function DashboardPageSkeleton() {
                 >
                   <SkeletonBlock delayMs={i * 90} motion="stretch" className="h-5 w-48 rounded-lg" />
                   <SkeletonBlock delayMs={i * 90 + 60} className="h-24 w-full rounded-2xl" />
-                  <SkeletonTrackRunner delayMs={i * 140} />
                 </div>
               ))}
             </div>
@@ -295,7 +252,6 @@ export function StudyLibraryPageSkeleton() {
                 />
               ))}
             </div>
-            <SkeletonTrackRunner delayMs={120} />
           </div>
 
           {/* Staggered Module Cards Skeleton Grid */}
@@ -321,7 +277,6 @@ export function StudyLibraryPageSkeleton() {
                     <SkeletonBlock delayMs={i * 75 + 130} motion="drift-x" className="h-6 w-16 rounded-full" />
                     <SkeletonBlock delayMs={i * 75 + 150} className="h-6 w-20 rounded-full" />
                   </div>
-                  <SkeletonTrackRunner delayMs={i * 95} />
                 </div>
               </div>
             ))}
@@ -369,7 +324,6 @@ export function SearchPageAnimatedSkeleton() {
                 />
               ))}
             </div>
-            <SkeletonTrackRunner delayMs={90} />
           </div>
 
           <div
@@ -558,7 +512,6 @@ export function ChallengeAnimatedSkeleton() {
           className="pq-skeleton-sway rounded-3xl border border-[#ddead1] bg-white p-6 shadow-card space-y-3 lg:col-span-6"
         >
           <SkeletonBlock delayMs={70} motion="stretch" className="h-6 w-48 rounded-lg" />
-          <SkeletonTrackRunner delayMs={95} />
           {[0, 1, 2, 3, 4].map((i) => (
             <SkeletonBlock
               key={i}
@@ -770,7 +723,6 @@ export function ModuleReaderAnimatedSkeleton() {
           <SkeletonIdleStatusPill dark={false} label="Opening Study Module" />
           <SkeletonBlock delayMs={50} motion="stretch" className="h-8 w-3/4 rounded-xl" />
           <SkeletonBlock delayMs={95} motion="drift-x" className="h-4 w-1/2 rounded-lg" />
-          <SkeletonTrackRunner delayMs={130} />
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -829,7 +781,6 @@ export function CompactStatusSkeleton({
         {sublabel && (
           <p className="text-xs leading-relaxed text-[#606F49]">{sublabel}</p>
         )}
-        <SkeletonTrackRunner delayMs={40} className="h-2 w-full" />
         <div className="space-y-2 pt-1">
           <SkeletonBlock delayMs={60} motion="stretch" className="h-3.5 w-4/5 mx-auto rounded-lg" />
           <SkeletonBlock delayMs={120} motion="drift-x" className="h-3.5 w-3/5 mx-auto rounded-lg" />
