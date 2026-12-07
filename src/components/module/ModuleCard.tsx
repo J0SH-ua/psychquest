@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useGuestAwareProgress } from "@/components/guest/GuestProgressViews";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { LibraryModule } from "@/lib/data/modules";
@@ -23,6 +24,7 @@ function useHydrated() {
 
 export function ModuleCard({ module }: { module: LibraryModule }) {
   const hydrated = useHydrated();
+  const progress = useGuestAwareProgress(module.id, module.progress);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -45,15 +47,15 @@ export function ModuleCard({ module }: { module: LibraryModule }) {
   const displaySubtitle =
     edit?.subtitle !== undefined ? edit.subtitle : module.subtitle;
 
-  const percent = module.progress?.percent ?? 0;
-  const resumeHref = module.progress?.last_section_id
-    ? `/study/${module.slug}?s=${module.progress.last_section_id}`
+  const percent = progress?.percent ?? 0;
+  const resumeHref = progress?.last_section_id
+    ? `/study/${module.slug}?s=${progress.last_section_id}`
     : `/study/${module.slug}`;
 
   return (
     <Link
       href={resumeHref}
-      data-sr-item=""
+      data-sr-item="" suppressHydrationWarning
       className="group flex min-w-0 w-full max-w-full flex-col justify-between rounded-2xl border border-[#ddead1] bg-white p-4 shadow-news transition-all duration-220 hover:-translate-y-0.5 hover:border-[#87ab69] active:scale-[0.99] sm:p-5 cursor-pointer"
     >
       <div className="min-w-0">

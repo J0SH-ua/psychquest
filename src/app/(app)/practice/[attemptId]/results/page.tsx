@@ -22,6 +22,8 @@ async function PracticeResultsContent({
       expectedMode="practice"
       serverResults={data.serverResults}
       isPreviewMode={data.isPreviewMode}
+      isGuestAttempt={data.isGuestAttempt}
+      isGuest={data.isGuest}
       previewTerms={data.previewTerms}
     />
   );
@@ -37,7 +39,7 @@ export default function PracticeResultsPage({
       fallback={
         <CompactStatusSkeleton
           fullScreen
-          label="Loading practice results"
+          label="Loading Practice Results"
           sublabel="Gathering your answers and progress."
         />
       }

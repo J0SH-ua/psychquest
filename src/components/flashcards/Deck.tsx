@@ -23,9 +23,11 @@ import {
   deleteUserFlashcard,
   reviewFlashcard,
 } from "@/actions/progress";
+import { GuestPrompt, useIsGuest } from "@/components/guest/GuestMode";
+import { getGuestFlashcards, recordGuestFlashcardReview } from "@/lib/guest/store";
 import { AnimatedSelect } from "@/components/ui/AnimatedSelect";
 import { AnimatedContentSwap } from "@/components/ui/MotionPrimitives";
-import type { DeckCard, UserFlashcardType } from "@/lib/flashcards/leitner";
+import { orderDeck, type DeckCard, type UserFlashcardType } from "@/lib/flashcards/leitner";
 import { moduleImageUrl } from "@/lib/images/url";
 import {
   createPreviewUserFlashcard,
@@ -71,12 +73,12 @@ const PERSONAL_CARD_TYPES: {
   { value: "basic", label: "Basic", hint: "A prompt on the front, an answer on the back." },
   {
     value: "multiple_choice",
-    label: "Multiple choice",
+    label: "Multiple Choice",
     hint: "Add two to six options and mark the correct answer.",
   },
   {
     value: "fill_blank",
-    label: "Fill in the blank",
+    label: "Fill in the Blank",
     hint: "Use [blank] or ___ in the prompt, then reveal the answer.",
   },
 ];
@@ -136,6 +138,8 @@ export function Deck({
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
+  // Guests: boxes live on this device; personal flashcards need an account.
+  const isGuest = useIsGuest();
   const [mutationTick, setMutationTick] = useState(0);
 
   useEffect(() => {
@@ -215,6 +219,26 @@ export function Deck({
   const selectedCorrectAnswer = makerChoices.includes(makerBack)
     ? makerBack
     : makerChoices[0] ?? "";
+
+  useEffect(() => {
+    if (!isGuest) return;
+    // Order the deck by this device's boxes once they can be read (after hydration).
+    const syncGuestCards = () => {
+      const progress = getGuestFlashcards();
+      const merged = cards.map((item) => {
+        const state = progress[item.key];
+        return state ? { ...item, box: state.box, next_review_at: state.next_review_at } : item;
+      });
+      setQueue(
+        orderDeck(merged, {
+          reviewAll: !stillLearningOnly,
+          stillLearningOnly,
+        }) as EnrichedDeckCard[],
+      );
+    };
+    const frame = window.requestAnimationFrame(syncGuestCards);
+    return () => window.cancelAnimationFrame(frame);
+  }, [cards, isGuest, stillLearningOnly]);
 
   useEffect(() => {
     if (!isPreviewMode) return;
@@ -381,6 +405,22 @@ export function Deck({
       setMessage(null);
 
       startTransition(async () => {
+        if (isGuest && (card.key_term_id || card.manual_flashcard_id)) {
+          const { box: nextBox } = recordGuestFlashcardReview(card.key, result);
+          setFlipped(false);
+          setAnswerState(EMPTY_CARD_ANSWER_STATE);
+          setReviewedCount((n) => n + 1);
+          if (result === "know") setKnownCount((n) => n + 1);
+          setQueue((prev) => {
+            const [first, ...rest] = prev;
+            if (!first) return prev;
+            if (result === "learning") {
+              rest.splice(Math.min(3, rest.length), 0, { ...first, box: nextBox });
+            }
+            return rest;
+          });
+          return;
+        }
         if (isPreviewMode) {
           const nextBox = recordPreviewFlashcardReview(card.key, result);
           setFlipped(false);
@@ -430,7 +470,7 @@ export function Deck({
         });
       });
     },
-    [card, isPreviewMode, pending],
+    [card, isGuest, isPreviewMode, pending],
   );
 
   const handleCreateCustomCard = (event: React.FormEvent<HTMLFormElement>) => {
@@ -641,18 +681,24 @@ export function Deck({
         {/* DECK HEADER CARD */}
         <div className="rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="min-w-0">
-              <h1 className="text-base font-bold leading-snug text-[#0F2E12] sm:text-lg">
+            <div className="min-w-0 flex-1">
+              <h1
+                title={effectiveDeckTitle}
+                className="line-clamp-2 wrap-anywhere text-base font-bold leading-snug text-[#0F2E12] sm:text-lg"
+              >
                 {effectiveDeckTitle}
               </h1>
               {card?.moduleTitle && effectiveDeckTitle === "All Modules" && (
-                <p className="mt-0.5 text-xs font-medium text-[#3F7A2E]">
+                <p
+                  title={card.moduleTitle}
+                  className="mt-0.5 line-clamp-2 wrap-anywhere text-xs font-medium text-[#3F7A2E]"
+                >
                   {card.moduleTitle}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs font-medium text-[#4b6043] sm:text-sm">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap text-xs font-medium text-[#4b6043] sm:justify-end sm:text-sm">
               <span>{reviewedCount} reviewed</span>
               <span aria-hidden="true" className="text-[#97A97C]">·</span>
               <span>{knownCount} marked known</span>
@@ -669,6 +715,7 @@ export function Deck({
                   size="sm"
                   variant="subtle"
                   ariaLabel="Switch flashcard deck"
+                  truncateLabel
                   value={selectedModuleSlugOrAll}
                   onChange={(val) => {
                     if (val === selectedModuleSlugOrAll) return;
@@ -746,10 +793,10 @@ export function Deck({
               <p
                 role="status"
                 aria-live="polite"
-                className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-[#EEF3E9] px-3 py-2 text-xs font-semibold text-[#245A1F]"
+                className="mt-2.5 inline-flex max-w-full items-center gap-2 rounded-lg bg-[#EEF3E9] px-3 py-2 text-xs font-semibold text-[#245A1F]"
               >
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                <span>Loading {pendingModuleTitle} flashcards…</span>
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                <span className="min-w-0 truncate">Loading {pendingModuleTitle} flashcards…</span>
               </p>
             )}
           </div>
@@ -763,6 +810,14 @@ export function Deck({
             makerOpen ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0"
           }`}
         >
+          {isGuest ? (
+            <div className="min-h-0 overflow-hidden">
+              <GuestPrompt
+                title="Personal Flashcards Need an Account"
+                message="Create an account or log in to write your own flashcards and keep them on every device. You can still review every module's flashcards as a guest."
+              />
+            </div>
+          ) : (
           <form
             onSubmit={handleCreateCustomCard}
             className={`min-h-0 overflow-hidden rounded-3xl border border-[#ddead1] bg-white p-5 shadow-card transition-transform duration-300 ease-out sm:p-6 ${
@@ -771,7 +826,7 @@ export function Deck({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F2E12]">Make a custom flashcard</h2>
+                <h2 className="text-base font-bold text-[#0F2E12]">Make a Custom Flashcard</h2>
                 <p className="mt-1 text-xs leading-relaxed text-[#606F49]">
                   Private to your account. Choose a format, then add a prompt and answer.
                 </p>
@@ -787,7 +842,7 @@ export function Deck({
             </div>
 
             <div className="mt-4">
-              <span className="mb-2 block text-xs font-semibold text-[#4b6043]">Card type</span>
+              <span className="mb-2 block text-xs font-semibold text-[#4b6043]">Card Type</span>
               <div role="group" aria-label="Custom flashcard type" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {PERSONAL_CARD_TYPES.map((type) => (
                   <button
@@ -810,9 +865,9 @@ export function Deck({
               </p>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-xs font-semibold text-[#4b6043]">
-                Front / prompt
+                Front / Prompt
                 <textarea
                   value={makerFront}
                   onChange={(event) => setMakerFront(event.target.value)}
@@ -830,7 +885,7 @@ export function Deck({
               </label>
 
               {makerType === "multiple_choice" ? (
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3">
                   <label className="block text-xs font-semibold text-[#4b6043]">
                     Answer choices <span className="font-normal text-[#728359]">(one per line, 2–6)</span>
                     <textarea
@@ -861,7 +916,7 @@ export function Deck({
                 </div>
               ) : (
                 <label className="block text-xs font-semibold text-[#4b6043]">
-                  Answer / back
+                  Answer / Back
                   <textarea
                     value={makerBack}
                     onChange={(event) => setMakerBack(event.target.value)}
@@ -874,8 +929,8 @@ export function Deck({
               )}
             </div>
 
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-semibold text-[#4b6043]">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block min-w-0 text-xs font-semibold text-[#4b6043]">
                 Extra notes <span className="font-normal text-[#728359]">(optional)</span>
                 <textarea
                   value={makerExplanation}
@@ -886,13 +941,14 @@ export function Deck({
                   className="mt-1.5 block min-h-20 w-full resize-y rounded-xl border border-[#c7ddb5] bg-[#FAFDF8] px-3 py-2.5 text-sm font-normal leading-relaxed text-[#0F2E12] placeholder:text-[#606F49] focus:border-[#3F7A2E] focus:outline-none focus:ring-2 focus:ring-[#A9C78B]/35"
                 />
               </label>
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1.5 block text-xs font-semibold text-[#4b6043]">
-                  Keep it in
+                  Keep It In
                 </label>
                 <AnimatedSelect
                   size="sm"
                   ariaLabel="Choose a deck for this custom flashcard"
+                  truncateLabel
                   value={makerModuleId}
                   onChange={setMakerModuleId}
                   options={[
@@ -930,6 +986,7 @@ export function Deck({
               </button>
             </div>
           </form>
+          )}
         </div>
 
         {message && (
@@ -981,7 +1038,7 @@ export function Deck({
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#245A1F] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#3F7A2E] sm:text-sm cursor-pointer"
                 >
                   <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                  <span>Create a flashcard</span>
+                  <span>Create a Flashcard</span>
                 </button>
               )}
               <Link
@@ -996,7 +1053,7 @@ export function Deck({
           <div className="space-y-4">
             {card.personal_flashcard_id && (
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-[#123317] px-3.5 py-2.5 text-xs text-[#DCEBCA]">
-                <span className="font-medium">Your private custom card</span>
+                <span className="font-medium">Your Private Custom Card</span>
                 <button
                   type="button"
                   disabled={pending}
@@ -1130,7 +1187,7 @@ export function Deck({
                               onClick={checkFillBlankAnswer}
                               className="pq-flashcard-check-answer inline-flex min-h-9 items-center justify-center rounded-lg border border-[#87ab69] bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#245A1F] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                             >
-                              Check answer
+                              Check Answer
                             </button>
                             {answerFeedback && (
                               <span
@@ -1164,7 +1221,7 @@ export function Deck({
                       aria-label="Reveal flashcard answer"
                       className="pq-flashcard-face-secondary-action inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[#2F4B28] underline decoration-dotted underline-offset-4 transition-colors hover:text-[#0F2E12] disabled:cursor-not-allowed sm:text-sm cursor-pointer"
                     >
-                      Reveal answer
+                      Reveal Answer
                     </button>
                   </div>
 
@@ -1206,10 +1263,10 @@ export function Deck({
                       type="button"
                       disabled={!flipped}
                       onClick={triggerPhysicalFlip}
-                      aria-label="Flip card back to prompt"
+                      aria-label="Hide answer and flip the card back"
                       className="pq-flashcard-face-secondary-action inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-xs font-semibold text-[#3B5233] underline decoration-dotted underline-offset-4 transition-colors hover:text-[#0F2E12] disabled:cursor-not-allowed sm:text-sm cursor-pointer"
                     >
-                      Back to prompt
+                      Hide Answer
                     </button>
                   </div>
                 </div>
