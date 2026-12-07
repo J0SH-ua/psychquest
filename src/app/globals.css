@@ -3054,6 +3054,19 @@ html[data-pq-site-theme="active"] .pq-reader-toc-item:not([aria-current="locatio
   color: var(--pq-theme-text) !important;
 }
 
+/* Fullscreen has its own section buttons rather than the gliding hover pill. */
+html[data-pq-site-theme="active"] .pq-fullscreen-toc-item:not([aria-current="location"]):is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 52%, var(--pq-site-border-light, #ddead1)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-light, #245a1f) 22%, var(--pq-site-surface-light, #fff)) !important;
+  color: var(--pq-site-text-light, #0f2e12) !important;
+}
+
+html.dark[data-pq-site-theme="active"] .pq-fullscreen-toc-item:not([aria-current="location"]):is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 60%, var(--pq-site-border-dark, #28462d)) !important;
+  background-color: color-mix(in srgb, var(--pq-site-accent-dark, #3f7a2e) 34%, var(--pq-site-surface-dark, #132516)) !important;
+  color: var(--pq-site-text-dark, #e6f2dc) !important;
+}
+
 /* Map the legacy fixed botanical utilities through the active palette once. */
 html[data-pq-site-theme="active"] {
   --pq-theme-page: var(--pq-site-page-light);
