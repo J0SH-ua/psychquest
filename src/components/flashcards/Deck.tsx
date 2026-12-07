@@ -337,10 +337,13 @@ export function Deck({
 
   const card = queue[0] ?? null;
   const previousCardKeyRef = useRef<string | null>(card?.key ?? null);
+  const suppressNextSlideRef = useRef(false);
   useEffect(() => {
     const previousKey = previousCardKeyRef.current;
     previousCardKeyRef.current = card?.key ?? null;
-    if (!previousKey || !card || previousKey === card.key || !flipSoundEnabled || shuffleAnimating) return;
+    const suppressSlide = suppressNextSlideRef.current;
+    suppressNextSlideRef.current = false;
+    if (suppressSlide || !previousKey || !card || previousKey === card.key || !flipSoundEnabled || shuffleAnimating) return;
     const player = slideSoundRef.current ?? new Audio("/sounds/challenge/card-slide.ogg");
     slideSoundRef.current = player;
     player.volume = 0.2;
@@ -642,6 +645,7 @@ export function Deck({
         !card ||
         pending ||
         makerOpen ||
+        shuffleAnimating ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
@@ -671,7 +675,7 @@ export function Deck({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [card, handleReview, makerOpen, pending, triggerPhysicalFlip]);
+  }, [card, handleReview, makerOpen, pending, shuffleAnimating, triggerPhysicalFlip]);
 
   const frontImg = card ? moduleImageUrl(card.front_image_path) : null;
   const backImg = card ? moduleImageUrl(card.back_image_path) : null;
@@ -794,10 +798,15 @@ export function Deck({
                 type="button"
                 disabled={queue.length < 2 || pending || shuffleAnimating}
                 onClick={() => {
-                  setShuffleAnimating(true);
-                  shuffleTimerRef.current = window.setTimeout(() => setShuffleAnimating(false), 700);
+                  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  if (!reducedMotion) {
+                    setShuffleAnimating(true);
+                    shuffleTimerRef.current = window.setTimeout(() => setShuffleAnimating(false), 1100);
+                  }
                   playShuffleSound();
-                  setQueue((current) => shuffleCards(current));
+                  const shuffled = shuffleCards(queue);
+                  suppressNextSlideRef.current = shuffled[0]?.key !== queue[0]?.key;
+                  setQueue(shuffled);
                   setFlipped(false);
                   setFlipAnimating(false);
                   setAnswerState(EMPTY_CARD_ANSWER_STATE);
@@ -1099,7 +1108,7 @@ export function Deck({
                 <span className="font-medium">Your Private Custom Card</span>
                 <button
                   type="button"
-                  disabled={pending}
+                  disabled={pending || shuffleAnimating}
                   onClick={handleDeleteCurrentCard}
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 py-1 font-semibold text-red-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-55 cursor-pointer"
                 >
@@ -1109,6 +1118,16 @@ export function Deck({
               </div>
             )}
             <div className="pq-flashcard-shuffle" data-shuffling={shuffleAnimating ? "true" : "false"}>
+              {shuffleAnimating && (
+                <div className="pq-shuffle-scene" aria-hidden="true">
+                  <div className="pq-shuffle-deck">
+                    <span className="pq-shuffle-layer pq-shuffle-layer-back" />
+                    <span className="pq-shuffle-layer pq-shuffle-layer-middle" />
+                    <span className="pq-shuffle-layer pq-shuffle-layer-front" />
+                  </div>
+                </div>
+              )}
+              <div inert={shuffleAnimating}>
             <AnimatedContentSwap swapKey={card.key} direction="forward">
               <div className="pq-flip-stage">
                 <div
@@ -1316,13 +1335,14 @@ export function Deck({
                 </div>
               </div>
             </AnimatedContentSwap>
+              </div>
             </div>
 
             {/* DUAL ACTION ROW: "Still learning" | "I know this" */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || shuffleAnimating}
                 onClick={() => handleReview("learning")}
                 className="pq-flashcard-action pq-flashcard-action-learning inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-[#3F7A2E]/75 bg-[#0F2E12] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:border-[#87ab69] hover:bg-[#163B19] hover:text-white disabled:opacity-50 sm:text-sm cursor-pointer"
               >
@@ -1336,7 +1356,7 @@ export function Deck({
 
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || shuffleAnimating}
                 onClick={() => handleReview("know")}
                 className="pq-flashcard-action pq-flashcard-action-known inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#1E4D1B] px-4 py-3 text-xs font-semibold text-white transition-all active:scale-[0.98] hover:bg-[#245A1F] disabled:opacity-50 sm:text-sm cursor-pointer"
               >
