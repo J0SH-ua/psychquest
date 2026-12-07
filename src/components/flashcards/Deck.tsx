@@ -184,6 +184,7 @@ export function Deck({
   const [flipAnimating, setFlipAnimating] = useState(false);
   const [flipSoundEnabled, setFlipSoundEnabled] = useState(true);
   const flipSoundRef = useRef<HTMLAudioElement | null>(null);
+  const slideSoundRef = useRef<HTMLAudioElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [pendingModuleSlug, setPendingModuleSlug] = useState<string | null>(null);
@@ -332,6 +333,23 @@ export function Deck({
   ]);
 
   const card = queue[0] ?? null;
+  const previousCardKeyRef = useRef<string | null>(card?.key ?? null);
+  useEffect(() => {
+    const previousKey = previousCardKeyRef.current;
+    previousCardKeyRef.current = card?.key ?? null;
+    if (!previousKey || !card || previousKey === card.key || !flipSoundEnabled) return;
+    const player = slideSoundRef.current ?? new Audio("/sounds/challenge/card-slide.ogg");
+    slideSoundRef.current = player;
+    player.volume = 0.2;
+    try {
+      player.currentTime = 0;
+    } catch {
+      // Playback can start once the clip has loaded.
+    }
+    void player.play().catch(() => {
+      // Sound is optional, including when the browser blocks autoplay.
+    });
+  }, [card, flipSoundEnabled]);
   const sessionTotal = reviewedCount + queue.length;
   const sessionProgress = sessionTotal > 0 ? Math.round((reviewedCount / sessionTotal) * 100) : 0;
   const currentAnswerState =
@@ -395,6 +413,7 @@ export function Deck({
       if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
       if (flipRafRef.current) window.cancelAnimationFrame(flipRafRef.current);
       flipSoundRef.current?.pause();
+      slideSoundRef.current?.pause();
     },
     [],
   );
@@ -738,9 +757,9 @@ export function Deck({
               <button
                 type="button"
                 onClick={() => setFlipSoundEnabled((enabled) => !enabled)}
-                aria-label={`${flipSoundEnabled ? "Mute" : "Enable"} card flip sound`}
+                aria-label={`${flipSoundEnabled ? "Mute" : "Enable"} card sounds`}
                 aria-pressed={flipSoundEnabled}
-                title={`${flipSoundEnabled ? "Mute" : "Enable"} card flip sound`}
+                title={`${flipSoundEnabled ? "Mute" : "Enable"} card sounds`}
                 className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#c7ddb5] bg-[#F8FAF6] px-3 text-xs font-semibold text-[#245A1F] transition-colors hover:border-[#87ab69] hover:bg-[#E6F0DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3F7A2E]"
               >
                 {flipSoundEnabled ? (
@@ -748,7 +767,7 @@ export function Deck({
                 ) : (
                   <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                <span className="hidden sm:inline">Flip sound {flipSoundEnabled ? "on" : "off"}</span>
+                <span className="hidden sm:inline">Card sounds {flipSoundEnabled ? "on" : "off"}</span>
               </button>
               <button
                 type="button"
@@ -1303,7 +1322,7 @@ export function Deck({
                 <span>I Know This</span>
               </button>
             </div>
-            <p className="px-1 pt-1 text-center text-[11px] font-medium text-[#DCEBCA]">
+            <p className="hidden px-1 pt-1 text-center text-[11px] font-medium text-[#DCEBCA] sm:block">
               Shortcuts: <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">Space</kbd> flip · <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">1</kbd> still learning · <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 font-semibold text-white">2</kbd> know
             </p>
           </div>
