@@ -4,7 +4,10 @@
 -- `name` follows the leaderboard_show_real_names setting; `username` is always returned so the
 -- board can show "Display Name" with "@username" under it. Guests may view boards: the anon
 -- role can't call this, the server reads it with the service role (auth.uid() is null).
-create or replace function public.get_leaderboard(
+-- Migration 0008 has the prior OUT columns. PostgreSQL cannot change a function's return type
+-- with CREATE OR REPLACE, so drop this exact signature before recreating the widened result.
+drop function if exists public.get_leaderboard(uuid, text, integer);
+create function public.get_leaderboard(
   p_challenge_id uuid default null,
   p_period       text default 'all', -- 'all' | 'weekly'
   p_limit        int  default 50
